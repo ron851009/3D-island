@@ -14004,8 +14004,62 @@ gl_FragColor = vec4(waterCol, alpha);
               console.warn('V4 Cottage GLB load fallback:', err);
             });
           }
+
+          // 3. V5 Sunset Carnival Ferris Wheel (ferris.glb — keeps rideable gondola seat anchors & glowing rim bulbs)
+          if (typeof ferrisGroup !== 'undefined') {
+            loadGlbSmart(loader, 'ferris.glb', (gltf) => {
+              const fwModel = gltf.scene;
+              const fwScale = 11.6;
+              fwModel.scale.setScalar(fwScale);
+              fwModel.position.set(0, 0.950 * fwScale - 0.15, 0);
+              styleGhibliLandmark(fwModel, 0x3b2616, 0.14);
+
+              // Hide procedural base, A-frame legs, rings, spokes & gondola shells while preserving rideable seat anchors
+              ferrisGroup.children.forEach((ch) => {
+                if (ch !== ferrisWheelPivot) ch.visible = false;
+              });
+              if (typeof ferrisWheelPivot !== 'undefined') {
+                ferrisWheelPivot.children.forEach((ch) => {
+                  if (ferrisGondolas.includes(ch)) {
+                    ch.children.forEach((gc) => {
+                      if (gc !== ch.userData.seatAnchor) gc.visible = false;
+                    });
+                  } else if (ch.isMesh && ch.geometry && ch.geometry.type === 'SphereGeometry') {
+                    // Keep glowing carnival rim lights twinkling!
+                    ch.visible = true;
+                  } else {
+                    ch.visible = false;
+                  }
+                });
+              }
+              ferrisGroup.add(fwModel);
+            }, undefined, (err) => {
+              console.warn('V5 Ferris Wheel GLB load fallback:', err);
+            });
+          }
+
+          // 4. V5 West Blossom Ruins Calico Shrine Cats (cat.glb)
+          if (Array.isArray(cats) && cats.length > 0) {
+            loadGlbSmart(loader, 'cat.glb', (gltf) => {
+              const baseCat = gltf.scene;
+              styleGhibliLandmark(baseCat, 0x382416, 0.10);
+
+              cats.forEach((ct, idx) => {
+                const inst = baseCat.clone(true);
+                const catScale = idx === 0 ? 0.44 : 0.40;
+                inst.scale.setScalar(catScale);
+                inst.position.set(0, 0.951 * catScale, 0);
+                ct.group.children.forEach((ch) => {
+                  ch.visible = false;
+                });
+                ct.group.add(inst);
+              });
+            }, undefined, (err) => {
+              console.warn('V5 Cat GLB load fallback:', err);
+            });
+          }
         } catch (err) {
-          console.warn('V4 Landmarks init fallback:', err);
+          console.warn('V4/V5 Landmarks init fallback:', err);
         }
       }
       initV4Landmarks();
