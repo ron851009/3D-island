@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>夕陽燈塔島 V6.4 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.5 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png" />
   <link rel="apple-touch-icon" href="./icon.png" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
@@ -9250,10 +9250,108 @@ gl_FragColor = vec4(waterCol, alpha);
         return obj;
       }
 
+      // Use the same diagonal as PlaneGeometry, including at steep ridge edges.
+      function treeGround(x,z){
+        const n=terrainSegs,w=n+1,u=(x/terrainSize+.5)*n,v=(z/terrainSize+.5)*n;
+        const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,k=j*w+i;
+        const y=d=>posAttr.getY(k+d);
+        return a+b<=1?y(0)*(1-a-b)+y(1)*a+y(w)*b:
+          y(w+1)*(a+b-1)+y(1)*(1-b)+y(w)*(1-a);
+      }
+      // Bake all tree contact shadows into one ground mask, no per-tree draw calls.
+      const groveMask=new Uint8Array(512*256).fill(255);
+      function shadeRoot(x,z,r){
+        const cx=(x+96)*2-.5,cy=(z+40)*2-.5,R=r*2;
+        for(let j=Math.max(0,Math.floor(cy-R));j<=cy+R&&j<256;j++)
+          for(let i=Math.max(0,Math.floor(cx-R));i<=cx+R&&i<512;i++){
+            const q=Math.max(0,1-((i-cx)**2+(j-cy)**2)/(R*R));
+            groveMask[j*512+i]=Math.min(groveMask[j*512+i],255-88*q*q);
+          }
+      }
+      function pineTone(shader){
+        shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+          #include <map_fragment>
+          vec3 leafTex=diffuseColor.rgb;
+          float woodMix=smoothstep(0.0,0.085,leafTex.r-leafTex.g);
+          float lightness=dot(leafTex,vec3(.27,.62,.11));
+          vec3 muted=mix(leafTex,vec3(lightness),mix(.20,.35,woodMix));
+          muted*=mix(vec3(.88,1.0,1.02),vec3(.69,.78,.84),woodMix);
+          diffuseColor.rgb=mix(muted,mix(vec3(.091,.155,.086),vec3(.14,.084,.054),woodMix),.2);
+        `).replace('#include <fog_fragment>',`
+          #include <fog_fragment>
+          #ifdef USE_FOG
+            gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,.16*smoothstep(22.,85.,fogDepth));
+          #endif
+        `);
+      }
+      function fitPineBase(tree,group,unit,base,h,offset){
+        // Share crown data; deform only the per-instance position stream.
+        const original=tree.geometry, geo=new THREE.BufferGeometry();
+        geo.setIndex(original.index);
+        for(const [name,attr] of Object.entries(original.attributes))
+          geo.setAttribute(name,name==='position'?attr.clone():attr);
+        const p=geo.attributes.position,cos=Math.cos(group.rotation.y),sin=Math.sin(group.rotation.y);
+        const {x,z}=group.position,center=treeGround(x,z);
+        for(let i=0;i<p.count;i++){
+          const f=(p.getY(i)-base)/unit;
+          if(f>=.22)continue;
+          const dx=(p.getX(i)/unit-offset)*h,dz=p.getZ(i)*h/unit;
+          const fall=treeGround(x+dx*cos+dz*sin,z+dz*cos-dx*sin)-center;
+          const weight=1-smoothstep(.035,.22,f);
+          p.setY(i,p.getY(i)+Math.min(.075*h,fall)*unit/h*weight);
+        }
+        geo.computeBoundingSphere();
+        tree.geometry=geo;
+      }
+      function softenCrown(mesh,phase){
+        const p=mesh.geometry.attributes.position;
+        for(let i=0;i<p.count;i++){
+          const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+          const k=1+.065*Math.sin(x*5+phase)*Math.cos(4*z-y*3);
+          p.setXYZ(i,x*k,y*k,z*k);
+        }
+        // Smooth duplicate vertices along the rounded foliage surface.
+        const normals=mesh.geometry.attributes.normal;
+        for(let i=0;i<p.count;i++){
+          const v=new THREE.Vector3().fromBufferAttribute(p,i).normalize();
+          normals.setXYZ(i,v.x,v.y,v.z);
+        }
+        mesh.receiveShadow=true;
+      }
+      function palmCrown(group,x,y,r){
+        const coords=[],colors=[];
+        for(let i=0;i<9;i++){
+          const angle=i*2.4,span=r*(i<6?1:.72);
+          const geo=new THREE.PlaneGeometry(1,1,4,12),p=geo.attributes.position;
+          for(let j=0;j<p.count;j++){
+            const u=p.getX(j)*2,t=.5-p.getY(j);
+            const width=(.025+.36*Math.pow(Math.sin(Math.PI*t),.65))*(j%2?.87:1);
+            p.setXYZ(j,u*width,span*((i<6?.46:.63)*Math.sin(t*2.8)-t*t*(i<6?.48:.12))-.13*Math.abs(u),t*span);
+          }
+          geo.rotateY(angle);
+          const tint=.84+.078*(i%3);
+          for(const n of geo.index.array){
+            coords.push(p.getX(n),p.getY(n),p.getZ(n));
+            colors.push(tint,tint,1);
+          }
+          geo.dispose();
+        }
+        const fan=new THREE.BufferGeometry();
+        fan.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
+        fan.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+        fan.computeVertexNormals();
+        const leaf=new THREE.Mesh(fan,palmLeafMat);
+        leaf.position.set(x,y,0);
+        leaf.castShadow=leaf.receiveShadow=true;
+        registerVistaOccluder(leaf,true,.24);
+        leaf.material.vertexColors=true;
+        group.add(leaf);
+      }
       const pineSites = [];
       function addUmbrellaPine(tx, tz, s, kind, yaw) {
-        const ty = getTerrainHeight(tx, tz);
+        const ty = treeGround(tx, tz);
         if (ty < 1.8) return;
+        shadeRoot(tx,tz,2.55*s);
         const g = new THREE.Group();
         g.position.set(tx, ty - 0.25, tz);
         g.rotation.y = Math.random() * Math.PI * 2;
@@ -9297,23 +9395,25 @@ gl_FragColor = vec4(waterCol, alpha);
       }
 
       function addCypress(tx, tz, s) {
-        const ty = getTerrainHeight(tx, tz);
+        const ty = treeGround(tx, tz);
         if (ty < 1.8) return;
         const g = new THREE.Group();
+        shadeRoot(tx,tz,1.45*s);
         g.position.set(tx, ty - 0.35, tz);
+        g.rotation.y=tx*1.45+tz;
         g.scale.setScalar(s);
         const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 2.2, 5), trunkMat);
         tr.position.y = 0.5;
         // Organic 3-tier sculpted cypress foliage (no traffic-cone look!)
-        const t1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.76, 0), cypressMat);
+        const t1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.76, 1), cypressMat);
         t1.scale.set(0.95, 2.1, 0.95);
         t1.position.y = 2.45;
         t1.castShadow = true;
-        const t2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.62, 0), cypressMat);
+        const t2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.62, 1), cypressMat);
         t2.scale.set(0.9, 2.0, 0.9);
         t2.position.set(0.05, 4.15, -0.04);
         t2.castShadow = true;
-        const t3 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.38, 0), cypressMat);
+        const t3 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.38, 1), cypressMat);
         t3.scale.set(0.85, 1.9, 0.85);
         t3.position.set(-0.03, 5.45, 0.02);
         {
@@ -9322,27 +9422,32 @@ gl_FragColor = vec4(waterCol, alpha);
           registerVistaOccluder(t2, true, 0.22);
           registerVistaOccluder(t3, true, 0.22);
         }
+        [t1,t2,t3].forEach((m,i)=>{
+          softenCrown(m,tx+i);
+          m.scale.x*=1.19;m.scale.z*=1.15;
+          m.material.color.setHex([0x365b42,0x43694b,0x52784e][i]);
+        });
         g.add(tr, t1, t2, t3);
         scene.add(g);
         colliders.push({ x: tx, z: tz, r: 0.45 * s });
       }
 
       const pineSpots = [
-        [6.5, 19.5, 1.35], [-11, 13, 1.05], [-18, 7, 1.15], [14, 6, 1.0],
+        [6.5, 19.5, 1.35], [-11, 13, 1.05], [-16, 6, 1.15], [14, 6, 1.0],
         [-24, -22, 1.2], [-16, -28, 1.1], [22, -22, 1.05], [27, -7, 1.1],
         [-5, -18, 0.95], [-34, 4, 1.1], [19, -30, 0.95], [7, -30, 0.9]
       ];
       // Village, windmill hill, ridge and lighthouse approaches. Stable across saves.
-      const pineLayout = [['b',0.7],['a',2.9],['b',2.2],['b',-0.5],
-        ['c',0.4],['d',0],['c',-1.1],['a',0.2],
-        ['c',2.7],['a',3.4],['d',0],['a',1.3]];
+      const pineLayout = [['b',0.7],['b',2.9],['b',2.2],['b',-0.5],
+        ['c',0.4],['b',0.31],['a',-1.1],['b',0.2],
+        ['b',2.7],['a',3.4],['d',0],['a',1.3]];
       pineSpots.forEach((p,i)=>addUmbrellaPine(...p,...pineLayout[i]));
 
       function loadIslandPines(){
         if(!THREE.GLTFLoader)return;
         const loader=new THREE.GLTFLoader();
         // Height and lower trunk center in units of total model height.
-        const shape={a:[5.3,-0.35],b:[5.0,0],c:[6.25,0],d:[3.9,0.46]};
+        const shape={a:[6.36,-0.35],b:[6.35,0],c:[7.5,0],d:[4.68,0.46]};
         for(const kind of Object.keys(shape)){
           loadGlbSmart(loader,'pine-'+kind+'.glb',asset=>{
             const source=asset.scene.getObjectByProperty('isMesh',true);
@@ -9375,8 +9480,11 @@ gl_FragColor = vec4(waterCol, alpha);
                 part.material.dispose();
               }
               g.rotation.y=angle;
-              g.position.y=ty-h*(0.065+Math.min(0.1,Math.hypot(dx,dz)*0.21));
+              g.position.y=ty-h*.053;
+              fitPineBase(tree,g,unit,box.min.y,h,offset);
               g.add(registerVistaOccluder(tree,true,0.17));
+              tree.material.onBeforeCompile=pineTone;
+              tree.material.roughness=1;
               body.r=h*(kind==='d'?0.205:0.166);
               body.maxY=g.position.y+h*0.82;
               body.minY=ty-1.5;
@@ -9783,10 +9891,11 @@ gl_FragColor = vec4(waterCol, alpha);
       })();
 
       // 2. Curved Tropical Palm Trees on Coral Island
-      const palmLeafMat = new THREE.MeshStandardMaterial({ color: 0x4c9442, roughness: 0.78, side: THREE.DoubleSide });
+      const palmLeafMat = new THREE.MeshStandardMaterial({ color: 0x54814b, roughness: 0.88, side: THREE.DoubleSide });
       function addPalmTree(px, pz, scale) {
-        const py = getTerrainHeight(px, pz);
+        const py = treeGround(px, pz);
         if (py < 0.8) return;
+        shadeRoot(px,pz,1.65*scale);
         const pg = new THREE.Group();
         pg.position.set(px, py - 0.4, pz);
         pg.rotation.y = Math.random() * Math.PI * 2;
@@ -9801,15 +9910,7 @@ gl_FragColor = vec4(waterCol, alpha);
           cx += Math.sin(0.09 * s) * 0.85;
           cy += Math.cos(0.09 * s) * 0.88;
         }
-        for (let f = 0; f < 6; f++) {
-          const fa = (f / 6) * Math.PI * 2;
-          const frond = new THREE.Mesh(new THREE.SphereGeometry(0.45, 7, 5), palmLeafMat);
-          frond.scale.set(0.45, 0.14, 2.8);
-          frond.position.set(cx + Math.sin(fa) * 1.25, cy - 0.1, Math.cos(fa) * 1.25);
-          frond.rotation.y = fa;
-          frond.rotation.x = 0.42;
-          pg.add(frond);
-        }
+        palmCrown(pg,cx,cy,2.55);
         scene.add(pg);
         colliders.push({ x: px, z: pz, r: 0.5 * scale });
       }
@@ -10840,9 +10941,11 @@ gl_FragColor = vec4(waterCol, alpha);
         [-87, 2, 1.18], [-76, 26, 1.10], [-75, -2, 1.08]
       ];
       blossomTreeCoords.forEach(([tx, tz, sc], idx) => {
-        const ty = getTerrainHeight(tx, tz);
+        const ty = treeGround(tx,tz);
+        shadeRoot(tx,tz,2.48*sc);
         const tg = new THREE.Group();
-        tg.position.set(tx, ty - 0.15, tz);
+        tg.position.set(tx,ty-.31,tz);
+        tg.rotation.y=idx*2.4;
         const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * sc, 0.42 * sc, 3.6 * sc, 8), blossomBarkMat);
         trunk.position.y = 1.75 * sc;
         trunk.rotation.z = (idx % 2 === 0 ? 0.08 : -0.07);
@@ -10861,7 +10964,8 @@ gl_FragColor = vec4(waterCol, alpha);
           puff.position.set(cx * sc, cy * sc, cz * sc);
           puff.castShadow = true;
           puff.receiveShadow = true;
-          tg.add(puff);
+          softenCrown(puff,ci+idx);
+          tg.add(registerVistaOccluder(puff,true,.2));
         });
         scene.add(tg);
         colliders.push({ x: tx, z: tz, r: 0.55 * sc });
@@ -11740,25 +11844,20 @@ gl_FragColor = vec4(waterCol, alpha);
         [
           [84, 52, 1.0], [87, 50, 0.85], [136, 26, 1.05], [145, 15, 1.1], [151, 8, 0.95]
         ].forEach(([px, pz, sc]) => {
-          const py = getTerrainHeight(px, pz);
+          const py = treeGround(px, pz);
           if (py > 0.8) {
             const pg = new THREE.Group();
-            pg.position.set(px, py - 0.1, pz);
+            shadeRoot(px,pz,1.6*sc);
+            pg.position.set(px,py-.24,pz);
+            pg.rotation.y=px+pz;
             pg.scale.setScalar(sc);
             const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, 4.2, 7), wreckWoodMat);
             trunk.position.y = 2.0;
             trunk.rotation.z = 0.12;
             trunk.castShadow = true;
             pg.add(trunk);
-            const frondMat = new THREE.MeshStandardMaterial({ color: 0x458b3c, roughness: 0.8, flatShading: true });
-            for (let f = 0; f < 5; f++) {
-              const ang = (f / 5) * Math.PI * 2;
-              const frond = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.2, 5), frondMat);
-              frond.position.set(Math.cos(ang) * 0.95 - 0.2, 4.1, Math.sin(ang) * 0.95);
-              frond.rotation.z = -Math.PI * 0.38;
-              frond.rotation.y = -ang;
-              pg.add(frond);
-            }
+            palmCrown(pg,-.24,4.02,2.22);
+            colliders.push({x:px,z:pz,r:.44*sc,h:4*sc});
             scene.add(pg);
           }
         });
@@ -16125,7 +16224,7 @@ gl_FragColor = vec4(waterCol, alpha);
           trunk.position.y = 1.25;
           trunk.rotation.z = 0.06;
           g.add(trunk);
-          const pinkCols = [0xffb7d5, 0xff9ec7, 0xffcde2, 0xffa8ce];
+          const pinkCols = [0xf4bacc, 0xeaabbe, 0xf9d4de, 0xf0b3cb];
           [[0, 2.9, 0, 1.35], [-0.85, 2.55, 0.45, 0.95], [0.85, 2.65, -0.35, 1.0], [0.15, 3.45, 0.2, 0.88]].forEach(([cx, cy, cz, cr], idx) => {
             const bl = new THREE.Mesh(
               new THREE.DodecahedronGeometry(cr, 1),
@@ -16133,6 +16232,7 @@ gl_FragColor = vec4(waterCol, alpha);
             );
             bl.scale.set(1.15, 0.76, 1.12);
             bl.position.set(cx, cy, cz);
+            softenCrown(bl,idx);
             g.add(bl);
           });
         } else if (type === 'camp') {
@@ -19047,10 +19147,16 @@ for(let j=0;j<512;j++)for(let i=0;i<512;i++){
 }
 vCtx.putImageData(vData,0,0);
 const pathTex=new THREE.CanvasTexture(vMap);pathTex.flipY=false;
+const groveRGBA=new Uint8Array(groveMask.length*4);
+for(let i=0;i<groveMask.length;i++)groveRGBA.fill(groveMask[i],4*i,4*i+4);
+const groveTex=new THREE.DataTexture(groveRGBA,512,256,THREE.RGBAFormat);
+groveTex.magFilter=groveTex.minFilter=THREE.LinearFilter;
+groveTex.needsUpdate=true;
 terrainMat.onBeforeCompile=sh=>{
+ sh.uniforms.groveMap={value:groveTex};
  sh.uniforms.vista=vOn;sh.uniforms.night=vNight;sh.uniforms.track={value:pathTex};
  sh.vertexShader='varying vec2 vt;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vt=(position.xz-vec2(-16.,12.))/32.;');
- sh.fragmentShader='varying vec2 vt;uniform sampler2D track;uniform float vista;uniform float night;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n vec2 p=texture2D(track,vt).rg; float edge=max(abs(vt.x-.5),abs(vt.y-.5)); vec3 pathCol=mix(vec3(.52,.29,.145),vec3(.30,.37,.48),night)*(.74+p.g*.48); diffuseColor.rgb=mix(diffuseColor.rgb,pathCol,vista*p.r*(1.-smoothstep(.39,.5,edge)));');
+ sh.fragmentShader='varying vec2 vt;uniform sampler2D groveMap;uniform sampler2D track;uniform float vista;uniform float night;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n vec2 p=texture2D(track,vt).rg; float edge=max(abs(vt.x-.5),abs(vt.y-.5)); vec3 pathCol=mix(vec3(.52,.29,.145),vec3(.30,.37,.48),night)*(.74+p.g*.48); diffuseColor.rgb=mix(diffuseColor.rgb,pathCol,vista*p.r*(1.-smoothstep(.39,.5,edge))); diffuseColor.rgb*=texture2D(groveMap,(vt*32.+vec2(80.,52.))/vec2(256.,128.)).r;');
 };
 const meadow=(()=>{
 const pts=[],rgb=[],heights=[];
