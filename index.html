@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>夕陽燈塔島 V6.6 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.7 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png" />
   <link rel="apple-touch-icon" href="./icon.png" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
@@ -9268,22 +9268,41 @@ gl_FragColor = vec4(waterCol, alpha);
             groveMask[j*768+i]=Math.min(groveMask[j*768+i],255-88*q*q);
           }
       }
-      function pineTone(shader){
-        shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+      // Paint in display space before fog; retain directional lighting and day/night cues.
+      const islandTreeNight={value:0};
+      function tuneTree(shader,profile){
+        shader.uniforms.treeNight=islandTreeNight;
+        const grade={
+          pine:'mix(vec3(.80,1.00,.86),vec3(.69,.90,1.09),bark)',
+          broad:'mix(vec3(1.04,1.04,.94),vec3(.98,1.03,1.04),bark)',
+          palm:'mix(vec3(1.02,1.04,.96),vec3(.99,1.01,1.00),bark)'
+        }[profile];
+        const strength=profile==='pine'?'.53':profile==='broad'?'.23':'.14';
+        shader.fragmentShader='uniform float treeNight;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
           #include <map_fragment>
-          vec3 leafTex=diffuseColor.rgb;
-          float woodMix=smoothstep(0.0,0.085,leafTex.r-leafTex.g);
-          float lightness=dot(leafTex,vec3(.27,.62,.11));
-          vec3 muted=mix(leafTex,vec3(lightness),mix(.20,.35,woodMix));
-          muted*=mix(vec3(.88,1.0,1.02),vec3(.69,.78,.84),woodMix);
-          diffuseColor.rgb=mix(muted,mix(vec3(.091,.155,.086),vec3(.14,.084,.054),woodMix),.2);
+          vec3 pigment=sqrt(max(diffuseColor.rgb,vec3(0.0)));
+          float bark=smoothstep(.0,.10,pigment.r-pigment.g);
+          float tone=dot(pigment,vec3(.27,.62,.11));
+          vec3 paint=pigment*${grade};
+          vec3 foliage=mix(vec3(.215,.32,.245),vec3(.80,.86,.43),smoothstep(.14,.91,tone));
+          vec3 timber=mix(vec3(.32,.239,.183),vec3(.83,.65,.40),smoothstep(.14,.92,tone));
+          paint=mix(paint,mix(foliage,timber,bark),${strength});
+          paint=mix(paint,vec3(dot(paint,vec3(.27,.62,.11))),.11);
+          paint=paint*.86+vec3(.093,.093,.083);
+          diffuseColor.rgb=paint*paint;
         `).replace('#include <fog_fragment>',`
+          vec3 duskTint=mix(vec3(1.),vec3(.39,.50,.74),treeNight);
+          vec3 basePaint=paint*duskTint;
+          float sceneLight=dot(gl_FragColor.rgb,vec3(.27,.62,.11));
+          float paperLight=dot(basePaint,vec3(.27,.62,.11));
+          float relief=clamp((sceneLight+.10)/(paperLight+.10),.84,1.17);
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,basePaint*relief,.78);
           #include <fog_fragment>
-          #ifdef USE_FOG
-            gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,.16*smoothstep(22.,85.,fogDepth));
-          #endif
         `);
       }
+      function pineTone(shader){tuneTree(shader,'pine')}
+      function broadTone(shader){tuneTree(shader,'broad')}
+      function palmTone(shader){tuneTree(shader,'palm')}
       function fitPineBase(tree,group,unit,base,h,offset){
         // Share crown data; deform only the per-instance position stream.
         const original=tree.geometry, geo=new THREE.BufferGeometry();
@@ -9892,6 +9911,67 @@ gl_FragColor = vec4(waterCol, alpha);
 
       // 2. Curved Tropical Palm Trees on Coral Island
       const palmLeafMat = new THREE.MeshStandardMaterial({ color: 0x54814b, roughness: 0.88, side: THREE.DoubleSide });
+      const palmSites=[];
+      function trackPalm(pg,px,pz,s,kind){
+        const body={x:px,z:pz,r:.47*s,h:4.6*s};
+        colliders.push(body);
+        palmSites.push({pg,px,pz,s,kind,body});
+      }
+      function loadPalms(){
+        if(!THREE.GLTFLoader)return;
+        const loader=new THREE.GLTFLoader();
+        for(const k of ['a','b']){
+          loadGlbSmart(loader,'palm-'+k+'.glb',asset=>{
+            const src=asset.scene.getObjectByProperty('isMesh',true);
+            if(!src||!src.material.map)return;
+            const geo=src.geometry.clone();
+            geo.computeBoundingBox();
+            const bottom=geo.boundingBox.min.y,unit=geo.boundingBox.max.y-bottom;
+            if(!(unit>0))return;
+            const bent=k==='b';
+            geo.translate(-(bent?.302:.002)*unit,0,-(bent?.033:.014)*unit);
+            for(const {pg,px,pz,s,kind,body} of palmSites){
+              if(kind!==k)continue;
+              const height=bent?5.42:6.45,h=height*s;
+              const y=treeGround(px,pz);
+              const dx=treeGround(px+1,pz)-treeGround(px-1,pz);
+              const dz=treeGround(px,pz+1)-treeGround(px,pz-1);
+              // The curved trunk extends along local -X. Point this side downhill.
+              const angle=bent?Math.atan2(-dz,dx):Math.atan2(dz,-dx)+.38;
+              pg.rotation.y=angle;
+              pg.position.y=y-h*(bent?.041:.029);
+              const tree=src.clone();
+              tree.geometry=geo;
+              tree.scale.setScalar(height/unit);
+              tree.position.set(0,-bottom*height/unit,0);
+              fitPineBase(tree,pg,unit,bottom,h,0);
+              tree.name='IslandPalm-'+k;
+              tree.castShadow=tree.receiveShadow=true;
+              for(const old of pg.children.slice()){
+                for(const list of [vistaOccluders,vistaTreeOccluders]){
+                  const i=list.indexOf(old);
+                  if(i>=0)list.splice(i,1);
+                }
+                pg.remove(old);
+                old.geometry.dispose();
+                if(old.userData._vIsTree)old.material.dispose();
+              }
+              pg.add(registerVistaOccluder(tree,true,.18));
+              tree.material.onBeforeCompile=palmTone;
+              tree.material.roughness=1;
+              tree.material.side=THREE.DoubleSide;
+              body.minY=y-.85;body.maxY=pg.position.y+h*(bent?.23:.25);
+              body.r=h*(bent?.09:.063);
+              const sections=bent?[[.17,.255,-.065,.083],[.235,.32,-.134,.074],[.30,.39,-.199,.068],[.38,.57,-.257,.061]]:
+                [[.18,.34,.042,.048],[.32,.69,.069,.049]];
+              for(const [lo,hi,x,r] of sections){
+                colliders.push({x:px+x*h*Math.cos(angle),z:pz-x*h*Math.sin(angle),r:r*h,
+                  minY:pg.position.y+lo*h,maxY:pg.position.y+hi*h});
+              }
+            }
+          },undefined,()=>console.warn('Keeping original palm',k));
+        }
+      }
       function addPalmTree(px, pz, scale) {
         const py = treeGround(px, pz);
         if (py < 0.8) return;
@@ -9912,7 +9992,7 @@ gl_FragColor = vec4(waterCol, alpha);
         }
         palmCrown(pg,cx,cy,2.55);
         scene.add(pg);
-        colliders.push({ x: px, z: pz, r: 0.5 * scale });
+        trackPalm(pg,px,pz,scale,px===33||px===15?'b':'a');
       }
       [[19, 64, 1.15], [29, 65, 1.05], [22, 74, 1.25], [33, 73, 1.0], [15, 70, 0.95]].forEach(([x, z, s]) => addPalmTree(x, z, s));
 
@@ -11842,7 +11922,7 @@ gl_FragColor = vec4(waterCol, alpha);
 
         // 4. Palm trees on Twin Shoal Islet (84, 52) & Shipwreck Cove (136..152)
         [
-          [84, 52, 1.0], [87, 50, 0.85], [136, 26, 1.05], [145, 15, 1.1], [151, 8, 0.95]
+          [80, 54, 1.0], [87, 50, 0.85], [137, 27, 1.05], [145, 15, 1.1], [154, 9, 0.95]
         ].forEach(([px, pz, sc]) => {
           const py = treeGround(px, pz);
           if (py > 0.8) {
@@ -11857,13 +11937,14 @@ gl_FragColor = vec4(waterCol, alpha);
             trunk.castShadow = true;
             pg.add(trunk);
             palmCrown(pg,-.24,4.02,2.22);
-            colliders.push({x:px,z:pz,r:.44*sc,h:4*sc});
+            trackPalm(pg,px,pz,sc,px===87||px===145?'a':'b');
             scene.add(pg);
           }
         });
       }
 
       // ============================================================
+      loadPalms();
       // V12: WORLD RELAXATION SPOTS (Sunset Campfire + 2 Scenic Benches)
       // ============================================================
       const restSpots = [];
@@ -19217,7 +19298,7 @@ const pathTex=new THREE.CanvasTexture(vMap);pathTex.flipY=false;
                 g.remove(old);old.geometry.dispose();old.material.dispose();
               }
               g.add(registerVistaOccluder(tree,true,.16));
-              tree.material.onBeforeCompile=pineTone;
+              tree.material.onBeforeCompile=broadTone;
               tree.material.roughness=1;
             }
           },undefined,()=>console.warn('Using fallback broadleaf',k));
@@ -19355,7 +19436,7 @@ if((bar.hidden||(mdOpenEl&&mdOpenEl.classList.contains("open")))&&vistaPanel.cla
 qualityButtons.forEach(b=>{const v=String(Number(b.dataset.vistaQuality)===on);if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v)});
 timeButtons.forEach(b=>{const v=String(b.dataset.vistaTime===state.skyMode);if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v)});
 meadow.visible=!!on&&Math.hypot(state.pos.x,state.pos.z-30)<49;
-vNight.value=t;moonMesh.visible=!on;skyCloudMat.opacity=on?.13:.88;
+vNight.value=t;islandTreeNight.value=t;moonMesh.visible=!on;skyCloudMat.opacity=on?.13:.88;
 scene.fog.density=on?.0062:.00185;
 sunLight.color.setHex(0xffb56b);hemiLight.color.setHex(0xffcfa8);
 if(!on)return;
