@@ -6394,6 +6394,7 @@
             <button id="quality-btn" class="menu-tile" type="button" title="切換畫質（流暢／精緻）" aria-label="切換畫質">✨<span>畫質</span></button>
             <button id="photo-btn" class="menu-tile" type="button" title="拍照模式" aria-label="切換拍照模式">📷<span>拍照</span></button>
             <button id="audio-btn" class="menu-tile" type="button" title="音樂音效開關" aria-label="切換音效">🔊<span>音效</span></button>
+            <button id="debug-vis-btn" class="menu-tile" type="button" title="碰撞與定位除錯顯示 (F9)" aria-label="切換碰撞除錯顯示">🛠️<span>除錯</span></button>
           </div>
 
           <div class="compass-wrap" id="compass-wrap">
@@ -6459,6 +6460,11 @@
     </div>
     <div id="toast">收集 10 塊太陽碎片，點亮山頂燈塔</div>
     <div id="status-chip" class="status-chip">滑翔中</div>
+    <div id="debug-vis-hud" style="display:none;position:fixed;left:12px;bottom:14px;z-index:25;padding:7px 11px;border-radius:12px;background:rgba(14,18,30,0.86);border:1px solid rgba(255,215,140,0.4);color:#fff6e5;font:600 11px/1.45 sans-serif;pointer-events:none;backdrop-filter:blur(6px);">
+      <div style="font-weight:800;color:#ffe29a;margin-bottom:2px;">🛠️ 碰撞與定位除錯模式 (F9)</div>
+      <div><span style="color:#38ff7a;">■ 綠</span> 人物膠囊　<span style="color:#ff4757;">■ 紅</span> 立體碰撞　<span style="color:#3da9ff;">■ 藍</span> 互動區</div>
+      <div><span style="color:#ffe047;">■ 黃</span> 鏡頭射線　<span style="color:#d26bff;">■ 紫</span> 定位錨點　<span id="debug-vis-stat"></span></div>
+    </div>
     <div id="lore-banner">
       <div id="lore-title">石碑銘文</div>
       <div id="lore-text"></div>
@@ -8285,7 +8291,7 @@ gl_FragColor = vec4(waterCol, alpha);
       lighthouseGroup.add(altarRing);
 
       scene.add(lighthouseGroup);
-      colliders.push({ x: LIGHTHOUSE_POS.x, z: LIGHTHOUSE_POS.z, r: 3.6 });
+      colliders.push({ x: LIGHTHOUSE_POS.x, z: LIGHTHOUSE_POS.z, r: 4.85, minY: LIGHTHOUSE_POS.y - 2.0, maxY: LIGHTHOUSE_POS.y + 18.0, solidCam: true, tag: 'lighthouse' });
 
       // Windmill (West Hill)
       const windmillGroup = new THREE.Group();
@@ -8615,7 +8621,7 @@ gl_FragColor = vec4(waterCol, alpha);
         window.__v4CottageSlots = window.__v4CottageSlots || [];
         window.__v4CottageSlots.push({ group: g, scale: 3.35, yOff: -0.45, keep: [] });
         scene.add(g);
-        colliders.push({ x, z, r: 2.4 });
+        colliders.push({ type: 'box', x, z, hx: 2.02, hz: 3.28, rot, minY: y - 1.5, maxY: y + 6.4, solidCam: true, tag: 'cottage' });
       }
       addCottage(-34, 28, 0.4);
       addCottage(-14, 46, 2.7);
@@ -12402,7 +12408,7 @@ gl_FragColor = vec4(waterCol, alpha);
         }
         ferrisGroup.add(ferrisWheelPivot);
         scene.add(ferrisGroup);
-        colliders.push({ x: ferrisX, z: ferrisZ, r: 3.1 });
+        colliders.push({ type: 'box', x: ferrisX, z: ferrisZ, hx: 8.2, hz: 4.95, rot: -0.35, minY: ferrisY - 1.5, maxY: ferrisY + 23.0, solidCam: true, tag: 'ferris' });
 
         // --- V24-1: Wooden Boardwalk Bridges (Carnival Island & Home Terrace) ---
         function buildWoodenBridge(ax, az, bx, bz, archH, lampColor) {
@@ -12527,21 +12533,21 @@ gl_FragColor = vec4(waterCol, alpha);
           });
           hcG.add(hcBody, hcRoof, hcPorch, hcDoor);
           scene.add(hcG);
-          colliders.push({ x: -95, z: 70, r: 2.8 });
+          colliders.push({ type: 'box', x: -95, z: 70, hx: 2.38, hz: 3.88, rot: 0.35, minY: hcY - 1.5, maxY: hcY + 7.2, solidCam: true, tag: 'homeCottage' });
 
-          // V27: Warm porch welcome lantern + Enterable Doorway Anchor for Oceanview Cottage
+          // V27: Enterable Doorway Anchor for Oceanview Cottage (aligned outside 3D porch steps; cottage.glb has its own hanging lantern)
           const porchMat = new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffae34, emissiveIntensity: 0.9, roughness: 0.3 });
           const porchLamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), porchMat);
           porchLamp.position.set(0.88, 2.05, 2.02);
           hcG.add(porchLamp);
           window.__v4CottageSlots = window.__v4CottageSlots || [];
-          window.__v4CottageSlots.push({ group: hcG, scale: 3.95, yOff: -0.45, keep: [porchLamp] });
+          window.__v4CottageSlots.push({ group: hcG, scale: 3.95, yOff: -0.45, keep: [] });
           window.__homeCottageDoor = {
-            x: -95 + Math.sin(0.35) * 3.15,
+            x: -95 + Math.sin(0.35) * 4.45,
             y: hcY,
-            z: 70 + Math.cos(0.35) * 3.15,
-            exitX: -95 + Math.sin(0.35) * 4.3,
-            exitZ: 70 + Math.cos(0.35) * 4.3
+            z: 70 + Math.cos(0.35) * 4.45,
+            exitX: -95 + Math.sin(0.35) * 5.35,
+            exitZ: 70 + Math.cos(0.35) * 5.35
           };
 
           // V27: Dedicated 3D Panoramic Oceanview Cottage Interior (14m x 12m x 5.2m) at (-320, 120, 220)
@@ -14024,15 +14030,13 @@ gl_FragColor = vec4(waterCol, alpha);
                     ch.children.forEach((gc) => {
                       if (gc !== ch.userData.seatAnchor) gc.visible = false;
                     });
-                  } else if (ch.isMesh && ch.geometry && ch.geometry.type === 'SphereGeometry') {
-                    // Keep glowing carnival rim lights twinkling!
-                    ch.visible = true;
                   } else {
                     ch.visible = false;
                   }
                 });
               }
               ferrisGroup.add(fwModel);
+              window.__v5FerrisGlbLoaded = true;
             }, undefined, (err) => {
               console.warn('V5 Ferris Wheel GLB load fallback:', err);
             });
@@ -17438,6 +17442,7 @@ gl_FragColor = vec4(waterCol, alpha);
         audio.playShardCollect(5);
         spawnBurst(new THREE.Vector3(x, ty + 1.2, z), 0xffe484, 24, 5.8);
         spawnExpandingRing(new THREE.Vector3(x, ty + 0.25, z), 0xffe066, 0.5, 4.2, 0.9);
+        if (typeof resolveOutdoorCollisions3D === 'function' && !state.inHouse) resolveOutdoorCollisions3D(state.pos, state.vel);
         showToast(`✨ 已瞬間傳送至「${name}」！`, 2600);
         updateWishTracker();
       }
@@ -17703,7 +17708,10 @@ gl_FragColor = vec4(waterCol, alpha);
         audio.init();
         if (state.ferrisRiding) {
           state.ferrisRiding = false;
-          state.pos.set(ferrisX - 5.5, ferrisY + 0.5, ferrisZ + 4.0);
+          if (typeof playerGroup !== 'undefined') playerGroup.visible = true;
+          const ex = ferrisX + Math.sin(-0.35) * 6.8;
+          const ez = ferrisZ + Math.cos(-0.35) * 6.8;
+          state.pos.set(ex, getTerrainHeight(ex, ez) + 0.35, ez);
           state.vel.set(0, 0, 0);
           showToast('🎡 已離開摩天輪！', 1800);
           return;
@@ -19060,10 +19068,21 @@ function updateAtmosphere(dt) {
               state.vel.y -= 24.5 * dt;
             }
 
-            // Integrate position
-            state.pos.x += state.vel.x * dt;
-            state.pos.z += state.vel.z * dt;
+            // V5.2: Sub-stepped anti-tunneling horizontal integration + 3D vertical-aware collision sliding
             state.pos.y += state.vel.y * dt;
+            const moveDx = state.vel.x * dt;
+            const moveDz = state.vel.z * dt;
+            const moveDist = Math.hypot(moveDx, moveDz);
+            const subSteps = (!state.inHouse && moveDist > 0.30) ? Math.min(8, Math.ceil(moveDist / 0.28)) : 1;
+            const stepX = moveDx / subSteps;
+            const stepZ = moveDz / subSteps;
+            for (let s = 0; s < subSteps; s++) {
+              state.pos.x += stepX;
+              state.pos.z += stepZ;
+              if (!state.inHouse && subSteps > 1 && typeof resolveOutdoorCollisions3D === 'function') {
+                resolveOutdoorCollisions3D(state.pos, state.vel);
+              }
+            }
           }
 
           // V23.1: Lockstep Vehicle Cabin & Seat Physics (Zero Drift, Zero Collider Shove!)
@@ -19088,6 +19107,9 @@ function updateAtmosphere(dt) {
             state.grounded = true;
             state.gliding = false;
             state.inWater = false;
+            if (window.__v5FerrisGlbLoaded && typeof playerGroup !== 'undefined') {
+              playerGroup.visible = false;
+            }
           } else if (state.balloonRiding) {
             const dy = balloonState.targetY - balloonState.y;
             const step = Math.sign(dy) * Math.min(Math.abs(dy), 11.5 * dt);
@@ -19167,6 +19189,9 @@ function updateAtmosphere(dt) {
             state.gliding = false;
           }
 
+          if (!state.ferrisRiding && typeof playerGroup !== 'undefined' && !playerGroup.visible) {
+            playerGroup.visible = true;
+          }
           if (!state.ferrisRiding && !state.balloonRiding && !state.sailing && !state.sittingSpot && !state.trainRiding) {
             // Keep within expanded archipelago boundary
             if (!state.inHouse) {
@@ -19182,26 +19207,8 @@ function updateAtmosphere(dt) {
               state.pos.x = Math.max(INTERIOR_X - 6.35, Math.min(INTERIOR_X + 6.35, state.pos.x));
               state.pos.z = Math.max(INTERIOR_Z - 5.35, Math.min(INTERIOR_Z + 5.35, state.pos.z));
             } else {
-              // V39: Smooth cylinder collision sliding (cancel inward velocity so character glides smoothly past trees/rocks)
-              for (let i = 0; i < colliders.length; i++) {
-                const c = colliders[i];
-                const dx = state.pos.x - c.x;
-                const dz = state.pos.z - c.z;
-                const d = Math.hypot(dx, dz);
-                const minR = c.r + 0.45;
-                if (d < minR && d > 0.001) {
-                  const nx = dx / d;
-                  const nz = dz / d;
-                  const overlap = minR - d;
-                  state.pos.x += nx * overlap;
-                  state.pos.z += nz * overlap;
-                  const vn = state.vel.x * nx + state.vel.z * nz;
-                  if (vn < 0) {
-                    state.vel.x -= vn * nx;
-                    state.vel.z -= vn * nz;
-                  }
-                }
-              }
+              // V5.2: 3D vertical-aware capsule vs. OBB & cylinder collision resolution
+              resolveOutdoorCollisions3D(state.pos, state.vel);
             }
 
             // V39: Downhill Step-Down Slope Glue + Grounded Hysteresis (eliminates downhill micro-hopping & pose flicker!)
@@ -20940,7 +20947,7 @@ function updateAtmosphere(dt) {
         }
 
         const dFerris = Math.hypot(ferrisX - state.pos.x, ferrisZ - state.pos.z);
-        if (!state.ferrisRiding && dFerris < 6.2 && Math.abs(state.pos.y - ferrisY) < 4.5 && dFerris < bestInterDist + 2.5) {
+        if (!state.ferrisRiding && dFerris < 10.8 && Math.abs(state.pos.y - ferrisY) < 4.5 && dFerris < bestInterDist + 6.0) {
           bestInterDist = dFerris;
           bestInteract = { type: 'ferris', label: '🎡 搭乘夕陽摩天輪' };
         }
@@ -20979,7 +20986,8 @@ function updateAtmosphere(dt) {
         } else if (!state.inHouse && window.__homeCottageDoor) {
           const hd = window.__homeCottageDoor;
           const dEnter = Math.hypot(hd.x - state.pos.x, hd.z - state.pos.z);
-          if (dEnter < 4.5 && dEnter < bestInterDist) {
+          const fwdDot = (state.pos.x - (-95)) * Math.sin(0.35) + (state.pos.z - 70) * Math.cos(0.35);
+          if (dEnter < 2.85 && fwdDot > 3.2 && dEnter < bestInterDist) {
             bestInterDist = dEnter;
             bestInteract = { type: 'enterHouse', label: '🚪 推門進入海景私宅' };
           }
@@ -21235,6 +21243,7 @@ function updateAtmosphere(dt) {
           camTarget.y + vertDist,
           camTarget.z + Math.cos(state.camYaw) * horizDist
         );
+        let camClipDebug = null;
         if (state.inHouse) {
           desiredCam.x = Math.max(INTERIOR_X - 6.45, Math.min(INTERIOR_X + 6.45, desiredCam.x));
           desiredCam.z = Math.max(INTERIOR_Z - 5.45, Math.min(INTERIOR_Z + 5.45, desiredCam.z));
@@ -21243,11 +21252,20 @@ function updateAtmosphere(dt) {
           const camTerrainY = getTerrainHeight(desiredCam.x, desiredCam.z) + 0.85;
           if (desiredCam.y < camTerrainY) desiredCam.y = camTerrainY;
           if (desiredCam.y < WATER_LEVEL + 0.8) desiredCam.y = WATER_LEVEL + 0.8;
+          // V5.2: Multi-ray analytical OBB/cylinder + terrain camera anti-clipping sweep
+          camClipDebug = clampCameraAgainstObstacles(camTarget, desiredCam, state.ferrisRiding);
         }
 
         camera.position.lerp(desiredCam, Math.min(1, dt * 10));
+        if (!state.inHouse) {
+          // Post-lerp re-verification so fast camera orbit interpolation never cuts through a wall corner
+          clampCameraAgainstObstacles(camTarget, camera.position, state.ferrisRiding);
+          const finalGroundY = Math.max(WATER_LEVEL + 0.75, getTerrainHeight(camera.position.x, camera.position.z) + 0.75);
+          if (camera.position.y < finalGroundY) camera.position.y = finalGroundY;
+        }
         camera.lookAt(camTarget);
         updateVistaOccluders(dt);
+        if (debugVisEnabled) updateDebugVisualizer(camTarget, desiredCam, camClipDebug);
 
         // Float frameless lore whisper gently right above the traveler's head!
         if (loreBannerEl.classList.contains('show')) {
@@ -21261,6 +21279,334 @@ function updateAtmosphere(dt) {
 
         renderer.render(scene, camera);
       }
+
+            // ============================================================
+      // V5.2: 3D CAPSULE COLLISION ENGINE, CAMERA ANTI-CLIPPING SWEEP & DEVELOPER DEBUG VISUALIZER
+      // ============================================================
+      function ensureColliderVerticalBounds(c) {
+        if (typeof c.minY === 'number' && typeof c.maxY === 'number') return;
+        const baseY = getTerrainHeight(c.x, c.z);
+        c.minY = baseY - 1.5;
+        c.maxY = baseY + (c.h || (c.r >= 2.2 ? 6.0 : 4.8));
+      }
+
+      function resolveOutdoorCollisions3D(pos, vel) {
+        const playerR = 0.45;
+        const playerFootY = pos.y;
+        const playerHeadY = pos.y + 1.65;
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i];
+          ensureColliderVerticalBounds(c);
+          if (playerFootY > c.maxY || playerHeadY < c.minY) continue;
+
+          if (c.type === 'box') {
+            const dx = pos.x - c.x;
+            const dz = pos.z - c.z;
+            const cosR = Math.cos(c.rot || 0);
+            const sinR = Math.sin(c.rot || 0);
+            const lx = dx * cosR - dz * sinR;
+            const lz = dx * sinR + dz * cosR;
+            const cx = Math.max(-c.hx, Math.min(c.hx, lx));
+            const cz = Math.max(-c.hz, Math.min(c.hz, lz));
+            const dlx = lx - cx;
+            const dlz = lz - cz;
+            const distSq = dlx * dlx + dlz * dlz;
+            if (distSq < playerR * playerR) {
+              let nlx = 0, nlz = 0, overlap = 0;
+              if (distSq > 1e-6) {
+                const dist = Math.sqrt(distSq);
+                nlx = dlx / dist;
+                nlz = dlz / dist;
+                overlap = playerR - dist;
+              } else {
+                const penX = c.hx - Math.abs(lx);
+                const penZ = c.hz - Math.abs(lz);
+                if (penX < penZ) {
+                  nlx = lx >= 0 ? 1 : -1;
+                  overlap = penX + playerR;
+                } else {
+                  nlz = lz >= 0 ? 1 : -1;
+                  overlap = penZ + playerR;
+                }
+              }
+              const nx = nlx * cosR + nlz * sinR;
+              const nz = -nlx * sinR + nlz * cosR;
+              pos.x += nx * overlap;
+              pos.z += nz * overlap;
+              if (vel) {
+                const vn = vel.x * nx + vel.z * nz;
+                if (vn < 0) {
+                  vel.x -= vn * nx;
+                  vel.z -= vn * nz;
+                }
+              }
+            }
+          } else {
+            const dx = pos.x - c.x;
+            const dz = pos.z - c.z;
+            const d = Math.hypot(dx, dz);
+            const minR = c.r + playerR;
+            if (d < minR && d > 0.001) {
+              const nx = dx / d;
+              const nz = dz / d;
+              const overlap = minR - d;
+              pos.x += nx * overlap;
+              pos.z += nz * overlap;
+              if (vel) {
+                const vn = vel.x * nx + vel.z * nz;
+                if (vn < 0) {
+                  vel.x -= vn * nx;
+                  vel.z -= vn * nz;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      function intersectRayOBB3D(ox, oy, oz, dx, dy, dz, c, pad) {
+        const cosR = Math.cos(c.rot || 0);
+        const sinR = Math.sin(c.rot || 0);
+        const rOx = (ox - c.x) * cosR - (oz - c.z) * sinR;
+        const rOz = (ox - c.x) * sinR + (oz - c.z) * cosR;
+        const rDx = dx * cosR - dz * sinR;
+        const rDz = dx * sinR + dz * cosR;
+        let tmin = 0.0, tmax = 1.0;
+        const axes = [
+          [rOx, rDx, -(c.hx + pad), c.hx + pad],
+          [oy, dy, c.minY - pad, c.maxY + pad],
+          [rOz, rDz, -(c.hz + pad), c.hz + pad]
+        ];
+        for (let a = 0; a < 3; a++) {
+          const [o, d, bmin, bmax] = axes[a];
+          if (Math.abs(d) < 1e-8) {
+            if (o < bmin || o > bmax) return null;
+          } else {
+            let t1 = (bmin - o) / d;
+            let t2 = (bmax - o) / d;
+            if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+            tmin = Math.max(tmin, t1);
+            tmax = Math.min(tmax, t2);
+            if (tmin > tmax) return null;
+          }
+        }
+        return tmin >= 0 && tmin <= 1 ? tmin : null;
+      }
+
+      function intersectRayCylinder3D(ox, oy, oz, dx, dy, dz, c, pad) {
+        const R = c.r + pad;
+        const rx = ox - c.x;
+        const rz = oz - c.z;
+        const A = dx * dx + dz * dz;
+        const B = 2 * (rx * dx + rz * dz);
+        const C = rx * rx + rz * rz - R * R;
+        if (C <= 0 && oy >= c.minY && oy <= c.maxY) return 0.0;
+        if (A < 1e-8) return null;
+        const disc = B * B - 4 * A * C;
+        if (disc < 0) return null;
+        const sqrtD = Math.sqrt(disc);
+        const t1 = (-B - sqrtD) / (2 * A);
+        const t2 = (-B + sqrtD) / (2 * A);
+        const cand = t1 >= 0 && t1 <= 1 ? t1 : (t2 >= 0 && t2 <= 1 ? t2 : null);
+        if (cand === null) return null;
+        const hitY = oy + dy * cand;
+        return (hitY >= c.minY - pad && hitY <= c.maxY + pad) ? cand : null;
+      }
+
+      function clampCameraAgainstObstacles(origin, camPos, skipFerris) {
+        const segX = camPos.x - origin.x;
+        const segY = camPos.y - origin.y;
+        const segZ = camPos.z - origin.z;
+        const segLen = Math.hypot(segX, segY, segZ);
+        if (segLen < 0.4) return null;
+
+        const horizLen = Math.hypot(segX, segZ) || 1;
+        const rightX = -segZ / horizLen;
+        const rightZ = segX / horizLen;
+        const rayOffsets = [
+          [0, 0, 0],
+          [rightX * 0.34, 0, rightZ * 0.34],
+          [-rightX * 0.34, 0, -rightZ * 0.34],
+          [0, 0.24, 0],
+          [0, -0.22, 0]
+        ];
+
+        let bestT = 1.0;
+        let hitKind = null;
+        const pad = 0.28;
+
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i];
+          if (!c.solidCam && c.type !== 'box' && c.r < 1.6) continue;
+          if (skipFerris && c.tag === 'ferris') continue;
+          ensureColliderVerticalBounds(c);
+          const midX = origin.x + segX * 0.5;
+          const midZ = origin.z + segZ * 0.5;
+          const maxBound = (c.type === 'box' ? Math.hypot(c.hx, c.hz) : c.r) + segLen * 0.55 + 1.0;
+          if (Math.hypot(c.x - midX, c.z - midZ) > maxBound) continue;
+
+          for (let r = 0; r < rayOffsets.length; r++) {
+            const [oxOff, oyOff, ozOff] = rayOffsets[r];
+            const ox = origin.x + oxOff;
+            const oy = origin.y + oyOff;
+            const oz = origin.z + ozOff;
+            const tHit = (c.type === 'box')
+              ? intersectRayOBB3D(ox, oy, oz, segX, segY, segZ, c, pad)
+              : intersectRayCylinder3D(ox, oy, oz, segX, segY, segZ, c, pad);
+            if (tHit !== null && tHit >= 0.0 && tHit < bestT) {
+              bestT = tHit;
+              hitKind = c.tag || 'solid';
+            }
+          }
+        }
+
+        for (let step = 2; step <= 6; step++) {
+          const t = step / 6;
+          if (t >= bestT) break;
+          const sx = origin.x + segX * t;
+          const sy = origin.y + segY * t;
+          const sz = origin.z + segZ * t;
+          const gY = getTerrainHeight(sx, sz) + 0.55;
+          if (sy < gY) {
+            bestT = t;
+            hitKind = 'terrain';
+            break;
+          }
+        }
+
+        if (bestT < 1.0) {
+          const safeT = Math.min(bestT, Math.max(0.02, bestT - 0.35 / segLen));
+          const hitPt = new THREE.Vector3(origin.x + segX * bestT, origin.y + segY * bestT, origin.z + segZ * bestT);
+          camPos.set(origin.x + segX * safeT, origin.y + segY * safeT, origin.z + segZ * safeT);
+          return { hit: true, hitPt, safeT, hitKind };
+        }
+        return { hit: false, hitPt: null, safeT: 1.0, hitKind: null };
+      }
+
+      // Developer Collision & Anchor Debug Visualizer (Default OFF; F9 or Menu -> 🛠️ 除錯)
+      let debugVisEnabled = false;
+      let debugVisGroup = null;
+      let debugPlayerMesh = null;
+      let debugCamLine = null;
+      let debugCamHitDot = null;
+      let debugSeatDot = null;
+      const debugVisBtnEl = document.getElementById('debug-vis-btn');
+      const debugVisHudEl = document.getElementById('debug-vis-hud');
+      const debugVisStatEl = document.getElementById('debug-vis-stat');
+
+      function buildDebugVisualizer() {
+        if (debugVisGroup) return;
+        debugVisGroup = new THREE.Group();
+        debugVisGroup.name = '__devDebugVis';
+        const matGreen = new THREE.MeshBasicMaterial({ color: 0x38ff7a, wireframe: true, transparent: true, opacity: 0.85 });
+        const matRed = new THREE.MeshBasicMaterial({ color: 0xff4757, wireframe: true, transparent: true, opacity: 0.72 });
+        const matBlue = new THREE.MeshBasicMaterial({ color: 0x3da9ff, wireframe: true, transparent: true, opacity: 0.72 });
+        const matPurple = new THREE.MeshBasicMaterial({ color: 0xd26bff, transparent: true, opacity: 0.9 });
+        const matYellow = new THREE.LineBasicMaterial({ color: 0xffe047 });
+
+        debugPlayerMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.65, 12, 1, true), matGreen);
+        debugVisGroup.add(debugPlayerMesh);
+
+        colliders.forEach((c) => {
+          ensureColliderVerticalBounds(c);
+          const h = Math.max(1.2, c.maxY - c.minY);
+          const cy = (c.minY + c.maxY) * 0.5;
+          if (c.type === 'box') {
+            const box = new THREE.Mesh(new THREE.BoxGeometry(c.hx * 2, h, c.hz * 2), matRed);
+            box.position.set(c.x, cy, c.z);
+            box.rotation.y = c.rot || 0;
+            debugVisGroup.add(box);
+          } else if (c.r >= 1.2) {
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(c.r, c.r, h, 14, 1, true), matRed);
+            cyl.position.set(c.x, cy, c.z);
+            debugVisGroup.add(cyl);
+          }
+        });
+
+        const addRing = (x, y, z, r) => {
+          const ring = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.35, 24, 1, true), matBlue);
+          ring.position.set(x, y + 0.2, z);
+          debugVisGroup.add(ring);
+        };
+        if (window.__homeCottageDoor) {
+          addRing(window.__homeCottageDoor.x, window.__homeCottageDoor.y, window.__homeCottageDoor.z, 2.85);
+        }
+        addRing(ferrisX, ferrisY, ferrisZ, 10.8);
+        addRing(LIGHTHOUSE_POS.x, LIGHTHOUSE_POS.y, LIGHTHOUSE_POS.z, 6.0);
+        if (Array.isArray(cats)) {
+          cats.forEach((ct) => addRing(ct.homeX, getTerrainHeight(ct.homeX, ct.homeZ), ct.homeZ, 3.0));
+        }
+
+        const addAnchor = (x, y, z, s = 0.28) => {
+          const sp = new THREE.Mesh(new THREE.SphereGeometry(s, 10, 10), matPurple);
+          sp.position.set(x, y, z);
+          debugVisGroup.add(sp);
+          return sp;
+        };
+        if (window.__homeCottageDoor) {
+          addAnchor(window.__homeCottageDoor.x, window.__homeCottageDoor.y + 0.9, window.__homeCottageDoor.z, 0.26);
+          addAnchor(window.__homeCottageDoor.exitX, window.__homeCottageDoor.y + 0.6, window.__homeCottageDoor.exitZ, 0.22);
+        }
+        addAnchor(LIGHTHOUSE_POS.x, LIGHTHOUSE_POS.y + 13.35, LIGHTHOUSE_POS.z, 0.55);
+        addAnchor(ferrisX, ferrisY + ferrisHubY, ferrisZ, 0.5);
+        debugSeatDot = addAnchor(ferrisX, ferrisY + 2, ferrisZ, 0.32);
+
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+        debugCamLine = new THREE.Line(lineGeo, matYellow);
+        debugVisGroup.add(debugCamLine);
+        debugCamHitDot = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffe047 }));
+        debugCamHitDot.visible = false;
+        debugVisGroup.add(debugCamHitDot);
+
+        debugVisGroup.visible = false;
+        scene.add(debugVisGroup);
+      }
+
+      function updateDebugVisualizer(camTarget, desiredCam, camClipDebug) {
+        if (!debugVisGroup || !debugVisEnabled) return;
+        debugPlayerMesh.position.set(state.pos.x, state.pos.y + 0.825, state.pos.z);
+        if (debugCamLine && camTarget && desiredCam) {
+          const posAttr = debugCamLine.geometry.attributes.position;
+          posAttr.setXYZ(0, camTarget.x, camTarget.y, camTarget.z);
+          posAttr.setXYZ(1, desiredCam.x, desiredCam.y, desiredCam.z);
+          posAttr.needsUpdate = true;
+        }
+        if (debugCamHitDot) {
+          if (camClipDebug && camClipDebug.hit && camClipDebug.hitPt) {
+            debugCamHitDot.position.copy(camClipDebug.hitPt);
+            debugCamHitDot.visible = true;
+          } else {
+            debugCamHitDot.visible = false;
+          }
+        }
+        if (debugSeatDot && Array.isArray(ferrisGondolas) && ferrisGondolas[state.ferrisGondolaIdx || 0]) {
+          const gp = ferrisGondolas[state.ferrisGondolaIdx || 0];
+          (gp.userData.seatAnchor || gp).getWorldPosition(debugSeatDot.position);
+        }
+        if (debugVisStatEl) {
+          const clipTxt = (camClipDebug && camClipDebug.hit) ? `｜鏡頭擋牆:${camClipDebug.hitKind}` : '｜鏡頭暢通';
+          debugVisStatEl.textContent = `Y=${state.pos.y.toFixed(1)}${clipTxt}`;
+        }
+      }
+
+      function setDebugVisMode(on) {
+        debugVisEnabled = !!on;
+        if (debugVisEnabled) buildDebugVisualizer();
+        if (debugVisGroup) debugVisGroup.visible = debugVisEnabled;
+        if (debugVisHudEl) debugVisHudEl.style.display = debugVisEnabled ? 'block' : 'none';
+        if (debugVisBtnEl) debugVisBtnEl.style.borderColor = debugVisEnabled ? '#38ff7a' : '';
+        showToast(debugVisEnabled ? '🛠️ 已開啟碰撞與定位除錯顯示 (F9 關閉)' : '🛠️ 已關閉除錯顯示', 2000);
+      }
+
+      if (debugVisBtnEl) {
+        debugVisBtnEl.addEventListener('click', () => setDebugVisMode(!debugVisEnabled));
+      }
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'F9') {
+          e.preventDefault();
+          setDebugVisMode(!debugVisEnabled);
+        }
+      });
 
       let userToggledWish = false;
       function syncResponsiveHUD() {
