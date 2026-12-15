@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>夕陽燈塔島 V6.5 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.6 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png" />
   <link rel="apple-touch-icon" href="./icon.png" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
@@ -9259,13 +9259,13 @@ gl_FragColor = vec4(waterCol, alpha);
           y(w+1)*(a+b-1)+y(1)*(1-b)+y(w)*(1-a);
       }
       // Bake all tree contact shadows into one ground mask, no per-tree draw calls.
-      const groveMask=new Uint8Array(512*256).fill(255);
+      const groveMask=new Uint8Array(768*512).fill(255);
       function shadeRoot(x,z,r){
-        const cx=(x+96)*2-.5,cy=(z+40)*2-.5,R=r*2;
-        for(let j=Math.max(0,Math.floor(cy-R));j<=cy+R&&j<256;j++)
-          for(let i=Math.max(0,Math.floor(cx-R));i<=cx+R&&i<512;i++){
+        const cx=(x+192)*2-.5,cy=(z+160)*2-.5,R=r*2;
+        for(let j=Math.max(0,Math.floor(cy-R));j<=cy+R&&j<512;j++)
+          for(let i=Math.max(0,Math.floor(cx-R));i<=cx+R&&i<768;i++){
             const q=Math.max(0,1-((i-cx)**2+(j-cy)**2)/(R*R));
-            groveMask[j*512+i]=Math.min(groveMask[j*512+i],255-88*q*q);
+            groveMask[j*768+i]=Math.min(groveMask[j*768+i],255-88*q*q);
           }
       }
       function pineTone(shader){
@@ -19147,16 +19147,93 @@ for(let j=0;j<512;j++)for(let i=0;i<512;i++){
 }
 vCtx.putImageData(vData,0,0);
 const pathTex=new THREE.CanvasTexture(vMap);pathTex.flipY=false;
+      // V6.6. Fixed planting groups: meadow, cottage edges, ridges, flower field.
+      const broadSites=[];
+      function plantBroadleaf(){
+        const layout=[
+          ['a',-7,24,7.4,.25],['a',-13,28,6.55,2.95],
+          ['a',-25,32,7.5,-.54],['a',-24,42,6.8,3.4],
+          ['a',32,24,7.1,2.68],['a',37,19,6.4,.31],
+          ['a',-35,9,7.6,-.29],['a',-41,4,6.85,2.9],
+          ['b',-37,-10,7.8,2.92],['b',-27,-30,7.1,-.35],
+          ['b',-6,-32,7.6,.66],['b',41,-13,7.5,3.54],
+          ['c',-143,-126,5.4,.2],['c',-162,-119,5.85,2.75],
+          ['c',-13,53,5.2,-.28],['c',36,10,5.55,3.62]
+        ];
+        for(const [kind,x,z,h,angle] of layout){
+          const y=treeGround(x,z);
+          if(y<1||getPathDistance(x,z)<3||SHARD_LOCATIONS.some(p=>Math.hypot(p.x-x,p.z-z)<4))continue;
+          if(colliders.some(c=>Math.hypot(x-c.x,z-c.z)<2.2+(c.r||Math.hypot(c.hx||0,c.hz||0))))continue;
+          const g=new THREE.Group();
+          g.position.set(x,y-.037*h,z);g.rotation.y=angle;
+          g.name='Broadleaf-'+kind;
+          shadeRoot(x,z,h*.39);
+          const r=h*({a:.115,b:.103,c:.062})[kind];
+          colliders.push({x,z,r,minY:y-1,maxY:y+h*.69});
+          const bark=new THREE.Mesh(new THREE.CylinderGeometry(r*.6,r,h*.62,8),trunkMat);
+          bark.position.y=h*.28;
+          const leaves=new THREE.Mesh(new THREE.IcosahedronGeometry(h*.395,1),pineLeafLightMat);
+          leaves.scale.set(1,.82,.86);leaves.position.y=h*.65;
+          for(const m of [bark,leaves]){
+            m.castShadow=m.receiveShadow=true;
+            g.add(registerVistaOccluder(m,true,.18));
+          }
+          scene.add(g);broadSites.push({g,kind,h});
+        }
+        if(!THREE.GLTFLoader)return;
+        const loader=new THREE.GLTFLoader();
+        for(const k of ['a','b','c']){
+          loadGlbSmart(loader,'leaf-'+k+'.glb',asset=>{
+            const src=asset.scene.getObjectByProperty('isMesh',true);
+            if(!src||!src.material.map)return;
+            const original=src.geometry;
+            original.computeBoundingBox();
+            const bb=original.boundingBox,unit=bb.max.y-bb.min.y;
+            if(!(unit>0))return;
+            const [ox,oz,depth]={a:[.005,.01,1],b:[.02,.086,1.14],c:[.01,0,1.19]}[k];
+            const centered=original.clone();
+            centered.translate(-unit*ox,0,-unit*oz);
+            centered.scale(1,1,depth);
+            for(const {g,kind,h} of broadSites){
+              if(k!==kind)continue;
+              const tree=src.clone();
+              tree.geometry=centered;tree.scale.setScalar(h/unit);
+              tree.position.set(0,-bb.min.y*h/unit,0);
+              fitPineBase(tree,g,unit,bb.min.y,h,0);
+              // Raise low boughs over the player capsule, without lifting the roots.
+              const pos=tree.geometry.attributes.position;
+              const lift=k==='c'?1.12:k==='a'?.88:.49;
+              for(let i=0;i<pos.count;i++){
+                const f=(pos.getY(i)-bb.min.y)/unit;
+                const t=smoothstep(.04,.245,f)*(1-smoothstep(.245,1,f)*.48);
+                pos.setY(i,pos.getY(i)+lift*unit/h*t);
+              }
+              tree.geometry.computeBoundingSphere();
+              tree.castShadow=tree.receiveShadow=true;
+              for(const old of g.children.slice()){
+                for(const list of [vistaOccluders,vistaTreeOccluders]){
+                  const id=list.indexOf(old);if(id>=0)list.splice(id,1);
+                }
+                g.remove(old);old.geometry.dispose();old.material.dispose();
+              }
+              g.add(registerVistaOccluder(tree,true,.16));
+              tree.material.onBeforeCompile=pineTone;
+              tree.material.roughness=1;
+            }
+          },undefined,()=>console.warn('Using fallback broadleaf',k));
+        }
+      }
+      plantBroadleaf();
 const groveRGBA=new Uint8Array(groveMask.length*4);
 for(let i=0;i<groveMask.length;i++)groveRGBA.fill(groveMask[i],4*i,4*i+4);
-const groveTex=new THREE.DataTexture(groveRGBA,512,256,THREE.RGBAFormat);
+const groveTex=new THREE.DataTexture(groveRGBA,768,512,THREE.RGBAFormat);
 groveTex.magFilter=groveTex.minFilter=THREE.LinearFilter;
 groveTex.needsUpdate=true;
 terrainMat.onBeforeCompile=sh=>{
  sh.uniforms.groveMap={value:groveTex};
  sh.uniforms.vista=vOn;sh.uniforms.night=vNight;sh.uniforms.track={value:pathTex};
  sh.vertexShader='varying vec2 vt;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vt=(position.xz-vec2(-16.,12.))/32.;');
- sh.fragmentShader='varying vec2 vt;uniform sampler2D groveMap;uniform sampler2D track;uniform float vista;uniform float night;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n vec2 p=texture2D(track,vt).rg; float edge=max(abs(vt.x-.5),abs(vt.y-.5)); vec3 pathCol=mix(vec3(.52,.29,.145),vec3(.30,.37,.48),night)*(.74+p.g*.48); diffuseColor.rgb=mix(diffuseColor.rgb,pathCol,vista*p.r*(1.-smoothstep(.39,.5,edge))); diffuseColor.rgb*=texture2D(groveMap,(vt*32.+vec2(80.,52.))/vec2(256.,128.)).r;');
+ sh.fragmentShader='varying vec2 vt;uniform sampler2D groveMap;uniform sampler2D track;uniform float vista;uniform float night;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n vec2 p=texture2D(track,vt).rg; float edge=max(abs(vt.x-.5),abs(vt.y-.5)); vec3 pathCol=mix(vec3(.52,.29,.145),vec3(.30,.37,.48),night)*(.74+p.g*.48); diffuseColor.rgb=mix(diffuseColor.rgb,pathCol,vista*p.r*(1.-smoothstep(.39,.5,edge))); diffuseColor.rgb*=texture2D(groveMap,(vt*32.+vec2(176.,172.))/vec2(384.,256.)).r;');
 };
 const meadow=(()=>{
 const pts=[],rgb=[],heights=[];
