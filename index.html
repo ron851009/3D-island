@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>夕陽燈塔島 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V5.7 — 3D 島嶼探索遊戲</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8F%9D%EF%B8%8F%3C/text%3E%3C/svg%3E" />
   <script>/**
  * @license
@@ -7390,7 +7390,7 @@ const trialStorage={getItem:k=>localStorage.getItem("vista1:"+k),setItem:(k,v)=>
       const INTERIOR_X = -255.0, INTERIOR_Y = 6.2, INTERIOR_Z = 185.0;
       const INTERIOR_HALF_W = 6.9, INTERIOR_HALF_D = 5.9;
       let isInsideHouseFlag = false;
-      function getWalkableHeight(x, z, curY = 0) {
+      function getWalkableHeight(x, z, curY = 0, walking54=false) {
         if (isInsideHouseFlag) return INTERIOR_Y;
         let h = getTerrainHeight(x, z);
         if (window.__v42Tide && window.__v42Tide.isLow) {
@@ -7407,11 +7407,11 @@ const trialStorage={getItem:k=>localStorage.getItem("vista1:"+k),setItem:(k,v)=>
         const bt = ((x - bAx) * bvx + (z - bAz) * bvz) / bLen2;
         if (bt >= -0.05 && bt <= 1.05) {
           const cx = bAx + bt * bvx, cz = bAz + bt * bvz;
-          if (Math.hypot(x - cx, z - cz) < 1.85) {
+          if (Math.hypot(x - cx, z - cz) < 1.45) {
             const hA = Math.max(1.2, getTerrainHeight(bAx, bAz));
             const hB = Math.max(1.2, getTerrainHeight(bBx, bBz));
-            const bridgeY = hA + (hB - hA) * Math.max(0, Math.min(1, bt)) + Math.sin(Math.max(0, Math.min(1, bt)) * Math.PI) * 1.45 + 0.18;
-            if (bridgeY > h) h = bridgeY;
+            const bridgeY = hA + (hB - hA) * Math.max(0, Math.min(1, bt)) + Math.sin(Math.max(0, Math.min(1, bt)) * Math.PI) * 1.45 + 0.07;
+            if (bridgeY>h && (!walking54 || curY>=bridgeY-.68 || bt<.06 || bt>.94)) h=bridgeY;
           }
         }
         // 2. North Peak Glider Launch Deck around (-10, -74) extending south to z=-66
@@ -7443,12 +7443,12 @@ const trialStorage={getItem:k=>localStorage.getItem("vista1:"+k),setItem:(k,v)=>
           const t = ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz);
           if (t >= -0.06 && t <= 1.06) {
             const cx = ax + t * vx, cz = az + t * vz;
-            if (Math.hypot(x - cx, z - cz) < 2.2) {
+            if (Math.hypot(x - cx, z - cz) < 1.90) {
               const ct = Math.max(0, Math.min(1, t));
               const hA = Math.max(2.2, getTerrainHeight(ax, az));
               const hB = Math.max(2.2, getTerrainHeight(bx, bz));
-              const by = hA + (hB - hA) * ct + Math.sin(ct * Math.PI) * 1.15 + 0.16;
-              if (by > h) h = by;
+              const by = hA + (hB - hA) * ct + Math.sin(ct * Math.PI) * 1.15 + 0.10;
+              if (by>h && (!walking54 || curY>=by-.68 || ct<.06 || ct>.94)) h=by;
             }
           }
         }
@@ -7459,12 +7459,12 @@ const trialStorage={getItem:k=>localStorage.getItem("vista1:"+k),setItem:(k,v)=>
           const t = ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz);
           if (t >= -0.06 && t <= 1.06) {
             const cx = ax + t * vx, cz = az + t * vz;
-            if (Math.hypot(x - cx, z - cz) < 2.2) {
+            if (Math.hypot(x - cx, z - cz) < 1.90) {
               const ct = Math.max(0, Math.min(1, t));
               const hA = Math.max(2.2, getTerrainHeight(ax, az));
               const hB = Math.max(2.2, getTerrainHeight(bx, bz));
-              const by = hA + (hB - hA) * ct + Math.sin(ct * Math.PI) * 1.1 + 0.16;
-              if (by > h) h = by;
+              const by = hA + (hB - hA) * ct + Math.sin(ct * Math.PI) * 1.1 + 0.10;
+              if (by>h && (!walking54 || curY>=by-.68 || ct<.06 || ct>.94)) h=by;
             }
           }
         }
@@ -9219,8 +9219,8 @@ gl_FragColor = vec4(waterCol, alpha);
         const pad3 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35, 0), pineLeafLightMat);
         pad3.position.set(-1.35, 5.0, 0.55);
         pad3.scale.set(1.1, 0.36, 0.95);
-        const isVistaSightlinePine = (Math.hypot(tx - 6.5, tz - 19.5) < 1.5) || (Math.hypot(tx - 19, tz + 30) < 1.5);
-        if (isVistaSightlinePine) {
+        {
+          registerVistaOccluder(lowerTrunk,true,0.16); registerVistaOccluder(upperTrunk,true,0.16);
           registerVistaOccluder(pad1, true, 0.22);
           registerVistaOccluder(pad2, true, 0.22);
           registerVistaOccluder(pad3, true, 0.22);
@@ -9251,8 +9251,8 @@ gl_FragColor = vec4(waterCol, alpha);
         const t3 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.38, 0), cypressMat);
         t3.scale.set(0.85, 1.9, 0.85);
         t3.position.set(-0.03, 5.45, 0.02);
-        const isVistaSightlineCypress = Math.hypot(tx - 16, tz + 25) < 1.5;
-        if (isVistaSightlineCypress) {
+        {
+          registerVistaOccluder(tr,true,0.16);
           registerVistaOccluder(t1, true, 0.22);
           registerVistaOccluder(t2, true, 0.22);
           registerVistaOccluder(t3, true, 0.22);
@@ -9591,6 +9591,7 @@ gl_FragColor = vec4(waterCol, alpha);
         grassCap.position.y = rs * 0.08;
         grassCap.receiveShadow = true;
         rg.add(baseRock, grassCap);
+        vistaTreeOccluders.push(registerVistaOccluder(baseRock,false,0.17),registerVistaOccluder(grassCap,false,0.17));
         scene.add(rg);
         colliders.push({ x: rx, z: rz, r: rs * 0.85 });
       });
@@ -12320,7 +12321,7 @@ gl_FragColor = vec4(waterCol, alpha);
       const ferrisX = 110, ferrisZ = -44;
       const ferrisY = getTerrainHeight(ferrisX, ferrisZ);
       const ferrisRadius = 9.2;
-      const ferrisHubY = 12.6;
+      const ferrisHubY = 13.33;
       const ferrisGroup = new THREE.Group();
       const ferrisWheelPivot = new THREE.Group();
       const ferrisGondolas = [];
@@ -12338,19 +12339,43 @@ gl_FragColor = vec4(waterCol, alpha);
         fwBase.receiveShadow = true;
         ferrisGroup.add(fwBase);
 
-        [-1.3, 1.3].forEach((zSide) => {
-          [-1, 1].forEach((xSide) => {
-            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 13.5, 8), fwSteelMat);
-            leg.position.set(xSide * 2.1, 6.6, zSide);
-            leg.rotation.z = xSide * 0.24;
-            leg.castShadow = true;
-            ferrisGroup.add(leg);
-          });
-        });
-
-        // Rotating Wheel Pivot (Dual Rings + Spokes + Glowing Rim Bulbs + 8 Pastel Gondolas!)
-        ferrisWheelPivot.position.set(0, ferrisHubY, 0);
-        [-0.75, 0.75].forEach((zOff) => {
+        // V5.6 Independent deck, fixed inclined legs and a double wheel.
+        const cream=new THREE.MeshStandardMaterial({color:0xffe9c8,roughness:.73});
+        const enamel=new THREE.MeshStandardMaterial({color:0x23656b,roughness:.57});
+        function beam56(parent,a,b,r,mat){
+          const dir=b.clone().sub(a);
+          const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,dir.length(),8),mat);
+          mesh.position.copy(a).lerp(b,.5);
+          mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+          parent.add(mesh);
+          return mesh;
+        }
+        const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+        const deck=new THREE.Mesh(new THREE.BoxGeometry(15.1,.15,8.3),fwBase.material);
+        deck.position.set(0,1.175,-.8);ferrisGroup.add(deck);
+        for(let i=0;i<6;i++){
+          const h=(6-i)*1.25/6;
+          const stair=new THREE.Mesh(new THREE.BoxGeometry(3.76,h,.33),fwBase.material);
+          stair.position.set(0,h/2,3.35+(i+.5)*1.9/6);ferrisGroup.add(stair);
+        }
+        for(const side of [-1,1])for(const z of [-3.18,2.02]){
+          const a=V(side*5.35,1.24,z),b=V(0,ferrisHubY,z);
+          beam56(ferrisGroup,a,b,.28,cream).castShadow=true;
+          for(const [x,y,h] of [[4.95,1,2.3],[4.12,3.3,1.9]]){
+            const p=ferrisGroup.localToWorld(V(side*x,y,z));
+            colliders.push({type:'box',x:p.x,z:p.z,hx:.83,hz:.38,rot:-.35,minY:p.y,maxY:p.y+h,tag:'wheelLeg'});
+          }
+        }
+        for(const z of [-3.18,2.02]){
+          beam56(ferrisGroup,V(-3.6,5.4,z),V(3.6,5.4,z),.105,cream);
+          beam56(ferrisGroup,V(0,ferrisHubY,z-.18),V(0,ferrisHubY,z+.18),.96,enamel);
+          beam56(ferrisGroup,V(0,ferrisHubY,z-.23),V(0,ferrisHubY,z+.23),.64,fwGoldMat);
+        }
+        // Lower loading zone, with a clear waiting aisle in front.
+        const loading=ferrisGroup.localToWorld(V(0,0,-.58));
+        colliders.push({type:'box',x:loading.x,z:loading.z,hx:5.9,hz:1.05,rot:-.35,minY:ferrisY+1.2,maxY:ferrisY+4,tag:'wheelSweep'});
+        ferrisWheelPivot.position.set(0,ferrisHubY,-.58);
+        [-1.42, 1.42].forEach((zOff) => {
           const rim = new THREE.Mesh(new THREE.TorusGeometry(ferrisRadius, 0.18, 8, 36), fwGoldMat);
           rim.position.z = zOff;
           ferrisWheelPivot.add(rim);
@@ -12358,25 +12383,24 @@ gl_FragColor = vec4(waterCol, alpha);
           innerRim.position.z = zOff;
           ferrisWheelPivot.add(innerRim);
         });
-        const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 2.8, 12), fwGoldMat);
+        const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 5.95, 12), fwGoldMat);
         axle.rotation.x = Math.PI / 2;
         ferrisWheelPivot.add(axle);
 
         const gondolaColors = [0xff7b9c, 0xffd166, 0x6be8ff, 0xa8e6cf, 0xc77dff, 0xff9f68, 0x80d8ff, 0xffb3c6];
         for (let i = 0; i < 8; i++) {
           const ang = (i / 8) * Math.PI * 2;
-          // Spoke
-          const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, ferrisRadius * 2, 6), fwSteelMat);
-          spoke.rotation.z = ang;
-          ferrisWheelPivot.add(spoke);
-
-          // Glowing rim bulb
-          const bx = Math.cos(ang) * ferrisRadius;
-          const by = Math.sin(ang) * ferrisRadius;
-          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), fwBulbMat);
-          bulb.position.set(bx, by, 0.85);
-          ferrisWheelPivot.add(bulb);
-
+          const bx=Math.cos(ang)*ferrisRadius,by=Math.sin(ang)*ferrisRadius;
+          const p=(k,z,rad=ferrisRadius)=>V(rad*Math.cos(k),rad*Math.sin(k),z);
+          for(const z of [-1.42,1.42]){
+            beam56(ferrisWheelPivot,V(0,0,z),p(ang,z),.085,cream);
+            for(const sign of [-1,1])beam56(ferrisWheelPivot,p(ang,z,5.06),p(ang+sign*Math.PI/8,z),.045,fwGoldMat);
+          }
+          beam56(ferrisWheelPivot,V(bx,by,-1.45),V(bx,by,1.45),.095,fwGoldMat);
+          for(let j=0;j<3;j++){
+            const bulb=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),fwBulbMat);
+            bulb.position.copy(p(ang+j*Math.PI/12,1.57));ferrisWheelPivot.add(bulb);
+          }
           // V23.2: Tall Spacious Open-Window Panoramic 3D Gondola Cabin (Exact 2.65m Interior Height — Zero Head Clipping!)
           const gPivot = new THREE.Group();
           gPivot.position.set(bx, by, 0);
@@ -12418,7 +12442,8 @@ gl_FragColor = vec4(waterCol, alpha);
           const gLamp = new THREE.Mesh(new THREE.SphereGeometry(0.10, 6, 6), fwBulbMat);
           gLamp.position.y = -0.06;
           const gSeatAnchor = new THREE.Object3D();
-          gSeatAnchor.position.set(0, -2.14, -0.24);
+          gSeatAnchor.position.set(0, -2.185, -0.24);
+          for(const z of [-.81,.81])beam56(gPivot,V(-.98,-1.88,z),V(.98,-1.88,z),.048,fwGoldMat);
           gPivot.add(gRoof, gTrim, gLamp, gSeatAnchor);
           gPivot.userData.seatAnchor = gSeatAnchor;
           ferrisWheelPivot.add(gPivot);
@@ -14052,28 +14077,23 @@ gl_FragColor = vec4(waterCol, alpha);
               fwModel.position.set(0, 0.950 * fwScale - 0.15, 0);
               styleGhibliLandmark(fwModel, 0x3b2616, 0.14);
 
-              // Hide procedural base, A-frame legs, rings, spokes & gondola shells while preserving rideable seat anchors
-              ferrisGroup.children.forEach((ch) => {
-                if (ch !== ferrisWheelPivot) ch.visible = false;
-              });
-              if (typeof ferrisWheelPivot !== 'undefined') {
-                ferrisWheelPivot.children.forEach((ch) => {
-                  if (ferrisGondolas.includes(ch)) {
-                    ch.children.forEach((gc) => {
-                      if (gc !== ch.userData.seatAnchor) gc.visible = false;
-                    });
-                  } else {
-                    ch.visible = false;
+              // Keep only the textured plinth and perimeter balustrades of the baked GLB.
+              fwModel.traverse(m=>{
+                if(!m.isMesh)return;
+                const g=m.geometry,idx=g.index,pos=g.attributes.position,out=[];
+                if(!idx){m.visible=false;return}
+                for(let i=0;i<idx.count;i+=3){
+                  let keep=true;
+                  for(let j=i;j<i+3;j++){
+                    const k=idx.getX(j),x=pos.getX(k)*fwScale,z=pos.getZ(k)*fwScale,y=pos.getY(k)*fwScale+fwModel.position.y;
+                    if(y>1.16 && !(y<2.56 && (Math.abs(x)>6.95||z< -4.24||(z>2.95&&Math.abs(x)>1.65)))){keep=false;break}
                   }
-                });
-              }
+                  if(keep)out.push(idx.getX(i),idx.getX(i+1),idx.getX(i+2));
+                }
+                g.setIndex(out);g.clearGroups();g.computeBoundingSphere();
+              });
               ferrisGroup.add(fwModel);
-              const topSeatAnchor = new THREE.Object3D();
-              // Top cabin of ferris.glb: hull floor at model y≈0.758, cabin centre z≈-0.045 (cabin is ~1.4 m tall inside, so the traveler sits)
-              topSeatAnchor.position.set(0, 0.950 * fwScale - 0.15 + 0.758 * fwScale, -0.045 * fwScale);
-              ferrisGroup.add(topSeatAnchor);
-              window.__v5FerrisTopSeat = topSeatAnchor;
-              window.__v5FerrisGlbLoaded = true;
+              window.__v5FerrisGlbLoaded=true;
             }, undefined, (err) => {
               console.warn('V5 Ferris Wheel GLB load fallback:', err);
             });
@@ -14603,7 +14623,84 @@ gl_FragColor = vec4(waterCol, alpha);
         }
       }
 
+      // V5.5: share reach checks between candidate selection and action dispatch.
+      function free55(){
+        return state.started && !state.buildMode && !state.gliding && !state.sittingSpot &&
+          !state.trainRiding && !state.balloonRiding && !state.ferrisRiding && !state.sailing &&
+          !(state.cinematicTimer>0) && !document.body.classList.contains('photo-mode');
+      }
+      function clearLine55(x,y,z){
+        const p=state.pos,dx=x-p.x,dz=z-p.z,dy=y-p.y;
+        const ox=p.x,oy=p.y+1.04,oz=p.z;
+        if(!state.inHouse){
+          for(const c of colliders){
+            if(!c.solidCam)continue;
+            const t=(c.type==='box'?intersectRayOBB3D:intersectRayCylinder3D)(ox,oy,oz,dx,dy,dz,c,0);
+            if(t!==null && t<.999)return false;
+          }
+        }
+        for(const b of (state.inHouse?indoorBuilds:placedBuilds)){
+          if(!['bookshelf','fireplace','camp'].includes(b.type)||Math.hypot(b.x-x,b.z-z)<.01)continue;
+          for(const box of furniture54([b])){
+            const t=intersectRayOBB3D(ox,oy,oz,dx,dy,dz,box,0);
+            if(t!==null && t<.999)return false;
+          }
+        }
+        return true;
+      }
+      function reach55(obj,r,height=2.3,kind='land'){
+        if(!obj||!free55())return false;
+        const p=state.pos,x=obj.x,z=obj.z;
+        if(!(Math.hypot(x-p.x,z-p.z)<r))return false;
+        if(kind!=='water' && (!state.grounded||state.inWater))return false;
+        if(kind==='water'&&!state.inWater&&!state.grounded)return false;
+        const y=Number.isFinite(obj.y)?obj.y:getTerrainHeight(x,z);
+        return Math.abs(y-p.y)<=height && clearLine55(x,y,z);
+      }
+      function altar55(){
+        if(state.inHouse||state.lighthouseLit||state.shardsCollected<TOTAL_SHARDS)return false;
+        const x=LIGHTHOUSE_POS.x,z=LIGHTHOUSE_POS.z+5.4;
+        return reach55({x,z,y:getTerrainHeight(x,z)},4.5,2.2) &&
+          Math.abs(state.pos.y-getTerrainHeight(state.pos.x,state.pos.z))<.56;
+      }
+      function train55(){
+        const car=window.__trainCarriage;
+        return !!car && reach55(car.position,9.2,3.5) &&
+          (Math.hypot(car.position.x-state.pos.x,car.position.z-state.pos.z)<6.5 ||
+           (window.__trainStations||[]).some(st=>Math.hypot(st.x-state.pos.x,st.z-state.pos.z)<5.2));
+      }
+      function animal55(a){
+        return a && reach55(a.obj.group.position,a.species==='deer'?4.7:a.species==='turtle'?4.5:4.2,2);
+      }
+      function fish55(){
+        return state.started&&!state.inHouse&&!state.buildMode&&!state.sittingSpot&&!state.ferrisRiding&&!state.trainRiding&&!state.balloonRiding&&
+          !state.gliding&&!state.inWater&&!(state.cinematicTimer>0)&&!document.body.classList.contains('photo-mode')&&
+          (state.sailing||(state.grounded&&state.pos.y<4.5))&&findFishingWaterPoint()!==null;
+      }
+      function clearTravel55(resetAll=false){
+        if(state.fishingPhase!=='idle')stopFishing(true);
+        state.sailing=state.trainRiding=state.ferrisRiding=state.balloonRiding=false;
+        state.sittingSpot=state.nearestInteract=state.nearestAnimal=null;
+        state.gliding=state.inWater=input.jumpHeld=false;
+        state.grounded=true;state.airTime=0;state.jumpsLeft=2;
+        state._smoothCamTarget=null;state.vel.set(0,0,0);
+        playerGroup.visible=true;gliderGroup.visible=false;
+        input.keys={};input.joyX=input.joyY=0;camTouchId=null;hideFloatingJoystick();
+        for(const el of [petBtn,giftBtn,fishBtn,actionPromptEl])if(el)el.style.display='none';
+        if(resetAll){
+          state.cinematicTimer=0;state.cinematicBurstDone=false;
+          document.body.classList.remove('cinematic');
+          cineOrbs.forEach(o=>o.visible=false);
+          if(state.buildMode)setBuildMode(false);
+          if(document.body.classList.contains('photo-mode'))setPhotoMode(false);
+          balloonState.atSky=false;balloonState.y=balloonState.targetY=balloonGroundY;
+          hotAirBalloon.position.y=balloonGroundY;
+          mapModal.classList.remove('open');journalModal.classList.remove('open');
+        }
+      }
+
       function resetGame() {
+        clearTravel55(true);
         state.inHouse = false;
         isInsideHouseFlag = false;
         if (window.__interiorRoom) { if (window.__interiorRoom.group) window.__interiorRoom.group.visible = false; if (window.__interiorRoom.light) window.__interiorRoom.light.intensity = 0; } indoorBuilds.forEach((b) => { if (b.mesh) b.mesh.visible = false; });
@@ -15294,17 +15391,9 @@ gl_FragColor = vec4(waterCol, alpha);
               tpBtn.textContent = '✨ 快速傳送';
               tpBtn.addEventListener('click', () => {
                 audio.init();
-                state.sailing = false;
-                state.sittingSpot = null;
-                state.balloonRiding = false;
-                if (state.fishingPhase !== 'idle') stopFishing(true);
-                const ty = st.fixedY !== undefined ? st.fixedY : (getWalkableHeight(st.x, st.z) + 0.6);
-                state.pos.set(st.x, ty, st.z);
-                state.vel.set(0, 0, 0);
+                const ty=st.fixedY!==undefined?st.fixedY-.35:Math.max(WATER_LEVEL+.55,getTerrainHeight(st.x,st.z)+.25);
+                teleportToSpot(st.name,st.x,st.z,ty);
                 journalModal.classList.remove('open');
-                audio.playShardCollect(1);
-                spawnBurst(state.pos.clone().add(new THREE.Vector3(0, 1.0, 0)), 0xffe082, 18, 4.5);
-                showToast(`✨ 已傳送至「${st.icon} ${st.name}」！`, 2400);
               });
               card.appendChild(tpBtn);
             }
@@ -15691,7 +15780,7 @@ gl_FragColor = vec4(waterCol, alpha);
             });
           }
         });
-        buildGhostHolder.add(ghost);
+        buildGhostHolder.add(ghost);buildGhostHolder.userData.invalid=null;
       }
 
       function getCurrentIslandName() {
@@ -15724,6 +15813,59 @@ gl_FragColor = vec4(waterCol, alpha);
         return { x: px, y: py, z: pz };
       }
 
+      // V5.7 Full-size local bounds independent of pop animation.
+      const bounds57=new Map();
+      function rect57(b){
+        if(!bounds57.has(b.type))createBuildMesh(b.type);
+        const {dx,dz,w,d}=bounds57.get(b.type), c=Math.cos(b.rotY||0), t=Math.sin(b.rotY||0);
+        return {x:b.x+c*dx+t*dz,z:b.z-t*dx+c*dz,c,t,w,d};
+      }
+      function overlaps57(a,b){
+        for(const {c,t} of [a,b]){
+          for(const [u,v] of [[c,-t],[t,c]]){
+            const radius=r=>r.w*Math.abs(u*r.c-v*r.t)+r.d*Math.abs(u*r.t+v*r.c);
+            if(Math.abs((a.x-b.x)*u+(a.z-b.z)*v)>=radius(a)+radius(b)+.04)return false;
+          }
+        }
+        return true;
+      }
+      function reason57(b,skip=null,inside=state.inHouse,loading=false){
+        if(![b.x,b.y,b.z,b.rotY??0].every(Number.isFinite)||
+          !(inside?INDOOR_BUILD_CATALOG:BUILD_CATALOG).some(o=>o.id===b.type))return '家具或位置無效';
+        const a=rect57(b), X=INTERIOR_X,Z=INTERIOR_Z;
+        if(inside){
+          if(Math.abs(b.y-INTERIOR_Y)>.03||Math.abs(a.x-X)+Math.abs(a.c)*a.w+Math.abs(a.t)*a.d>6.72||
+             Math.abs(a.z-Z)+Math.abs(a.t)*a.w+Math.abs(a.c)*a.d>5.72)return '太靠近牆面，請往內移';
+          if(overlaps57(a,{x:X,z:Z+4.35,c:1,t:0,w:1.05,d:1.65}))return '請留出門口通道';
+        }else if(b.y<WATER_LEVEL+.15)return '請放在陸地上';
+        if(!loading&&Math.abs(state.pos.y-b.y)<3&&overlaps57(a,{...state.pos,c:1,t:0,w:.49,d:.49}))return '請離角色遠一點';
+        for(const other of inside?indoorBuilds:placedBuilds){
+          if(other!==skip&&Math.abs(other.y-b.y)<4&&overlaps57(a,rect57(other)))return '與「'+getBuildItemName(other.type)+'」重疊';
+        }
+        return '';
+      }
+      function blocked57(b,skip){
+        const why=reason57(b,skip);
+        if(why)showToast('🔨 '+why,2100);
+        return !!why;
+      }
+      function restore57(rec,inside){
+        if(!(inside?INDOOR_BUILD_CATALOG:BUILD_CATALOG).some(o=>o.id===rec.type)||![rec.x,rec.z].every(Number.isFinite))return;
+        if(!Number.isFinite(rec.rotY))rec.rotY=0;
+        if(inside)rec.y=INTERIOR_Y;
+        if(!Number.isFinite(rec.y))return;
+        if(inside&&reason57(rec,null,true,true)){
+          // Preserve originals in storage until the player edits the layout.
+          let best=Infinity,found;
+          for(let x=-6;x<=6;x+=.5)for(let z=-5;z<=5;z+=.5){
+            const b={...rec,x:INTERIOR_X+x,z:INTERIOR_Z+z};
+            const distance=Math.hypot(b.x-rec.x,b.z-rec.z);
+            if(distance<best&&!reason57(b,null,true,true)){best=distance;found=b}
+          }
+          if(found)rec=found;
+        }
+        spawnBuildRecord(rec,false,inside);
+      }
       function createBuildMesh(type) {
         const g = new THREE.Group();
         const bldWood = new THREE.MeshStandardMaterial({ color: 0x9c6644, map: woodGrainTex, roughness: 0.84 });
@@ -16129,6 +16271,10 @@ gl_FragColor = vec4(waterCol, alpha);
           g.add(base, pole, spinG);
           g.userData.carouselSpin = spinG;
         }
+        if(!bounds57.has(type)){
+          const box=new THREE.Box3().setFromObject(g),mid=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
+          bounds57.set(type,{dx:mid.x,dz:mid.z,w:size.x/2,d:size.z/2});
+        }
         return g;
       }
 
@@ -16219,7 +16365,7 @@ gl_FragColor = vec4(waterCol, alpha);
             if (Array.isArray(arr)) {
               arr.slice(0, 60).forEach((rec) => {
                 if (rec && typeof rec.x === 'number' && typeof rec.z === 'number') {
-                  spawnBuildRecord(rec, false, false);
+                  restore57(rec,false);
                 }
               });
             }
@@ -16243,7 +16389,7 @@ gl_FragColor = vec4(waterCol, alpha);
                     };
                     migrated = true;
                   }
-                  spawnBuildRecord(rec, false, true);
+                  restore57(rec,true);
                 }
               });
               if (migrated) saveIndoorBuilds();
@@ -16310,6 +16456,8 @@ gl_FragColor = vec4(waterCol, alpha);
       if (bldBtn) bldBtn.addEventListener('click', () => setBuildMode(!state.buildMode));
       if (bldCloseBtn) bldCloseBtn.addEventListener('click', () => setBuildMode(false));
       function enterHouse() {
+        if(state.cinematicTimer>0)return;
+        clearTravel55();
         state.ferrisRiding = false;
         state.trainRiding = false;
         state.balloonRiding = false;
@@ -16345,6 +16493,8 @@ gl_FragColor = vec4(waterCol, alpha);
       }
 
       function exitHouse() {
+        if(state.cinematicTimer>0)return;
+        clearTravel55();
         state.inHouse = false;
         isInsideHouseFlag = false;
         state.sittingSpot = null;
@@ -16440,6 +16590,7 @@ gl_FragColor = vec4(waterCol, alpha);
           return false;
         }
         const rec = { type: state.selectedBuildId, x, y, z, rotY };
+        if(blocked57(rec))return false;
         spawnBuildRecord(rec, true, state.inHouse);
         if (state.inHouse) saveIndoorBuilds();
         else saveBuilds();
@@ -16477,6 +16628,7 @@ gl_FragColor = vec4(waterCol, alpha);
       }
 
       function moveBuildEntryTo(entry, nx, ny, nz) {
+        if(blocked57({type:entry.type,x:nx,y:ny,z:nz,rotY:entry.rotY},entry))return false;
         entry.x = nx;
         entry.y = ny;
         entry.z = nz;
@@ -16627,7 +16779,8 @@ gl_FragColor = vec4(waterCol, alpha);
       });
       if (fpRotBtn) fpRotBtn.addEventListener('click', () => {
         if (!selectedBuildEntry) return;
-        selectedBuildEntry.rotY = (selectedBuildEntry.rotY || 0) + Math.PI * 0.25;
+        if(blocked57({...selectedBuildEntry,rotY:(selectedBuildEntry.rotY||0)+Math.PI*.25},selectedBuildEntry))return;
+          selectedBuildEntry.rotY = (selectedBuildEntry.rotY || 0) + Math.PI * 0.25;
         selectedBuildEntry.mesh.rotation.y = selectedBuildEntry.rotY;
         if (selectedBuildEntry.restRef) selectedBuildEntry.restRef.facing = selectedBuildEntry.rotY;
         if (state.inHouse) saveIndoorBuilds();
@@ -16661,6 +16814,7 @@ gl_FragColor = vec4(waterCol, alpha);
       if (bldSelRotBtn) {
         bldSelRotBtn.addEventListener('click', () => {
           if (!selectedBuildEntry) return;
+          if(blocked57({...selectedBuildEntry,rotY:(selectedBuildEntry.rotY||0)+Math.PI*.25},selectedBuildEntry))return;
           selectedBuildEntry.rotY = (selectedBuildEntry.rotY || 0) + Math.PI * 0.25;
           selectedBuildEntry.mesh.rotation.y = selectedBuildEntry.rotY;
           if (selectedBuildEntry.restRef) selectedBuildEntry.restRef.facing = selectedBuildEntry.rotY;
@@ -17173,7 +17327,7 @@ gl_FragColor = vec4(waterCol, alpha);
       if (giftBtn) {
         giftBtn.addEventListener('click', () => {
           audio.init();
-          if (state.nearestInteract && state.nearestInteract.type === 'npc') {
+          if (state.nearestInteract && state.nearestInteract.type === 'npc' && state.nearestInteract.valid55()) {
             giftDishToNPC(state.nearestInteract.npc);
           }
         });
@@ -17453,6 +17607,8 @@ gl_FragColor = vec4(waterCol, alpha);
 
       // Quick Island Teleport (from Map Modal)
       function teleportToSpot(name, x, z, fixedY, stampId) {
+        if(state.cinematicTimer>0)return;
+        clearTravel55();
         if (state.inHouse) {
           state.inHouse = false;
         isInsideHouseFlag = false;
@@ -17469,6 +17625,10 @@ gl_FragColor = vec4(waterCol, alpha);
           ? fixedY
           : Math.max(WATER_LEVEL + 0.9, getTerrainHeight(x, z));
         state.pos.set(x, ty + 0.35, z);
+        const skyArrival55=ty>32 && Math.hypot(x-SKY_ISLAND_X,z-SKY_ISLAND_Z)<14.3;
+        balloonState.atSky=skyArrival55;
+        balloonState.targetY=balloonState.y=skyArrival55?SKY_ISLAND_Y:balloonGroundY;
+        hotAirBalloon.position.y=balloonState.y;
         state.vel.set(0, 0, 0);
         state.gliding = false;
         state.grounded = true;
@@ -17668,7 +17828,7 @@ gl_FragColor = vec4(waterCol, alpha);
           const ang = baseYaw + offsets[i];
           const tx = originX + Math.sin(ang) * 5.2;
           const tz = originZ + Math.cos(ang) * 5.2;
-          if (getTerrainHeight(tx, tz) < -0.15) {
+          if (getTerrainHeight(tx, tz) < -0.15 && clearLine55(tx,WATER_LEVEL,tz)) {
             return { x: tx, z: tz, yaw: ang };
           }
         }
@@ -17678,7 +17838,7 @@ gl_FragColor = vec4(waterCol, alpha);
       fishBtn.addEventListener('click', () => {
         audio.init();
         if (state.fishingPhase === 'idle') {
-          const waterPt = findFishingWaterPoint();
+          const waterPt = fish55()?findFishingWaterPoint():null;
           if (!waterPt) {
             showToast('🌊 再靠近水邊一點就能拋竿釣魚喔！', 2200);
             return;
@@ -17756,7 +17916,18 @@ gl_FragColor = vec4(waterCol, alpha);
         }
         if (state.trainRiding) {
           state.trainRiding = false;
-          const groundHere = getWalkableHeight(state.pos.x, state.pos.z, state.pos.y);
+          const carYaw=window.__trainCarriage.rotation.y;
+          let groundHere=-Infinity;
+          for(const side of [1,-1]){
+            const x=state.pos.x+side*2.25*Math.cos(carYaw),z=state.pos.z-side*2.25*Math.sin(carYaw);
+            const h=getWalkableHeight(x,z,state.pos.y,true);
+            if(h>=WATER_LEVEL+.8&&Math.abs(h-state.pos.y)<3.8){
+              const target=new THREE.Vector3(x,h,z);
+              resolveOutdoorCollisions3D(target,null);
+              if(Math.hypot(target.x-x,target.z-z)>.35)continue;
+              state.pos.copy(target);groundHere=h;break;
+            }
+          }
           if (groundHere >= WATER_LEVEL + 0.8) {
             state.pos.set(state.pos.x, groundHere + 0.3, state.pos.z);
           } else {
@@ -17779,7 +17950,8 @@ gl_FragColor = vec4(waterCol, alpha);
           return;
         }
         if (state.sailing) {
-          state.sailing = false;
+          if(state.fishingPhase!=='idle')stopFishing(true);
+          state.sailing = false;boatState.speed=0;
           const exitX = boatState.x + Math.cos(boatState.yaw) * 2.4;
           const exitZ = boatState.z - Math.sin(boatState.yaw) * 2.4;
           const exitY = Math.max(WATER_LEVEL + 0.2, getWalkableHeight(exitX, exitZ) + 0.35);
@@ -17789,7 +17961,12 @@ gl_FragColor = vec4(waterCol, alpha);
           return;
         }
         const inter = state.nearestInteract;
+        if(inter&&!inter.valid55())return;
         if (inter) {
+          if(['boat','train','balloon','ferris'].includes(inter.type)){
+            state.emote=null;
+            if(state.fishingPhase!=='idle')stopFishing(true);
+          }
           if (inter.type === 'npc') {
             const npc = inter.npc;
             audio.playAnimalSound('farm');
@@ -18051,8 +18228,10 @@ gl_FragColor = vec4(waterCol, alpha);
               if (wp.y < minY) { minY = wp.y; bestG = idx; }
             });
             state.ferrisGondolaIdx = bestG;
+            state.emote=null;state.camYaw=ferrisGroup.rotation.y+.28;state.camPitch=.07;
+            if(state.fishingPhase!=='idle')stopFishing(true);
             audio.playShardCollect(2);
-            showToast('🎡 登上夕陽摩天輪！拖曳畫面欣賞 360° 海景，點擊「下摩天輪」離開', 3600);
+            showToast('🎡 登上夕陽摩天輪！拖曳畫面欣賞 360° 海景，點擊「離開摩天輪」返回月台', 3600);
             return;
           }
           if (inter.type === 'balloon') {
@@ -18104,7 +18283,7 @@ gl_FragColor = vec4(waterCol, alpha);
           }
         }
         const target = state.nearestAnimal;
-        if (!target) return;
+        if (!animal55(target)) return;
         audio.playAnimalSound(target.species);
         const pos = target.obj.group.position.clone().add(new THREE.Vector3(0, target.species === 'deer' ? 1.4 : 0.7, 0));
         spawnHearts(pos, 6);
@@ -18153,7 +18332,7 @@ gl_FragColor = vec4(waterCol, alpha);
       });
 
       rekindleBtn.addEventListener('click', () => {
-        if (state.lighthouseLit || state.shardsCollected < TOTAL_SHARDS) return;
+        if (!altar55()) return;
         state.lighthouseLit = true;
         state.cinematicTimer = 4.6;
         state.cinematicBurstDone = false;
@@ -18701,9 +18880,15 @@ function updateVistaOccluders(dt){
   if(distToPlayer>0.5){
    vistaRayDir.divideScalar(distToPlayer);
    vistaRaycaster.near=0.1;
-   vistaRaycaster.far=distToPlayer+4.0;
+   vistaRaycaster.far=distToPlayer;
    vistaRaycaster.set(vistaRayOrigin, vistaRayDir);
    const hits=vistaRaycaster.intersectObjects(vistaOccluders, false);
+   // A second sightline catches objects hiding the torso but not the head.
+   vistaRayTarget.y-=0.96;
+   vistaRayDir.subVectors(vistaRayTarget,vistaRayOrigin);
+   vistaRaycaster.far=vistaRayDir.length();
+   vistaRaycaster.set(vistaRayOrigin,vistaRayDir.normalize());
+   vistaRaycaster.intersectObjects(vistaTreeOccluders,false,hits);
    for(let i=0;i<hits.length;i++)vistaHitSet.add(hits[i].object);
   }
   if(Math.hypot(state.pos.x, state.pos.z-32)<18){
@@ -18722,6 +18907,7 @@ function updateVistaOccluders(dt){
  const step=Math.min(1, (dt||0.016)*8.0);
  for(let i=0;i<vistaOccluders.length;i++){
   const obj=vistaOccluders[i];
+  if(obj.userData._vFade===1&&!vistaHitSet.has(obj))continue;
   const mat=obj.material;
   const targetFade=vistaHitSet.has(obj)?obj.userData._vMinOpacity:1.0;
   obj.userData._vFade+=(targetFade-obj.userData._vFade)*step;
@@ -18975,7 +19161,8 @@ function updateAtmosphere(dt) {
           const isSprinting = false;
 
           // Check water & walkable height (supports Coral Bridge & North Launch Deck!)
-          const groundY = getWalkableHeight(state.pos.x, state.pos.z, state.pos.y);
+          const prevFoot54=state.pos.y;
+          const groundY = getWalkableHeight(state.pos.x, state.pos.z, state.pos.y,true);
           state.inWater = state.pos.y <= WATER_LEVEL + 0.15 && groundY < WATER_LEVEL - 0.15;
 
           // Check if inside an Updraft Wind Column
@@ -19007,7 +19194,7 @@ function updateAtmosphere(dt) {
             statusChipEl.textContent = '🚂 夕陽環島觀光小火車漫遊中';
             statusChipEl.classList.add('show');
           } else if (state.ferrisRiding) {
-            statusChipEl.textContent = '🎡 夕陽摩天輪高空賞景中';
+            statusChipEl.textContent = '🎡 夕陽摩天輪 · 第 ' + (state.ferrisGondolaIdx+1) + ' 車廂';
             statusChipEl.classList.add('show');
           } else if (state.balloonRiding) {
             statusChipEl.textContent = balloonState.targetY > 30 ? '🎈 熱氣球升空前往雲端浮空島' : '🎈 熱氣球緩緩降落回村莊';
@@ -19107,18 +19294,19 @@ function updateAtmosphere(dt) {
             }
 
             // V5.2: Sub-stepped anti-tunneling horizontal integration + 3D vertical-aware collision sliding
-            state.pos.y += state.vel.y * dt;
+            const moveY54=state.vel.y*dt;
             const moveDx = state.vel.x * dt;
             const moveDz = state.vel.z * dt;
             const moveDist = Math.hypot(moveDx, moveDz);
-            const subSteps = (!state.inHouse && moveDist > 0.30) ? Math.min(8, Math.ceil(moveDist / 0.28)) : 1;
+            const subSteps=Math.max(1,Math.ceil(Math.max(moveDist,Math.abs(moveY54))/.22));
             const stepX = moveDx / subSteps;
             const stepZ = moveDz / subSteps;
             for (let s = 0; s < subSteps; s++) {
+              state.pos.y+=moveY54/subSteps;
               state.pos.x += stepX;
               state.pos.z += stepZ;
-              if (!state.inHouse && subSteps > 1 && typeof resolveOutdoorCollisions3D === 'function') {
-                resolveOutdoorCollisions3D(state.pos, state.vel);
+              if(s+1<subSteps){
+                solve54(state.pos,state.vel,state.inHouse);
               }
             }
           }
@@ -19137,12 +19325,7 @@ function updateAtmosphere(dt) {
           } else if (state.ferrisRiding) {
             ferrisGroup.updateMatrixWorld(true);
             const wp = new THREE.Vector3();
-            if (window.__v5FerrisGlbLoaded && window.__v5FerrisTopSeat) {
-              window.__v5FerrisTopSeat.getWorldPosition(wp);
-            } else {
-              const gCabPivot = ferrisGondolas[state.ferrisGondolaIdx];
-              (gCabPivot.userData.seatAnchor || gCabPivot).getWorldPosition(wp);
-            }
+            ferrisGondolas[state.ferrisGondolaIdx].userData.seatAnchor.getWorldPosition(wp);
             state.pos.copy(wp);
             state.facing = ferrisGroup.rotation.y;
             state.vel.set(0, 0, 0);
@@ -19243,8 +19426,7 @@ function updateAtmosphere(dt) {
             }
 
             if (state.inHouse) {
-              state.pos.x = Math.max(INTERIOR_X - 6.35, Math.min(INTERIOR_X + 6.35, state.pos.x));
-              state.pos.z = Math.max(INTERIOR_Z - 5.35, Math.min(INTERIOR_Z + 5.35, state.pos.z));
+              solve54(state.pos,state.vel,true);
             } else {
               // V5.2: 3D vertical-aware capsule vs. OBB & cylinder collision resolution
               resolveOutdoorCollisions3D(state.pos, state.vel);
@@ -19253,7 +19435,7 @@ function updateAtmosphere(dt) {
             // V39: Downhill Step-Down Slope Glue + Grounded Hysteresis (eliminates downhill micro-hopping & pose flicker!)
             const prevVy = state.vel.y;
             const prevGr = state.grounded;
-            const newGroundY = getWalkableHeight(state.pos.x, state.pos.z, state.pos.y);
+            const newGroundY = getWalkableHeight(state.pos.x, state.pos.z, Math.max(prevFoot54,state.pos.y),true);
             const stepDownAllowance = (prevGr && state.vel.y <= 0.1 && !state.inWater) ? 0.45 : 0.0;
             if (state.pos.y <= newGroundY + stepDownAllowance) {
               state.pos.y = newGroundY;
@@ -19476,8 +19658,8 @@ function updateAtmosphere(dt) {
             let fadeDur = 0.18;
             let startTime = 0;
 
-            const isBenchSit = !!(state.sittingSpot || state.sailing || state.trainRiding);
-            const isGroundSit = (state.emote === 'sit' || state.ferrisRiding) && !isBenchSit;
+            const isBenchSit = !!(state.ferrisRiding || state.sittingSpot || state.sailing || state.trainRiding);
+            const isGroundSit = (state.emote === 'sit') && !isBenchSit;
 
             if (state.emote === 'dance' && glbProtagonist.actions.dance) {
               targetAnim = 'dance';
@@ -19715,11 +19897,7 @@ function updateAtmosphere(dt) {
           });
 
           // Check Lighthouse Rekindle Prompt
-          const distToAltar = Math.hypot(
-            state.pos.x - LIGHTHOUSE_POS.x,
-            state.pos.z - (LIGHTHOUSE_POS.z + 5.4)
-          );
-          if (state.shardsCollected >= TOTAL_SHARDS && !state.lighthouseLit && distToAltar < 4.5) {
+          if (altar55()) {
             actionPromptEl.style.display = 'block';
             altarRingMat.opacity = 0.75 + Math.sin(elapsed * 5) * 0.25;
           } else {
@@ -20123,7 +20301,7 @@ function updateAtmosphere(dt) {
         });
 
         // Update Soft Contact Shadow under Player
-        const shadowY = Math.max(WATER_LEVEL + 0.04, getWalkableHeight(state.pos.x, state.pos.z, state.pos.y) + 0.06);
+        const shadowY = Math.max(WATER_LEVEL + 0.04, getWalkableHeight(state.pos.x, state.pos.z, state.pos.y,true) + 0.06);
         const altAboveGround = Math.max(0, state.pos.y - shadowY);
         playerShadow.position.set(state.pos.x, shadowY, state.pos.z);
         const shadowScale = Math.max(0.35, 1.0 - altAboveGround * 0.055);
@@ -20687,9 +20865,9 @@ function updateAtmosphere(dt) {
 
         farmAnimals.forEach((fa) => {
           const d = Math.hypot(fa.x - state.pos.x, fa.z - state.pos.z);
-          if (d < bestInterDist) {
+          if (d < bestInterDist && reach55(fa,3.2)) {
             bestInterDist = d;
-            bestInteract = { type: 'farmAnimal', label: fa.label, animal: fa };
+            bestInteract = { valid55:()=>reach55(fa,3.2), type: 'farmAnimal', label: fa.label, animal: fa };
           }
           if (fa.happyTimer > 0) fa.happyTimer -= dt;
           fa.wanderTimer -= dt;
@@ -20712,7 +20890,7 @@ function updateAtmosphere(dt) {
 
         farmPlots.forEach((p) => {
           const d = Math.hypot(p.x - state.pos.x, p.z - state.pos.z);
-          if (d < 2.25 && d < bestInterDist) {
+          if (d < 2.25 && d < bestInterDist && reach55(p,2.25)) {
             bestInterDist = d;
             const lbl = p.stage === 0
               ? `🌱 播種${cropLabels[p.cropType]}`
@@ -20721,7 +20899,7 @@ function updateAtmosphere(dt) {
                 : p.stage === 2
                   ? `✨ 催熟（${cropLabels[p.cropType]}）`
                   : `🌻 採收${cropLabels[p.cropType]}`;
-            bestInteract = { type: 'farm', label: lbl, plot: p };
+            bestInteract = { valid55:()=>reach55(p,2.25), type: 'farm', label: lbl, plot: p };
           }
         });
 
@@ -20764,9 +20942,9 @@ function updateAtmosphere(dt) {
               sw.tail.rotation.y = Math.sin(elapsed * 12 + i) * 0.42;
             }
             const dAq = Math.hypot(aq.x - state.pos.x, aq.z - state.pos.z);
-            if (dAq < 4.1 && dAq < bestInterDist) {
+            if (dAq < 4.1 && dAq < bestInterDist && reach55(aq,4.1,3)) {
               bestInterDist = dAq;
-              bestInteract = { type: 'aquarium', label: `🐠 餵食星光生態池（${aquaSwimmers.length} 條魚）` };
+              bestInteract = { valid55:()=>reach55(aq,4.1,3), type: 'aquarium', label: `🐠 餵食星光生態池（${aquaSwimmers.length} 條魚）` };
             }
           }
           // V42: Animate Dynamic Tide Sandbar, Golden Updraft Wind Rings & Light Shrines
@@ -20789,9 +20967,9 @@ function updateAtmosphere(dt) {
             if (td.chest.visible) {
               td.chest.rotation.y = Math.sin(elapsed * 1.4) * 0.12;
               const dTd = Math.hypot(td.x - state.pos.x, td.z - state.pos.z);
-              if (dTd < 3.4 && dTd < bestInterDist) {
+              if (dTd < 3.4 && dTd < bestInterDist && reach55({x:td.x,y:.24,z:td.z},3.4,2.3,"water")) {
                 bestInterDist = dTd;
-                bestInteract = { type: 'tide_chest', label: '🐚 打開退潮祕徑寶箱' };
+                bestInteract = { valid55:()=>reach55({x:td.x,y:.24,z:td.z},3.4,2.3,"water"), type: 'tide_chest', label: '🐚 打開退潮祕徑寶箱' };
               }
             }
           }
@@ -20807,9 +20985,9 @@ function updateAtmosphere(dt) {
               m.orb.position.y = 1.05 + Math.sin(elapsed * 2.2 + m.x) * 0.09;
               m.halo.position.y = m.orb.position.y;
               const dM = Math.hypot(m.x - state.pos.x, m.z - state.pos.z);
-              if (dM < 3.2 && dM < bestInterDist) {
+              if (dM < 3.2 && dM < bestInterDist && reach55(m,3.2)) {
                 bestInterDist = dM;
-                bestInteract = { type: 'memory', label: m.done ? `🏮 重溫${m.npc}的記憶` : `✨ 觸碰${m.npc}光影記憶`, mem: m };
+                bestInteract = { valid55:()=>reach55(m,3.2), type: 'memory', label: m.done ? `🏮 重溫${m.npc}的記憶` : `✨ 觸碰${m.npc}光影記憶`, mem: m };
               }
             });
           }
@@ -20819,9 +20997,9 @@ function updateAtmosphere(dt) {
               sh.crystal.position.y = 1.65 + Math.sin(elapsed * 2.4 + sh.x) * 0.10;
               if (!sh.lit) {
                 const dSh = Math.hypot(sh.x - state.pos.x, sh.z - state.pos.z);
-                if (dSh < 3.4 && dSh < bestInterDist) {
+                if (dSh < 3.4 && dSh < bestInterDist && reach55(sh,3.4)) {
                   bestInterDist = dSh;
-                  bestInteract = { type: 'shrine', label: `🔥 點亮${sh.name}`, shrine: sh };
+                  bestInteract = { valid55:()=>reach55(sh,3.4), type: 'shrine', label: `🔥 點亮${sh.name}`, shrine: sh };
                 }
               }
             });
@@ -20831,9 +21009,9 @@ function updateAtmosphere(dt) {
             rg.group.position.y = rg.y + 0.22 + Math.sin(elapsed * 2.8) * 0.08;
             rg.group.rotation.y += dt * 1.1;
             const dRg = Math.hypot(rg.x - state.pos.x, rg.z - state.pos.z);
-            if (dRg < 3.0 && dRg < bestInterDist) {
+            if (dRg < 3.0 && dRg < bestInterDist && reach55(rg,3)) {
               bestInterDist = dRg;
-              bestInteract = { type: 'return_gift', label: '🎁 打開回歸驚喜禮盒' };
+              bestInteract = { valid55:()=>reach55(rg,3), type: 'return_gift', label: '🎁 打開回歸驚喜禮盒' };
             }
           }
         }
@@ -20845,9 +21023,9 @@ function updateAtmosphere(dt) {
             sp.noteOrb.position.y = 2.05 + Math.sin(elapsed * 2.5) * 0.08;
           }
           const dP = Math.hypot(sp.x - state.pos.x, sp.z - state.pos.z);
-          if (dP < 3.6 && dP < bestInterDist) {
+          if (dP < 3.6 && dP < bestInterDist && reach55(sp,3.6)) {
             bestInterDist = dP;
-            bestInteract = { type: 'piano', label: '🎹 彈奏海濱夕陽鋼琴' };
+            bestInteract = { valid55:()=>reach55(sp,3.6), type: 'piano', label: '🎹 彈奏海濱夕陽鋼琴' };
           }
         }
         if (!state.inHouse && window.__starlightShip) {
@@ -20856,18 +21034,18 @@ function updateAtmosphere(dt) {
           sh.group.rotation.z = Math.sin(elapsed * 1.1) * 0.025;
           if (sh.topBeacon) sh.topBeacon.rotation.y += dt * 2.0;
           const dSh = Math.hypot(sh.x - state.pos.x, sh.z - state.pos.z);
-          if (dSh < 14.5 && dSh < bestInterDist + 6.0) {
-            bestInterDist = dSh;
-            bestInteract = { type: 'merchant', label: '🚢 逛每日神秘星光商船' };
+          if (dSh < 14.5 && (!bestInteract || dSh < bestInterDist + 6.0) && reach55({x:sh.x,y:WATER_LEVEL,z:sh.z},14.5,5,"water")) {
+            bestInterDist = Math.min(bestInterDist,dSh);
+            bestInteract = { valid55:()=>reach55({x:sh.x,y:WATER_LEVEL,z:sh.z},14.5,5,"water"), type: 'merchant', label: '🚢 逛每日神秘星光商船' };
           }
         }
         if (!state.inHouse && window.__dailyChest && window.__dailyChest.group.visible) {
           const dc = window.__dailyChest;
           if (dc.beam) dc.beam.rotation.y += dt * 1.2;
           const dDc = Math.hypot(dc.x - state.pos.x, dc.z - state.pos.z);
-          if (dDc < 3.5 && dDc < bestInterDist) {
+          if (dDc < 3.5 && dDc < bestInterDist && reach55(dc,3.5)) {
             bestInterDist = dDc;
-            bestInteract = { type: 'dailyChest', label: '🎁 開啟今日黃金貝殼寶箱' };
+            bestInteract = { valid55:()=>reach55(dc,3.5), type: 'dailyChest', label: '🎁 開啟今日黃金貝殼寶箱' };
           }
         }
         const activeBuildList = state.inHouse ? indoorBuilds : placedBuilds;
@@ -20876,8 +21054,8 @@ function updateAtmosphere(dt) {
           if (ab.mesh && ab.mesh.userData && ab.mesh.userData.carouselSpin) {
             ab.mesh.userData.carouselSpin.rotation.y += dt * 0.9;
           }
-          if (ab.type === 'piano' && Math.hypot(ab.x - state.pos.x, ab.z - state.pos.z) < 3.0) {
-            bestInteract = { type: 'piano', label: '🎹 彈奏夕陽三角鋼琴' };
+          if (ab.type === 'piano' && Math.hypot(ab.x - state.pos.x, ab.z - state.pos.z) < 3.0 && reach55(ab,3)) {
+            bestInteract = { valid55:()=>reach55(ab,3), type: 'piano', label: '🎹 彈奏夕陽三角鋼琴' };
             break;
           }
         }
@@ -20886,16 +21064,16 @@ function updateAtmosphere(dt) {
           if (cs.flame) cs.flame.scale.set(0.92 + Math.sin(elapsed * 11) * 0.14, 0.9 + Math.cos(elapsed * 14) * 0.2, 0.92 + Math.sin(elapsed * 10) * 0.14);
           if (cs.potG) cs.potG.position.y = 1.05 + Math.sin(elapsed * 2.2) * 0.03;
           const dCook = Math.hypot(cs.x - state.pos.x, cs.z - state.pos.z);
-          if (dCook < 3.6 && dCook < bestInterDist) {
+          if (dCook < 3.6 && dCook < bestInterDist && reach55(cs,3.6)) {
             bestInterDist = dCook;
-            bestInteract = { type: 'cook', label: '🍳 使用營火料理鍋' };
+            bestInteract = { valid55:()=>reach55(cs,3.6), type: 'cook', label: '🍳 使用營火料理鍋' };
           }
         }
         if (state.inHouse) {
           for (let i = 0; i < indoorBuilds.length; i++) {
             const ib = indoorBuilds[i];
-            if (ib.type === 'fireplace' && Math.hypot(ib.x - state.pos.x, ib.z - state.pos.z) < 3.0) {
-              bestInteract = { type: 'cook', label: '🍳 在壁爐邊烹飪料理' };
+            if (ib.type === 'fireplace' && Math.hypot(ib.x - state.pos.x, ib.z - state.pos.z) < 3.0 && reach55(ib,3)) {
+              bestInteract = { valid55:()=>reach55(ib,3), type: 'cook', label: '🍳 在壁爐邊烹飪料理' };
               break;
             }
           }
@@ -20905,9 +21083,9 @@ function updateAtmosphere(dt) {
           if (ss.signOrb) ss.signOrb.rotation.y += dt * 1.8;
           if (ss.shLantern) ss.shLantern.position.y = 2.38 + Math.sin(elapsed * 2.4) * 0.04;
           const dShop = Math.hypot(ss.x - state.pos.x, ss.z - state.pos.z);
-          if (dShop < 4.2 && dShop < bestInterDist) {
+          if (dShop < 4.2 && dShop < bestInterDist && reach55(ss,4.2)) {
             bestInterDist = dShop;
-            bestInteract = { type: 'shop', label: '🛍️ 逛海濱貝殼小店' };
+            bestInteract = { valid55:()=>reach55(ss,4.2), type: 'shop', label: '🛍️ 逛海濱貝殼小店' };
           }
         }
         placedBuilds.forEach((b) => {
@@ -20970,14 +21148,14 @@ function updateAtmosphere(dt) {
             }
           }
 
-          if (dNow < 3.4 && dNow < bestInterDist) {
+          if (dNow < 3.4 && dNow < bestInterDist && reach55(npc,3.4)) {
             bestInterDist = dNow;
             const qLabel = qStatus === 'ready'
               ? `🎉 向${npc.name}回報委託`
               : qStatus === 'available'
                 ? `❗ 聽${npc.name}的委託`
                 : `💬 與${npc.name}說話`;
-            bestInteract = { type: 'npc', label: qLabel, npc };
+            bestInteract = { valid55:()=>reach55(npc,3.4), type: 'npc', label: qLabel, npc };
           }
         });
 
@@ -20991,9 +21169,9 @@ function updateAtmosphere(dt) {
           }
           if (!state.chestOpened) {
             const dChest = Math.hypot(tc.x - state.pos.x, tc.z - state.pos.z);
-            if (dChest < 3.2 && dChest < bestInterDist) {
+            if (dChest < 3.2 && dChest < bestInterDist && reach55(tc,3.2,3,"water")) {
               bestInterDist = dChest;
-              bestInteract = {
+              bestInteract = { valid55:()=>reach55(tc,3.2,3,"water"),
                 type: 'chest',
                 label: state.hasRustyKey ? '🗝️ 打開沉船寶箱' : '🔒 沉船寶箱（需要鑰匙）'
               };
@@ -21002,9 +21180,9 @@ function updateAtmosphere(dt) {
         }
 
         const dFerris = Math.hypot(ferrisX - state.pos.x, ferrisZ - state.pos.z);
-        if (!state.ferrisRiding && dFerris < 10.8 && Math.abs(state.pos.y - ferrisY) < 4.5 && dFerris < bestInterDist + 6.0) {
+        if (!state.ferrisRiding && dFerris < 10.8 && Math.abs(state.pos.y - ferrisY) < 4.5 && dFerris < bestInterDist + 6.0 && reach55({x:ferrisX,y:ferrisY,z:ferrisZ},10.8,4.5)) {
           bestInterDist = dFerris;
-          bestInteract = { type: 'ferris', label: '🎡 搭乘夕陽摩天輪' };
+          bestInteract = { valid55:()=>reach55({x:ferrisX,y:ferrisY,z:ferrisZ},10.8,4.5), type: 'ferris', label: '🎡 搭乘夕陽摩天輪' };
         }
         if (!state.trainRiding && window.__trainCarriage) {
           const dTrain = Math.hypot(window.__trainCarriage.position.x - state.pos.x, window.__trainCarriage.position.z - state.pos.z);
@@ -21012,39 +21190,39 @@ function updateAtmosphere(dt) {
           (window.__trainStations || []).forEach((st) => {
             if (Math.hypot(st.x - state.pos.x, st.z - state.pos.z) < 5.2) nearStation = true;
           });
-          if ((dTrain < 6.5 || nearStation) && dTrain < bestInterDist + 6.0) {
-            bestInteract = { type: 'train', label: '🚂 搭乘夕陽環島觀光小火車' };
+          if ((dTrain < 6.5 || nearStation) && dTrain < bestInterDist + 6.0 && train55()) {
+            bestInteract = { valid55:()=>train55(), type: 'train', label: '🚂 搭乘夕陽環島觀光小火車' };
           }
         }
 
         const dBalloon = Math.hypot(balloonBaseX - state.pos.x, balloonBaseZ - state.pos.z);
-        if (!state.balloonRiding && dBalloon < 4.5 && Math.abs(state.pos.y - balloonState.y) < 4.0 && dBalloon < bestInterDist + 1.5) {
+        if (!state.balloonRiding && dBalloon < 4.5 && Math.abs(state.pos.y - balloonState.y) < 4.0 && dBalloon < bestInterDist + 1.5 && reach55({x:balloonBaseX,y:balloonState.y,z:balloonBaseZ},4.5,4)) {
           bestInterDist = dBalloon;
-          bestInteract = {
+          bestInteract = { valid55:()=>reach55({x:balloonBaseX,y:balloonState.y,z:balloonBaseZ},4.5,4),
             type: 'balloon',
             label: balloonState.atSky ? '🎈 搭熱氣球返回地面' : '🎈 搭熱氣球登上雲端浮空島'
           };
         }
 
         const dLanternSpot = Math.hypot(lanternLaunchSpot.x - state.pos.x, lanternLaunchSpot.z - state.pos.z);
-        if (dLanternSpot < 3.4 && dLanternSpot < bestInterDist) {
+        if (dLanternSpot < 3.4 && dLanternSpot < bestInterDist && reach55(lanternLaunchSpot,3.4)) {
           bestInterDist = dLanternSpot;
-          bestInteract = { type: 'lanternSpot', label: '🏮 放飛許願天燈' };
+          bestInteract = { valid55:()=>reach55(lanternLaunchSpot,3.4), type: 'lanternSpot', label: '🏮 放飛許願天燈' };
         }
 
         if (state.inHouse && window.__interiorRoom) {
           const dExit = Math.hypot(window.__interiorRoom.doorX - state.pos.x, window.__interiorRoom.doorZ - state.pos.z);
-          if (dExit < 2.8 && dExit < bestInterDist) {
+          if (dExit < 2.8 && dExit < bestInterDist && reach55({x:INTERIOR_X,y:INTERIOR_Y,z:INTERIOR_Z+5.1},2.8)) {
             bestInterDist = dExit;
-            bestInteract = { type: 'exitHouse', label: '🚪 推門走出屋外' };
+            bestInteract = { valid55:()=>reach55({x:INTERIOR_X,y:INTERIOR_Y,z:INTERIOR_Z+5.1},2.8), type: 'exitHouse', label: '🚪 推門走出屋外' };
           }
         } else if (!state.inHouse && window.__homeCottageDoor) {
           const hd = window.__homeCottageDoor;
           const dEnter = Math.hypot(hd.x - state.pos.x, hd.z - state.pos.z);
           const fwdDot = (state.pos.x - (-95)) * Math.sin(0.35) + (state.pos.z - 70) * Math.cos(0.35);
-          if (dEnter < 2.85 && fwdDot > 3.2 && dEnter < bestInterDist) {
+          if (dEnter < 2.85 && fwdDot > 3.2 && dEnter < bestInterDist && reach55(hd,2.85)) {
             bestInterDist = dEnter;
-            bestInteract = { type: 'enterHouse', label: '🚪 推門進入海景私宅' };
+            bestInteract = { valid55:()=>reach55(hd,2.85), type: 'enterHouse', label: '🚪 推門進入海景私宅' };
           }
         }
         indoorBuilds.forEach((b) => {
@@ -21060,21 +21238,21 @@ function updateAtmosphere(dt) {
         restSpots.forEach((sp) => {
           if (!!sp.isIndoor !== !!state.inHouse) return;
           const d = Math.hypot(sp.x - state.pos.x, sp.z - state.pos.z);
-          if (d < 2.7 && d < bestInterDist) {
+          if (d < 2.7 && d < bestInterDist && reach55(sp,2.7)) {
             bestInterDist = d;
-            bestInteract = { type: 'rest', label: sp.label, spot: sp };
+            bestInteract = { valid55:()=>reach55(sp,2.7), type: 'rest', label: sp.label, spot: sp };
           }
         });
 
         if (!state.sailing) {
           const dBoat = Math.hypot(boatState.x - state.pos.x, boatState.z - state.pos.z);
-          if (dBoat < 6.8 && dBoat < bestInterDist + 3.8) {
-            bestInteract = { type: 'boat', label: '⛵ 登船出航' };
+          if (dBoat < 6.8 && dBoat < bestInterDist + 3.8 && reach55({x:boatState.x,y:WATER_LEVEL,z:boatState.z},6.8,4.5,"water")) {
+            bestInteract = { valid55:()=>reach55({x:boatState.x,y:WATER_LEVEL,z:boatState.z},6.8,4.5,"water"), type: 'boat', label: '⛵ 登船出航' };
           }
         }
 
         const uiAllowed = state.started && !document.body.classList.contains('photo-mode') && actionPromptEl.style.display !== 'block';
-        const canPetWild = uiAllowed && bestAnimal && canPetHeight && !state.gliding && !state.inWater && !bestInteract && !state.sittingSpot && !state.sailing;
+        const canPetWild = uiAllowed && bestAnimal && canPetHeight && animal55(bestAnimal) && !state.gliding && !state.inWater && !bestInteract && !state.sittingSpot && !state.sailing;
         state.nearestAnimal = canPetWild ? bestAnimal : null;
         state.nearestInteract = (uiAllowed && !state.sittingSpot && !state.sailing) ? bestInteract : null;
 
@@ -21106,9 +21284,7 @@ function updateAtmosphere(dt) {
           }
         }
 
-        const nearFishableWater = uiAllowed && !state.inHouse && !state.sittingSpot && !state.gliding && !state.inWater && (
-          state.sailing || (state.grounded && state.pos.y < 4.5 && (state.pos.y < 2.6 || findFishingWaterPoint() !== null))
-        );
+        const nearFishableWater=uiAllowed&&fish55();
         const showFishBtn = state.fishingPhase !== 'idle' || nearFishableWater;
         let showPetBtn = false;
 
@@ -21158,7 +21334,12 @@ function updateAtmosphere(dt) {
         // V23 Patch 2: Update Build Preview Ring, Placed Furniture Animations & Daily Wish Check
         if (state.buildMode) {
           const bp = getBuildPreviewPos();
-          const canPlace = bp.y >= WATER_LEVEL + 0.15;
+          const why57=selectedBuildEntry?'':reason57({...bp,type:state.selectedBuildId,rotY:state.facing+Math.PI+buildRotOffset});
+          const canPlace=!why57;
+          if(buildGhostHolder.userData.invalid!==!canPlace){
+            buildGhostHolder.userData.invalid=!canPlace;
+            buildGhostHolder.traverse(o=>{if(o.isMesh)o.material.color.setHex(canPlace?0x8dffb0:0xff6868)});
+          }
           const previewCol = canPlace ? 0x6bff95 : 0xff6b6b;
           if (buildRingMat) buildRingMat.color.setHex(previewCol);
           if (buildDiscMat) buildDiscMat.color.setHex(previewCol);
@@ -21177,7 +21358,7 @@ function updateAtmosphere(dt) {
               bldLocLabelEl.textContent = `🎯 已選取「${getBuildItemName(selectedBuildEntry.type)}」— 可點移動、旋轉或刪除`;
             } else {
               const area = getCurrentIslandName();
-              bldLocLabelEl.textContent = `✨ 直接點擊「${area}」地面即可放置・點已放家具可移動或刪除`;
+              bldLocLabelEl.textContent = why57||`✨ 直接點擊「${area}」地面即可放置・點已放家具可移動或刪除`;
             }
           }
         } else if (buildPreviewGroup.visible) {
@@ -21274,7 +21455,7 @@ function updateAtmosphere(dt) {
         }
 
         // Smooth cinematic camera pull-back when sitting/riding, or cozy close-up inside house!
-        const desiredCamDist = state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2;
+        const desiredCamDist = state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2;
         state.camDist += (desiredCamDist - state.camDist) * Math.min(1, dt * 3.5);
 
         // V39: Smooth Third-Person Camera Target (eliminates micro vertical jitter on uneven hills!)
@@ -21291,6 +21472,17 @@ function updateAtmosphere(dt) {
           state._smoothCamTarget.y += ((state.pos.y + 1.65) - state._smoothCamTarget.y) * camFollowY;
         }
         const camTarget = state._smoothCamTarget;
+        if(state.ferrisRiding)camTarget.set(state.pos.x,state.pos.y+.68,state.pos.z);
+        // Keep the aim point on the player side of a corner during rapid turns.
+        if (!state.inHouse && !state.sittingSpot && !state.ferrisRiding && !state.trainRiding && !state.balloonRiding && !state.sailing) {
+          for (const wall of colliders) {
+            if(!wall.solidCam)continue;
+            const range=(wall.type==='box'?Math.hypot(wall.hx,wall.hz):wall.r)+1.6;
+            if(Math.hypot(wall.x-state.pos.x,wall.z-state.pos.z)<range){
+              camTarget.x=state.pos.x; camTarget.z=state.pos.z;break;
+            }
+          }
+        }
         const horizDist = Math.cos(state.camPitch) * state.camDist;
         const vertDist = Math.sin(state.camPitch) * state.camDist;
         const desiredCam = new THREE.Vector3(
@@ -21345,7 +21537,57 @@ function updateAtmosphere(dt) {
         c.maxY = baseY + (c.h || (c.r >= 2.2 ? 6.0 : 4.8));
       }
 
-      function resolveOutdoorCollisions3D(pos, vel) {
+      // V5.4 local solid volumes: half width, half depth, height, offset X/Z, base.
+      // Zero half depth means cylindrical. Visual spawn scaling never shrinks physics.
+      const solids54={
+        sofa:[[1.12,.49,1]],coffeetable:[[.75,.46,.6]],bookshelf:[[.83,.25,2.25]],
+        fireplace:[[1.025,.45,1.68],[.58,.32,2.2,0,0,1.55]],
+        gramophone:[[.44,.38,1.15]],bed:[[.82,1.21,.79]],plant:[[.32,0,.74]],
+        floorlamp:[[.18,0,2.15]],piano:[[.83,.9,1.48]],
+        lantern:[[.36,0,1.94]],sakura:[[.32,0,2.6]],camp:[[1.09,1.1,1.76,-.35,-.2]],
+        bench:[[1.08,.39,1.1]],tulips:[[1.05,.575,.35]],pinwheel:[[.12,0,2.8]],
+        chime:[[.87,0,1.25]],umbrella:[[.11,0,2.38,-.3],[.41,.875,.53,.55,.15]],
+        fountain:[[1.3,0,.5],[.64,0,1.7]],swing:[[1.23,.28,1.05],[.1,0,2.6,-1.2],[.1,0,2.6,1.2]],
+        telescope:[[.46,0,1.7]],hammock:[[1.37,.45,1.28]],
+        musicbox:[[.15,0,2.35,-1.08],[.15,0,2.35,1.08]],carousel:[[1.41,0,2.5]]
+      };
+      const volumes54=[];
+      function furniture54(entries){
+        volumes54.length=0;
+        for(const b of entries){
+          const defs=solids54[b.type]; if(!defs)continue;
+          const angle=b.rotY||0;
+          let cache=b._physics54;
+          if(!cache||cache.x!==b.x||cache.z!==b.z||cache.y!==b.y||cache.angle!==angle){
+            const co=Math.cos(angle),si=Math.sin(angle);
+            const boxes=defs.map(([hx,hz,h,x=0,z=0,up=0])=>({
+              type:hz?'box':'circle',hx,hz,r:hx,rot:angle,
+              x:b.x+x*co+z*si,z:b.z-x*si+z*co,minY:b.y+up-.08,maxY:b.y+up+h
+            }));
+            cache={x:b.x,y:b.y,z:b.z,angle,boxes};
+            Object.defineProperty(b,'_physics54',{value:cache,configurable:true});
+          }
+          for(const box of cache.boxes)volumes54.push(box);
+        }
+        return volumes54;
+      }
+      function resolveOutdoorCollisions3D(pos,vel){
+        solve54(pos,vel,false);
+      }
+      function solve54(pos,vel,inside){
+        const furniture=furniture54(inside?indoorBuilds:placedBuilds);
+        for(let pass=0;pass<4;pass++){
+          const ox=pos.x,oz=pos.z;
+          if(!inside)push54(pos,vel,colliders);
+          push54(pos,vel,furniture);
+          if(inside){
+            pos.x=Math.max(INTERIOR_X-6.35,Math.min(INTERIOR_X+6.35,pos.x));
+            pos.z=Math.max(INTERIOR_Z-5.35,Math.min(INTERIOR_Z+5.35,pos.z));
+          }
+          if(Math.abs(ox-pos.x)+Math.abs(oz-pos.z)<1e-6)break;
+        }
+      }
+      function push54(pos,vel,colliders){
         const playerR = 0.45;
         const playerFootY = pos.y;
         const playerHeadY = pos.y + 1.65;
@@ -21401,9 +21643,9 @@ function updateAtmosphere(dt) {
             const dz = pos.z - c.z;
             const d = Math.hypot(dx, dz);
             const minR = c.r + playerR;
-            if (d < minR && d > 0.001) {
-              const nx = dx / d;
-              const nz = dz / d;
+            if (d < minR) {
+              const nx = d>1e-8 ? dx/d : 0;
+              const nz = d>1e-8 ? dz/d : 1;
               const overlap = minR - d;
               pos.x += nx * overlap;
               pos.z += nz * overlap;
@@ -21455,17 +21697,23 @@ function updateAtmosphere(dt) {
         const A = dx * dx + dz * dz;
         const B = 2 * (rx * dx + rz * dz);
         const C = rx * rx + rz * rz - R * R;
-        if (C <= 0 && oy >= c.minY && oy <= c.maxY) return 0.0;
-        if (A < 1e-8) return null;
-        const disc = B * B - 4 * A * C;
-        if (disc < 0) return null;
-        const sqrtD = Math.sqrt(disc);
-        const t1 = (-B - sqrtD) / (2 * A);
-        const t2 = (-B + sqrtD) / (2 * A);
-        const cand = t1 >= 0 && t1 <= 1 ? t1 : (t2 >= 0 && t2 <= 1 ? t2 : null);
-        if (cand === null) return null;
-        const hitY = oy + dy * cand;
-        return (hitY >= c.minY - pad && hitY <= c.maxY + pad) ? cand : null;
+        // Intersect radial and vertical intervals, including both end caps.
+        let lo=0, hi=1;
+        if(A<1e-8){ if(C>0)return null; }
+        else {
+          const disc=B*B-4*A*C;
+          if(disc<0)return null;
+          const q=Math.sqrt(disc);
+          lo=Math.max(lo,(-B-q)/(2*A));
+          hi=Math.min(hi,(-B+q)/(2*A));
+        }
+        if(Math.abs(dy)<1e-8){
+          if(oy<c.minY-pad||oy>c.maxY+pad)return null;
+        }else{
+          const a=(c.minY-pad-oy)/dy,b=(c.maxY+pad-oy)/dy;
+          lo=Math.max(lo,Math.min(a,b)); hi=Math.min(hi,Math.max(a,b));
+        }
+        return lo<=hi?lo:null;
       }
 
       function clampCameraAgainstObstacles(origin, camPos, skipFerris) {
@@ -21473,7 +21721,7 @@ function updateAtmosphere(dt) {
         const segY = camPos.y - origin.y;
         const segZ = camPos.z - origin.z;
         const segLen = Math.hypot(segX, segY, segZ);
-        if (segLen < 0.4) return null;
+        if (segLen < 0.0001) return null;
 
         const horizLen = Math.hypot(segX, segZ) || 1;
         const rightX = -segZ / horizLen;
@@ -21488,7 +21736,7 @@ function updateAtmosphere(dt) {
 
         let bestT = 1.0;
         let hitKind = null;
-        const pad = 0.28;
+        const pad = 0.20;
 
         for (let i = 0; i < colliders.length; i++) {
           const c = colliders[i];
@@ -21508,6 +21756,7 @@ function updateAtmosphere(dt) {
             const tHit = (c.type === 'box')
               ? intersectRayOBB3D(ox, oy, oz, segX, segY, segZ, c, pad)
               : intersectRayCylinder3D(ox, oy, oz, segX, segY, segZ, c, pad);
+            if (r && tHit === 0) continue; // offset already inside: centre ray remains authoritative
             if (tHit !== null && tHit >= 0.0 && tHit < bestT) {
               bestT = tHit;
               hitKind = c.tag || 'solid';
@@ -21530,13 +21779,13 @@ function updateAtmosphere(dt) {
         }
 
         if (bestT < 1.0) {
-          const minCamDist = 2.65;
-          const safeDist = Math.max(minCamDist, bestT * segLen - 0.45);
-          const safeT = Math.min(1.0, safeDist / segLen);
-          const hitPt = new THREE.Vector3(origin.x + segX * bestT, origin.y + segY * bestT, origin.z + segZ * bestT);
-          // If wall is closer than minCamDist, lift camera gently above shoulder instead of clipping into player's head
-          const extraLift = (bestT * segLen < minCamDist) ? (minCamDist - bestT * segLen) * 0.65 : 0;
-          camPos.set(origin.x + segX * safeT, origin.y + segY * safeT + extraLift, origin.z + segZ * safeT);
+          // V5.3: never extend past the hit to maintain a preferred zoom.
+          const hitDist=bestT*segLen;
+          const safeDist=Math.max(0,hitDist-0.09);
+          const safeT=safeDist/segLen;
+          const hitPt=new THREE.Vector3(origin.x+segX*bestT,origin.y+segY*bestT,origin.z+segZ*bestT);
+          const rise=Math.sqrt(Math.max(0,2.5*2.5-safeDist*safeDist));
+          camPos.set(origin.x+segX*safeT,origin.y+Math.max(segY*safeT,rise),origin.z+segZ*safeT);
           return { hit: true, hitPt, safeT, hitKind };
         }
         return { hit: false, hitPt: null, safeT: 1.0, hitKind: null };
