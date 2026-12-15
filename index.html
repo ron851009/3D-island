@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>夕陽燈塔島 —  — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 — 3D 島嶼探索遊戲</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8F%9D%EF%B8%8F%3C/text%3E%3C/svg%3E" />
   <script>/**
  * @license
  * Copyright 2010-2021 Three.js Authors
@@ -6343,7 +6344,7 @@
   <!-- Start Screen -->
   <div id="start-screen" class="overlay-screen">
     <div class="overlay-card">
-      <div class="badge">V25 夕陽群島・雙倍本島寬闊大世界旗艦版</div>
+      <div class="badge">夕陽群島・雙倍本島寬闊大世界</div>
       <h1>夕陽燈塔島</h1>
       <p>踏上金色黃昏的 12 座療癒群島：搭乘海濱夕陽摩天輪、隨時按 🔨 親手佈置你的專屬海灣家園、搭熱氣球登雲端浮空島，或打開地圖一鍵暢遊溫泉與水母星光灣！</p>
       <div class="tips-grid">
@@ -6352,7 +6353,7 @@
         <div class="tip-item"><strong>🎈 熱氣球 / 滑翔</strong>二段跳展翼滑翔，極光星空與動態天氣隨心切換</div>
         <div class="tip-item"><strong>🎣 海釣 / 農園 / 音階琴</strong>釣魚撈漂流瓶、餵小動物結伴、踩出五聲音階</div>
       </div>
-      <button id="start-btn" class="primary-btn">開始探索小島 · V2 起點遠景</button>
+      <button id="start-btn" class="primary-btn">開始探索小島</button>
     </div>
   </div>
 
@@ -7417,6 +7418,23 @@ const trialStorage={getItem:k=>localStorage.getItem("vista1:"+k),setItem:(k,v)=>
         if (x > -13.5 && x < -6.5 && z > -77 && z < -65.5) {
           const deckY = 28.0;
           if (deckY > h) h = deckY;
+        }
+        // 2.5. V5.3: Walkable Sunset Ferris Wheel Wooden Stairs & Platform Deck
+        if (typeof ferrisX !== 'undefined' && typeof ferrisY !== 'undefined') {
+          const fdx = x - ferrisX;
+          const fdz = z - ferrisZ;
+          const fCos = Math.cos(-0.35);
+          const fSin = Math.sin(-0.35);
+          const flx = fdx * fCos - fdz * fSin;
+          const flz = fdx * fSin + fdz * fCos;
+          const deckTopY = ferrisY + 1.25;
+          if (Math.abs(flx) <= 7.55 && flz >= -4.95 && flz <= 3.35) {
+            if (deckTopY > h) h = deckTopY;
+          } else if (Math.abs(flx) <= 1.88 && flz > 3.35 && flz <= 5.25) {
+            const rampT = 1 - (flz - 3.35) / (5.25 - 3.35);
+            const stairY = ferrisY + Math.max(0, Math.min(1, rampT)) * 1.25;
+            if (stairY > h) h = stairY;
+          }
         }
         // 3. V24: Wooden Boardwalk Bridge to Sunset Carnival Island: (45, -18) -> (61, -26)
         {
@@ -12408,7 +12426,20 @@ gl_FragColor = vec4(waterCol, alpha);
         }
         ferrisGroup.add(ferrisWheelPivot);
         scene.add(ferrisGroup);
-        colliders.push({ type: 'box', x: ferrisX, z: ferrisZ, hx: 8.2, hz: 4.95, rot: -0.35, minY: ferrisY - 1.5, maxY: ferrisY + 23.0, solidCam: true, tag: 'ferris' });
+        {
+          const addFerrisRail = (lx, lz, hx, hz) => {
+            const cR = Math.cos(-0.35), sR = Math.sin(-0.35);
+            const wx = ferrisX + lx * cR + lz * sR;
+            const wz = ferrisZ - lx * sR + lz * cR;
+            colliders.push({ type: 'box', x: wx, z: wz, hx, hz, rot: -0.35, minY: ferrisY - 1.5, maxY: ferrisY + 3.2, solidCam: false, tag: 'ferrisRail' });
+          };
+          // Back, Left, Right, and Front-Left / Front-Right railings (center staircase X in [-1.65, +1.65] stays open!)
+          addFerrisRail(0, -4.95, 7.65, 0.28);
+          addFerrisRail(-7.55, -0.75, 0.28, 4.35);
+          addFerrisRail(7.55, -0.75, 0.28, 4.35);
+          addFerrisRail(-4.65, 3.45, 2.90, 0.28);
+          addFerrisRail(4.65, 3.45, 2.90, 0.28);
+        }
 
         // --- V24-1: Wooden Boardwalk Bridges (Carnival Island & Home Terrace) ---
         function buildWoodenBridge(ax, az, bx, bz, archH, lampColor) {
@@ -14005,6 +14036,7 @@ gl_FragColor = vec4(waterCol, alpha);
                   if (!keepSet.has(ch)) ch.visible = false;
                 });
                 slot.group.add(inst);
+                inst.traverse((o) => { if (o.isMesh) registerVistaOccluder(o, false, 0.28); });
               });
             }, undefined, (err) => {
               console.warn('V4 Cottage GLB load fallback:', err);
@@ -14036,6 +14068,11 @@ gl_FragColor = vec4(waterCol, alpha);
                 });
               }
               ferrisGroup.add(fwModel);
+              const topSeatAnchor = new THREE.Object3D();
+              // Top cabin of ferris.glb: hull floor at model y≈0.758, cabin centre z≈-0.045 (cabin is ~1.4 m tall inside, so the traveler sits)
+              topSeatAnchor.position.set(0, 0.950 * fwScale - 0.15 + 0.758 * fwScale, -0.045 * fwScale);
+              ferrisGroup.add(topSeatAnchor);
+              window.__v5FerrisTopSeat = topSeatAnchor;
               window.__v5FerrisGlbLoaded = true;
             }, undefined, (err) => {
               console.warn('V5 Ferris Wheel GLB load fallback:', err);
@@ -14057,6 +14094,7 @@ gl_FragColor = vec4(waterCol, alpha);
                   ch.visible = false;
                 });
                 ct.group.add(inst);
+                inst.traverse((o) => { if (o.isMesh) registerVistaOccluder(o, false, 0.25); });
               });
             }, undefined, (err) => {
               console.warn('V5 Cat GLB load fallback:', err);
@@ -17709,9 +17747,9 @@ gl_FragColor = vec4(waterCol, alpha);
         if (state.ferrisRiding) {
           state.ferrisRiding = false;
           if (typeof playerGroup !== 'undefined') playerGroup.visible = true;
-          const ex = ferrisX + Math.sin(-0.35) * 6.8;
-          const ez = ferrisZ + Math.cos(-0.35) * 6.8;
-          state.pos.set(ex, getTerrainHeight(ex, ez) + 0.35, ez);
+          const ex = ferrisX + Math.sin(-0.35) * 2.2;
+          const ez = ferrisZ + Math.cos(-0.35) * 2.2;
+          state.pos.set(ex, ferrisY + 1.35, ez);
           state.vel.set(0, 0, 0);
           showToast('🎡 已離開摩天輪！', 1800);
           return;
@@ -19099,17 +19137,18 @@ function updateAtmosphere(dt) {
           } else if (state.ferrisRiding) {
             ferrisGroup.updateMatrixWorld(true);
             const wp = new THREE.Vector3();
-            const gCabPivot = ferrisGondolas[state.ferrisGondolaIdx];
-            (gCabPivot.userData.seatAnchor || gCabPivot).getWorldPosition(wp);
+            if (window.__v5FerrisGlbLoaded && window.__v5FerrisTopSeat) {
+              window.__v5FerrisTopSeat.getWorldPosition(wp);
+            } else {
+              const gCabPivot = ferrisGondolas[state.ferrisGondolaIdx];
+              (gCabPivot.userData.seatAnchor || gCabPivot).getWorldPosition(wp);
+            }
             state.pos.copy(wp);
             state.facing = ferrisGroup.rotation.y;
             state.vel.set(0, 0, 0);
             state.grounded = true;
             state.gliding = false;
             state.inWater = false;
-            if (window.__v5FerrisGlbLoaded && typeof playerGroup !== 'undefined') {
-              playerGroup.visible = false;
-            }
           } else if (state.balloonRiding) {
             const dy = balloonState.targetY - balloonState.y;
             const step = Math.sign(dy) * Math.min(Math.abs(dy), 11.5 * dt);
@@ -19437,8 +19476,8 @@ function updateAtmosphere(dt) {
             let fadeDur = 0.18;
             let startTime = 0;
 
-            const isBenchSit = !!(state.sittingSpot || state.ferrisRiding || state.sailing || state.trainRiding);
-            const isGroundSit = (state.emote === 'sit') && !isBenchSit;
+            const isBenchSit = !!(state.sittingSpot || state.sailing || state.trainRiding);
+            const isGroundSit = (state.emote === 'sit' || state.ferrisRiding) && !isBenchSit;
 
             if (state.emote === 'dance' && glbProtagonist.actions.dance) {
               targetAnim = 'dance';
@@ -20103,23 +20142,39 @@ function updateAtmosphere(dt) {
         neckPos.x -= Math.sin(state.facing) * 0.16;
         neckPos.z -= Math.cos(state.facing) * 0.16;
         if (state.inWater) neckPos.y = Math.max(WATER_LEVEL + 0.06, neckPos.y);
+        if (scarfNodes[0].distanceToSquared(neckPos) > 4.0) {
+          for (let i = 0; i < SCARF_NODES; i++) scarfNodes[i].set(neckPos.x, neckPos.y - i * 0.1, neckPos.z);
+        }
         scarfNodes[0].copy(neckPos);
-        const windAmp = state.gliding ? 0.15 : state.inWater ? 0.05 : 0.08;
+        const windAmp = state.gliding ? 0.5 : state.inWater ? 0.12 : 0.22;
         const sideDirX = Math.cos(state.facing);
         const sideDirZ = -Math.sin(state.facing);
+        const scarfSpeed = Math.min(1, Math.hypot(state.vel.x, state.vel.z) / 7.5);
+        const scarfBack = state.gliding ? 1.6 : 0.42 + scarfSpeed * 1.5;
+        const scarfDown = state.gliding ? 0.35 : 1.0 - scarfSpeed * 0.45;
+        const SCARF_SEG = 0.105;
+        const scarfFloor = state.pos.y + 0.06;
+        const segDir = new THREE.Vector3();
         for (let i = 1; i < SCARF_NODES; i++) {
-          const flutter = Math.sin(elapsed * 8.2 - i * 0.68) * windAmp * (i / SCARF_NODES);
-          const target = scarfNodes[i - 1].clone();
-          target.x += -Math.sin(state.facing) * (state.inWater ? 0.18 : 0.23) + sideDirX * flutter;
-          target.z += -Math.cos(state.facing) * (state.inWater ? 0.18 : 0.23) + sideDirZ * flutter;
-          target.y += (state.gliding ? 0.025 : state.inWater ? 0.0 : -0.02) + Math.cos(elapsed * 6.2 - i * 0.7) * 0.025;
-          if (state.inWater) target.y = Math.max(WATER_LEVEL + 0.05, target.y);
-          scarfNodes[i].lerp(target, Math.min(1, dt * (20 - i * 1.2)));
+          const k = i / SCARF_NODES;
+          const flutter = Math.sin(elapsed * 7.4 - i * 0.68) * windAmp * k * (0.35 + scarfSpeed);
+          segDir.set(
+            -Math.sin(state.facing) * scarfBack + sideDirX * flutter,
+            -scarfDown + Math.cos(elapsed * 5.6 - i * 0.7) * 0.08 * k,
+            -Math.cos(state.facing) * scarfBack + sideDirZ * flutter
+          ).normalize();
+          const target = scarfNodes[i - 1].clone().addScaledVector(segDir, SCARF_SEG);
+          scarfNodes[i].lerp(target, Math.min(1, dt * (16 - i * 0.9)));
+          segDir.subVectors(scarfNodes[i], scarfNodes[i - 1]);
+          const len = segDir.length();
+          if (len > 1e-5) scarfNodes[i].copy(scarfNodes[i - 1]).addScaledVector(segDir, SCARF_SEG / len);
+          if (scarfNodes[i].y < scarfFloor) scarfNodes[i].y = scarfFloor;
+          if (state.inWater && scarfNodes[i].y < WATER_LEVEL + 0.05) scarfNodes[i].y = WATER_LEVEL + 0.05;
         }
         const sPos = scarfGeo.attributes.position;
         for (let i = 0; i < SCARF_NODES; i++) {
           const n = scarfNodes[i];
-          const halfW = 0.15 * (1 - (i / SCARF_NODES) * 0.45);
+          const halfW = 0.085 * (1 - (i / SCARF_NODES) * 0.35);
           sPos.setXYZ(i * 2,     n.x - sideDirX * halfW, n.y, n.z - sideDirZ * halfW);
           sPos.setXYZ(i * 2 + 1, n.x + sideDirX * halfW, n.y, n.z + sideDirZ * halfW);
         }
@@ -21437,7 +21492,7 @@ function updateAtmosphere(dt) {
 
         for (let i = 0; i < colliders.length; i++) {
           const c = colliders[i];
-          if (!c.solidCam && c.type !== 'box' && c.r < 1.6) continue;
+          if (!c.solidCam) continue;
           if (skipFerris && c.tag === 'ferris') continue;
           ensureColliderVerticalBounds(c);
           const midX = origin.x + segX * 0.5;
@@ -21475,9 +21530,13 @@ function updateAtmosphere(dt) {
         }
 
         if (bestT < 1.0) {
-          const safeT = Math.min(bestT, Math.max(0.02, bestT - 0.35 / segLen));
+          const minCamDist = 2.65;
+          const safeDist = Math.max(minCamDist, bestT * segLen - 0.45);
+          const safeT = Math.min(1.0, safeDist / segLen);
           const hitPt = new THREE.Vector3(origin.x + segX * bestT, origin.y + segY * bestT, origin.z + segZ * bestT);
-          camPos.set(origin.x + segX * safeT, origin.y + segY * safeT, origin.z + segZ * safeT);
+          // If wall is closer than minCamDist, lift camera gently above shoulder instead of clipping into player's head
+          const extraLift = (bestT * segLen < minCamDist) ? (minCamDist - bestT * segLen) * 0.65 : 0;
+          camPos.set(origin.x + segX * safeT, origin.y + segY * safeT + extraLift, origin.z + segZ * safeT);
           return { hit: true, hitPt, safeT, hitKind };
         }
         return { hit: false, hitPt: null, safeT: 1.0, hitKind: null };
