@@ -8621,7 +8621,7 @@ gl_FragColor = vec4(waterCol, alpha);
         window.__v4CottageSlots = window.__v4CottageSlots || [];
         window.__v4CottageSlots.push({ group: g, scale: 3.35, yOff: -0.45, keep: [] });
         scene.add(g);
-        colliders.push({ type: 'box', x, z, hx: 2.02, hz: 3.28, rot, minY: y - 1.5, maxY: y + 6.4, solidCam: true, tag: 'cottage' });
+        colliders.push({ type: 'box', x, z, hx: 2.02, hz: 3.28, rot: rotY, minY: y - 1.5, maxY: y + 6.4, solidCam: true, tag: 'cottage' });
       }
       addCottage(-34, 28, 0.4);
       addCottage(-14, 46, 2.7);
