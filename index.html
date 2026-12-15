@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>夕陽燈塔島 V6.7 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.8 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png" />
   <link rel="apple-touch-icon" href="./icon.png" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
@@ -6406,7 +6406,8 @@
   <div id="start-screen" class="overlay-screen">
     <div class="overlay-card">
       <div class="badge">夕陽群島・雙倍本島寬闊大世界</div>
-      <h1>夕陽燈塔島</h1>
+      <h1>夕陽燈塔島 <span id="gameVersion" style="display:inline-block;vertical-align:middle;font-size:14px;line-height:1.5;padding:0 7px;border:1px solid #ffd78680;border-radius:12px;-webkit-text-fill-color:#ffda90"></span></h1>
+      <script>document.getElementById('gameVersion').textContent=document.title.match(/V[0-9.]+/)[0]</script>
       <p>踏上金色黃昏的 12 座療癒群島：搭乘海濱夕陽摩天輪、隨時按 🔨 親手佈置你的專屬海灣家園、搭熱氣球登雲端浮空島，或打開地圖一鍵暢遊溫泉與水母星光灣！</p>
       <div class="tips-grid">
         <div class="tip-item"><strong>🎡 摩天輪 & 🔨 自由佈置</strong>出生村莊就能搭摩天輪、親手擺放 8 種互動家具</div>
@@ -9275,9 +9276,9 @@ gl_FragColor = vec4(waterCol, alpha);
         const grade={
           pine:'mix(vec3(.80,1.00,.86),vec3(.69,.90,1.09),bark)',
           broad:'mix(vec3(1.04,1.04,.94),vec3(.98,1.03,1.04),bark)',
-          palm:'mix(vec3(1.02,1.04,.96),vec3(.99,1.01,1.00),bark)'
+          stone:'vec3(1.0)',palm:'mix(vec3(1.02,1.04,.96),vec3(.99,1.01,1.00),bark)'
         }[profile];
-        const strength=profile==='pine'?'.53':profile==='broad'?'.23':'.14';
+        const strength=profile==='stone'?'0.0':profile==='pine'?'.53':profile==='broad'?'.23':'.14';
         shader.fragmentShader='uniform float treeNight;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
           #include <map_fragment>
           vec3 pigment=sqrt(max(diffuseColor.rgb,vec3(0.0)));
@@ -9836,8 +9837,15 @@ gl_FragColor = vec4(waterCol, alpha);
       const rockSpots = [
         [24, 10, 2.1], [32, 16, 1.8], [-28, 18, 2.0], [-36, -2, 1.9],
         [18, -32, 2.4], [4, -34, 2.0], [-14, -38, 2.2], [40, -6, 2.3],
-        [-8, 36, 1.6], [14, 26, 1.4], [22, -24, 1.8], [-34, -24, 2.0]
+        [-8, 36, 1.6], [14, 26, 1.4], [22, -24, 1.8], [-34, -24, 2.0],
+        [74,22,1.25],[62,23,1.65],[59,29,2.35]
       ];
+      const stoneSites=[];
+      const coastalBlocks=[];
+      function clearOfRocks(x,z){
+        return coastalBlocks.every(c=>Math.hypot(x-c.x,z-c.z)>c.r+2.6);
+      }
+      function stoneTone(shader){tuneTree(shader,'stone')}
       rockSpots.forEach(([rx, rz, rs], idx) => {
         const ry = getTerrainHeight(rx, rz);
         const rg = new THREE.Group();
@@ -9855,8 +9863,56 @@ gl_FragColor = vec4(waterCol, alpha);
         rg.add(baseRock, grassCap);
         vistaTreeOccluders.push(registerVistaOccluder(baseRock,false,0.17),registerVistaOccluder(grassCap,false,0.17));
         scene.add(rg);
-        colliders.push({ x: rx, z: rz, r: rs * 0.85 });
+        const kind='acdbbddcaabdace'[idx];
+        const sea=kind==='e';
+        if(sea){
+          rg.position.y=1;
+          baseRock.scale.set(1.85,4,1.85);
+          grassCap.visible=false;
+        }
+        const wall={x:rx,z:rz,r:rs*.85,minY:ry-2,maxY:sea?5:ry+.56*rs};
+        colliders.push(wall);
+        if(idx>=12)coastalBlocks.push(wall);
+        stoneSites.push({kind,rg,baseRock,grassCap,wall,rs});
       });
+      if(THREE.GLTFLoader)for(const kind of 'abcde'){
+        loadGlbSmart(new THREE.GLTFLoader(),'rock-'+kind+'.glb',asset=>{
+          let src;
+          asset.scene.updateMatrixWorld(true);
+          asset.scene.traverse(o=>{if(o.isMesh)src=o});
+          if(!src || !src.material.map)return;
+          const geo=src.geometry.clone().applyMatrix4(src.matrixWorld);
+          geo.computeBoundingBox();
+          const box=geo.boundingBox,mid=box.getCenter(new THREE.Vector3());
+          geo.translate(-mid.x,-box.min.y,-mid.z);
+          const p=geo.attributes.position;
+          let radius=0;
+          for(let i=0;i<p.count;i++)radius=Math.max(radius,Math.hypot(p.getX(i),p.getZ(i)));
+          const h=box.max.y-box.min.y;
+          if(!(radius>0 && h>0))return;
+          for(const site of stoneSites){
+            if(site.kind!==kind)continue;
+            const {rg,baseRock,grassCap,wall,rs}=site;
+            const sea=kind==='e',scale=wall.r/radius;
+            const ground=treeGround(wall.x,wall.z);
+            const height=sea?9:Math.min(h*scale,rs*(kind==='b'?1.23:1.0));
+            rg.position.y=sea?-4.2:ground-height*.32;
+            wall.maxY=rg.position.y+height;
+            wall.minY=Math.min(wall.minY,rg.position.y);
+            baseRock.geometry=geo;
+            baseRock.scale.set(scale,height/h,scale);
+            const mat=baseRock.material;
+            mat.map=src.material.map;mat.bumpMap=null;mat.color.set(0xffffff);
+            mat.roughness=1;mat.onBeforeCompile=stoneTone;mat.needsUpdate=true;
+            rg.remove(grassCap);
+            for(const list of [vistaOccluders,vistaTreeOccluders]){
+              const k=list.indexOf(grassCap);if(k>=0)list.splice(k,1);
+            }
+            grassCap.material.dispose();
+            rg.updateMatrixWorld(true);
+          }
+        },undefined,()=>console.warn('Using fallback rock',kind));
+      }
 
       // ============================================================
       // V10 NEW REGIONS: SOUTH CORAL ISLAND + BRIDGE + PALMS + SEA TURTLES
@@ -20094,7 +20150,7 @@ function updateAtmosphere(dt) {
             }
             const nextBx = boatState.x + Math.sin(boatState.yaw) * boatState.speed * dt;
             const nextBz = boatState.z + Math.cos(boatState.yaw) * boatState.speed * dt;
-            if (getTerrainHeight(nextBx, nextBz) < -0.25 && Math.hypot(nextBx, nextBz) < 330) {
+            if (clearOfRocks(nextBx,nextBz) && getTerrainHeight(nextBx, nextBz) < -0.25 && Math.hypot(nextBx, nextBz) < 330) {
               boatState.x = nextBx;
               boatState.z = nextBz;
             } else {
