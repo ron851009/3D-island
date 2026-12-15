@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>夕陽燈塔島 V6.3 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.4 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png" />
   <link rel="apple-touch-icon" href="./icon.png" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
@@ -9250,7 +9250,8 @@ gl_FragColor = vec4(waterCol, alpha);
         return obj;
       }
 
-      function addUmbrellaPine(tx, tz, s) {
+      const pineSites = [];
+      function addUmbrellaPine(tx, tz, s, kind, yaw) {
         const ty = getTerrainHeight(tx, tz);
         if (ty < 1.8) return;
         const g = new THREE.Group();
@@ -9288,8 +9289,11 @@ gl_FragColor = vec4(waterCol, alpha);
         }
         g.add(lowerTrunk, upperTrunk, pad1, pad2, pad3);
         scene.add(g);
-        colliders.push({ x: tx, z: tz, r: 0.7 * s });
-        canopyZones.push({ x: tx, y: ty + 4.9 * s, z: tz, r: 2.9 * s, halfH: 1.55 * s });
+        const body = {x:tx,z:tz,r:0.7*s};
+        const crown = {x:tx,y:ty+4.9*s,z:tz,r:2.9*s,halfH:1.55*s};
+        colliders.push(body);
+        canopyZones.push(crown);
+        pineSites.push({g,tx,ty,tz,s,kind,yaw,body,crown});
       }
 
       function addCypress(tx, tz, s) {
@@ -9328,7 +9332,77 @@ gl_FragColor = vec4(waterCol, alpha);
         [-24, -22, 1.2], [-16, -28, 1.1], [22, -22, 1.05], [27, -7, 1.1],
         [-5, -18, 0.95], [-34, 4, 1.1], [19, -30, 0.95], [7, -30, 0.9]
       ];
-      pineSpots.forEach(([x, z, s]) => addUmbrellaPine(x, z, s));
+      // Village, windmill hill, ridge and lighthouse approaches. Stable across saves.
+      const pineLayout = [['b',0.7],['a',2.9],['b',2.2],['b',-0.5],
+        ['c',0.4],['d',0],['c',-1.1],['a',0.2],
+        ['c',2.7],['a',3.4],['d',0],['a',1.3]];
+      pineSpots.forEach((p,i)=>addUmbrellaPine(...p,...pineLayout[i]));
+
+      function loadIslandPines(){
+        if(!THREE.GLTFLoader)return;
+        const loader=new THREE.GLTFLoader();
+        // Height and lower trunk center in units of total model height.
+        const shape={a:[5.3,-0.35],b:[5.0,0],c:[6.25,0],d:[3.9,0.46]};
+        for(const kind of Object.keys(shape)){
+          loadGlbSmart(loader,'pine-'+kind+'.glb',asset=>{
+            const source=asset.scene.getObjectByProperty('isMesh',true);
+            if(!source || !source.material.map)return;
+            const geo=source.geometry;
+            geo.computeBoundingBox();
+            const box=geo.boundingBox, unit=box.max.y-box.min.y;
+            if(!(unit>0))return;
+            const [height,offset]=shape[kind];
+            for(const {g,tx,ty,tz,s,kind:k,yaw,body,crown} of pineSites){
+              if(k!==kind)continue;
+              const h=height*s;
+              const dx=(getTerrainHeight(tx+1,tz)-getTerrainHeight(tx-1,tz))/2;
+              const dz=(getTerrainHeight(tx,tz+1)-getTerrainHeight(tx,tz-1))/2;
+              // D reaches along local -X, out over the falling ground.
+              const angle=(kind==='d'||(kind==='c'&&Math.hypot(dx,dz)>0.32))?Math.atan2(-dz,dx):yaw;
+              const tree=source.clone();
+              tree.scale.setScalar(height/unit);
+              tree.position.set(-offset*height,-box.min.y*height/unit,0);
+              tree.castShadow=tree.receiveShadow=true;
+              tree.name='IslandPine-'+kind;
+              const old=g.children.slice();
+              for(const part of old){
+                for(const list of [vistaOccluders,vistaTreeOccluders]){
+                  const ix=list.indexOf(part);
+                  if(ix>=0)list.splice(ix,1);
+                }
+                g.remove(part);
+                part.geometry.dispose();
+                part.material.dispose();
+              }
+              g.rotation.y=angle;
+              g.position.y=ty-h*(0.065+Math.min(0.1,Math.hypot(dx,dz)*0.21));
+              g.add(registerVistaOccluder(tree,true,0.17));
+              body.r=h*(kind==='d'?0.205:0.166);
+              body.maxY=g.position.y+h*0.82;
+              body.minY=ty-1.5;
+              crown.y=g.position.y+h*0.7;
+              crown.r=h*0.61;
+              crown.halfH=h*0.31;
+              crown.x=tx-offset*h*Math.cos(angle);
+              crown.z=tz+offset*h*Math.sin(angle);
+              // Low limbs: local center, radius and vertical interval as fractions of height.
+              const limbs={
+                a:[[0.23,0.11,0.31,0.49],[0.41,0.11,0.34,0.51]],
+                b:[],
+                c:[[-0.22,0.115,0.24,0.42],[-0.39,0.10,0.26,0.43]],
+                d:[[-0.22,0.13,0.28,0.57],[-0.43,0.13,0.27,0.55],
+                   [-0.64,0.13,0.28,0.57],[-0.85,0.12,0.22,0.5],
+                   [-1.04,0.12,0.16,0.37],[-1.18,0.09,0.12,0.30]]
+              };
+              for(const [t,r,lo,hi] of limbs[kind]){
+                colliders.push({x:tx+t*h*Math.cos(angle),z:tz-t*h*Math.sin(angle),
+                  r:h*r,minY:g.position.y+h*lo,maxY:g.position.y+h*hi});
+              }
+            }
+          },undefined,err=>console.warn('Keeping original pine',kind,err));
+        }
+      }
+      loadIslandPines();
 
       const cypressSpots = [
         [17, 10, 1.1], [20, 8, 0.95], [23, 12, 1.05], [-17, 21, 1.0],
