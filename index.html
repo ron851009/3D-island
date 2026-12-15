@@ -13666,11 +13666,16 @@ gl_FragColor = vec4(waterCol, alpha);
         glbProtagonist.activeName = name;
       }
 
+      function loadGlbSmart(loader, filename, onLoad, onProgress, onError) {
+        loader.load('./' + filename, onLoad, onProgress, () => {
+          loader.load('./models/' + filename, onLoad, onProgress, onError);
+        });
+      }
       function initGlbProtagonist() {
         try {
           if (typeof THREE.GLTFLoader !== 'function') return;
           const loader = new THREE.GLTFLoader();
-          loader.load('./models/protagonist.glb', (gltf) => {
+          loadGlbSmart(loader, 'protagonist.glb', (gltf) => {
             const root = gltf.scene;
             root.scale.setScalar(0.96);
             root.position.set(0, 0, 0);
@@ -13789,7 +13794,7 @@ gl_FragColor = vec4(waterCol, alpha);
 
           // 1. Red-and-White Coastal Lighthouse
           if (typeof lighthouseGroup !== 'undefined') {
-            loader.load('./models/lighthouse.glb', (gltf) => {
+            loadGlbSmart(loader, 'lighthouse.glb', (gltf) => {
               const lhModel = gltf.scene;
               const lhScale = 9.2;
               lhModel.scale.setScalar(lhScale);
@@ -13811,7 +13816,7 @@ gl_FragColor = vec4(waterCol, alpha);
 
           // 2. Seaside Cottages (4 coastal cottages + 1 enterable Oceanview Home Cottage)
           if (Array.isArray(window.__v4CottageSlots)) {
-            loader.load('./models/cottage.glb', (gltf) => {
+            loadGlbSmart(loader, 'cottage.glb', (gltf) => {
               const baseCottage = gltf.scene;
               styleGhibliLandmark(baseCottage, 0x362418, 0.12);
 
