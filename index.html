@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>夕陽燈塔島 V6.1 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.3 — 3D 島嶼探索遊戲</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8F%9D%EF%B8%8F%3C/text%3E%3C/svg%3E" />
   <script>/**
  * @license
@@ -6335,6 +6335,65 @@
       } catch (e) {}
     })();
   </script>
+<style>
+  #hud { transition: opacity .32s ease; }
+  body.viewing #status-chip {
+    top: max(12px,calc(env(safe-area-inset-top) + 6px));
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 42vw;
+    white-space: normal;
+    text-align: center;
+    pointer-events: none;
+    font-size: clamp(12px,1.55vw,15px);
+  }
+  body.viewing #pet-prompt {
+    left: auto;
+    right: max(20px,calc(env(safe-area-inset-right) + 10px));
+    bottom: max(28px,calc(env(safe-area-inset-bottom) + 18px));
+    transform: none;
+    z-index: 22;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+  }
+  body.viewing #pet-btn, body.viewing #fish-btn, #flight-label {
+    min-height: 48px;
+    padding: 10px 16px;
+    font-size: 14px;
+    border-radius: 26px;
+    touch-action: manipulation;
+  }
+  #flight-label {
+    display:none;
+    background: rgba(43,35,48,.83);
+    color:#ffe6a6;
+    align-items:center;
+    box-sizing:border-box;
+  }
+  body.viewing.flying #flight-label { display:flex }
+  body.viewing #jump-btn, body.viewing .desktop-hint,
+  body.viewing:not(.steering) #joystick-zone,
+  body.viewing #toast, body.viewing #action-prompt {display:none!important}
+  body.viewing .touch-controls {justify-content:flex-end!important;bottom:max(90px,calc(env(safe-area-inset-bottom) + 80px))!important}
+  body.viewing.steering .v41-mini-stack {display:none!important}
+  body.viewing.quiet #status-chip {opacity:0}
+  body.viewing.immersed #hud {opacity:0!important}
+  body.viewing.immersed #hud * {pointer-events:none!important}
+  @media(max-height:520px) {
+    body.viewing #pet-prompt {
+      right:max(44px,calc(env(safe-area-inset-right) + 24px));
+      bottom:max(24px,calc(env(safe-area-inset-bottom) + 14px));
+    }
+  }
+  @media(max-width:700px) {
+    body.viewing #status-chip {top:max(60px,calc(env(safe-area-inset-top) + 52px));max-width:54vw}
+    body.viewing:not(.quiet) #wish-card {visibility:hidden}
+  }
+  @media(max-height:400px) {
+    body.viewing .v41-mini-stack {display:none!important}
+  }
+</style>
 </head>
 <body>
   <div id="game-container">
@@ -6476,7 +6535,7 @@
     </div>
 
     <div id="buff-chip">✨ 料理加成</div>
-    <div id="pet-prompt">
+    <div id="pet-prompt"><span id="flight-label" role="status"></span>
       <button id="pet-btn">🐾 撫摸互動</button>
       <button id="gift-btn">🎁 送料理禮物</button>
       <button id="fish-btn">🎣 拋竿釣魚</button>
@@ -12069,6 +12128,14 @@ gl_FragColor = vec4(waterCol, alpha);
       const balloonGroundY = Math.max(2.0, getTerrainHeight(balloonBaseX, balloonBaseZ));
       const balloonState = { y: balloonGroundY, targetY: balloonGroundY, atSky: false };
       const hotAirBalloon = new THREE.Group();
+      function positionBalloon(level,hover=0) {
+        const outward = smoothstep(balloonGroundY,23,level);
+        const approach = smoothstep(34,43.9,level);
+        const offset = 12*outward*(1-approach);
+        const altitude = level < 34 ? balloonGroundY + (level-balloonGroundY) *
+          (45.8-balloonGroundY)/(34-balloonGroundY) : 45.8-1.8*smoothstep(39,44,level);
+        hotAirBalloon.position.set(balloonBaseX+offset*.8575,altitude+hover,balloonBaseZ-offset*.5145);
+      }
       const chimeStones = [];
       const jellyfishList = [];
       {
@@ -12141,6 +12208,37 @@ gl_FragColor = vec4(waterCol, alpha);
           hotAirBalloon.add(stripe);
         }
         scene.add(hotAirBalloon);
+        // Match the basket to the player while retaining the envelope proportions.
+        const fallbackParts = hotAirBalloon.children.filter(part =>
+          part !== balloonSeatAnchor && part !== burnerFlame);
+        loadGlbSmart(new THREE.GLTFLoader(), 'balloon.glb', gltf => {
+          const model = gltf.scene;
+          model.traverse(part => {
+            if (!part.isMesh) return;
+            const geometry = part.geometry;
+            const vertices = geometry.attributes.position;
+            for (let i=0; i<vertices.count; i++) {
+              const height = vertices.getY(i) + .5;
+              // Shallow wicker walls, extra clearance below the burner.
+              const y = height < .23 ? height*6.6 : height < .29
+                ? 1.518+(height-.23)*23 : 2.898+(height-.29)*12.2;
+              vertices.setY(i,y);
+            }
+            vertices.needsUpdate = true;
+            geometry.scale(12.2,1,12.2);
+            geometry.computeVertexNormals();
+            geometry.computeBoundingBox();
+            geometry.computeBoundingSphere();
+            part.castShadow = part.receiveShadow = true;
+          });
+          fallbackParts.forEach(part=>part.visible=false);
+          model.name = 'BalloonGLB';
+          hotAirBalloon.add(model);
+          balloonSeatAnchor.position.set(0,.42,.16);
+          burnerFlame.position.y = 3.92;
+          burnerFlame.scale.set(.55,.72,.55);
+        },undefined,()=>console.warn('Using built-in balloon'));
+
 
         // --- 2. Floating Sky Sanctuary Island (-24, 44, 36) ---
         const skyG = new THREE.Group();
@@ -14589,7 +14687,7 @@ gl_FragColor = vec4(waterCol, alpha);
             state.emote = (state.emote === em) ? null : em;
             state.emoteTimer = em === 'sit' ? 999 : 4.2;
             const emLabels = { wave: '👋 開心地向群島揮揮手', sit: '🧘 坐下來吹海風發呆（移動即可起身）', dance: '💃 跟著海風輕快地轉圈跳舞！' };
-            if (state.emote && emLabels[state.emote]) showToast(emLabels[state.emote], 2200);
+            if (state.emote && state.emote!=='sit' && emLabels[state.emote]) showToast(emLabels[state.emote], 2200);
           });
         });
         document.addEventListener('pointerdown', (e) => {
@@ -14745,6 +14843,7 @@ gl_FragColor = vec4(waterCol, alpha);
       function clearTravel55(resetAll=false){
         if(state.fishingPhase!=='idle')stopFishing(true);
         state.sailing=state.trainRiding=state.ferrisRiding=state.balloonRiding=false;
+        if(state.emote==='sit')state.emote=null;
         state.sittingSpot=state.nearestInteract=state.nearestAnimal=null;
         state.gliding=state.inWater=input.jumpHeld=false;
         state.grounded=true;state.airTime=0;state.jumpsLeft=2;
@@ -14759,7 +14858,7 @@ gl_FragColor = vec4(waterCol, alpha);
           if(state.buildMode)setBuildMode(false);
           if(document.body.classList.contains('photo-mode'))setPhotoMode(false);
           balloonState.atSky=false;balloonState.y=balloonState.targetY=balloonGroundY;
-          hotAirBalloon.position.y=balloonGroundY;
+          positionBalloon(balloonGroundY);
           mapModal.classList.remove('open');journalModal.classList.remove('open');
         }
       }
@@ -14904,7 +15003,7 @@ gl_FragColor = vec4(waterCol, alpha);
         for (let i = 0; i < e.changedTouches.length; i++) {
           const t = e.changedTouches[i];
           const inLeftMoveZone = (t.clientX < window.innerWidth * 0.46) && (t.clientY > window.innerHeight * 0.34);
-          if (inLeftMoveZone && joyTouchId === null) {
+          if ((!currentView() || state.sailing) && inLeftMoveZone && joyTouchId === null) {
             joyTouchId = t.identifier;
             joyStartT = performance.now();
             joyMoved = false;
@@ -15554,7 +15653,6 @@ gl_FragColor = vec4(waterCol, alpha);
             state.whisperTitle = '🧺 夕陽野餐時光';
             state.whisperText = '「鋪開紅白格紋野餐墊，配著海風與夕陽慢慢發呆吧…」';
             state.whisperTimer = 5.0;
-            showToast('🧺 已鋪開野餐墊坐下休息！（推動搖桿即可起身）', 2800);
           });
           row.appendChild(lanternBtn);
           row.appendChild(fwBtn);
@@ -16789,7 +16887,7 @@ gl_FragColor = vec4(waterCol, alpha);
       function handleBuildCanvasTap(clientX, clientY) {
         if (!state.started) return;
         if (document.body.classList.contains('photo-mode') || document.body.classList.contains('cinematic')) return;
-        if (!state.buildMode && (state.ferrisRiding || state.trainRiding || state.balloonRiding || state.sailing || state.sittingSpot)) return;
+        if (!state.buildMode && (state.emote==='sit' || state.ferrisRiding || state.trainRiding || state.balloonRiding || state.sailing || state.sittingSpot)) return;
 
         const rect = canvas.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
@@ -17693,7 +17791,7 @@ gl_FragColor = vec4(waterCol, alpha);
         const skyArrival55=ty>32 && Math.hypot(x-SKY_ISLAND_X,z-SKY_ISLAND_Z)<14.3;
         balloonState.atSky=skyArrival55;
         balloonState.targetY=balloonState.y=skyArrival55?SKY_ISLAND_Y:balloonGroundY;
-        hotAirBalloon.position.y=balloonState.y;
+        positionBalloon(balloonState.y);
         state.vel.set(0, 0, 0);
         state.gliding = false;
         state.grounded = true;
@@ -18009,9 +18107,11 @@ gl_FragColor = vec4(waterCol, alpha);
           showToast('🚂 已下車！隨時可再搭環島觀光小火車', 2000);
           return;
         }
-        if (state.sittingSpot) {
+        if (!state.sailing && (state.sittingSpot || state.emote==='sit')) {
           state.sittingSpot = null;
-          showToast('起身繼續探索小島！', 1800);
+          state.emote = null;
+          state.emoteTimer = 0;
+          updateView();
           return;
         }
         if (state.sailing) {
@@ -18175,12 +18275,12 @@ gl_FragColor = vec4(waterCol, alpha);
             return;
           }
           if (inter.type === 'rest') {
+            state.emote=null;
             state.sittingSpot = inter.spot;
             state.pos.set(inter.spot.x, inter.spot.y, inter.spot.z);
             state.vel.set(0, 0, 0);
             state.facing = inter.spot.facing;
             audio.playAnimalSound('farm');
-            showToast(inter.spot.name === '露天溫泉' ? '♨️ 泡進暖呼呼的露天溫泉裡，享受群島夕陽吧！（推動搖桿起身）' : inter.spot.name === '水上茶屋' ? '🍵 啜飲一口溫熱的桂花海風茶，靜聽水燈輕晃吧！（推動搖桿起身）' : '🌅 坐下來吹吹海風，慢慢欣賞夕陽吧（推動搖桿即可起身）', 3000);
             return;
           }
           if (inter.type === 'aquarium') {
@@ -19219,6 +19319,74 @@ function updateAtmosphere(dt) {
       }
       loadWildlife();
 
+      const flightLabel = document.getElementById('flight-label');
+      let viewMode = '';
+      let lastViewInput = 0;
+      function wakeView(){
+        if(!viewMode)return;
+        lastViewInput = performance.now();
+        document.body.classList.remove('quiet','immersed');
+      }
+      for(const event of ['pointerdown','keydown','wheel','resize']){
+        window.addEventListener(event,wakeView,{capture:true,passive:true});
+      }
+      window.addEventListener('pointermove',event=>{
+        if(event.buttons || event.pointerType==='touch')wakeView();
+      },{capture:true,passive:true});
+      function currentView(){
+        if(!state.started || state.buildMode || state.cinematicTimer>0)return '';
+        if(state.balloonRiding)return 'flight';
+        if(state.ferrisRiding)return 'wheel';
+        if(state.trainRiding)return 'train';
+        if(state.sailing)return 'boat';
+        if(state.sittingSpot)return state.sittingSpot.name || 'bench';
+        return state.emote==='sit'?'ground':'';
+      }
+      function restText(name){
+        if(name.includes('吊床'))return ['🏝️ 在吊床上吹海風','離開吊床'];
+        if(name.includes('床'))return ['🛏️ 在床上小憩','起床'];
+        if(name.includes('沙發'))return ['🛋️ 在沙發上休息','站起來'];
+        if(name.includes('鞦韆'))return ['🌿 悠閒地盪鞦韆','離開鞦韆'];
+        if(name.includes('溫泉'))return ['♨️ 享受露天溫泉','離開溫泉'];
+        if(name.includes('茶屋'))return ['🍵 在水上茶屋品茶','離席'];
+        if(name.includes('營火'))return ['🔥 在營火旁取暖','站起來'];
+        if(name.includes('野餐'))return ['🧺 在野餐墊上休息','站起來'];
+        if(state.inHouse)return ['🏠 在家中休息','站起來'];
+        if(name==='ground')return ['🍃 席地休息','站起來'];
+        if(state.skyMode==='auto'){
+          if(oceanUniforms.uNightMix.value>=.75)return ['🌙 欣賞島嶼夜色','站起來'];
+          if(oceanUniforms.uNightMix.value>=.35)return ['🌆 欣賞暮色','站起來'];
+        }
+        if(state.skyMode==='dusk')return ['🌆 欣賞暮色','站起來'];
+        if(state.skyMode==='night')return ['🌙 欣賞島嶼夜色','站起來'];
+        return ['🌅 正在欣賞夕陽','站起來'];
+      }
+      function updateView(){
+        const mode=currentView();
+        const classes=document.body.classList;
+        if(mode!==viewMode){
+          viewMode=mode;
+          if(!mode)statusChipEl.classList.remove('show');
+          classes.toggle('viewing',!!mode);
+          classes.toggle('steering',mode==='boat');
+          classes.toggle('flying',mode==='flight');
+          classes.remove('quiet','immersed');
+          if(mode && mode!=='boat')hideFloatingJoystick();
+          lastViewInput=performance.now();
+        }
+        if(!mode)return;
+        if(mode==='flight'){
+          flightLabel.textContent=balloonState.targetY>30?'🎈 升空中':'🎈 降落中';
+        }
+        const now=performance.now();
+        if(state.fishingPhase!=='idle'||(mode==='boat' && (input.joyX||input.joyY))||joyTouchId!==null||mouseDragging||camTouchId!==null||
+           classes.contains('photo-mode')||document.querySelector('.open:not(#wish-card)')){
+          lastViewInput=now;
+        }
+        classes.toggle('quiet',now-lastViewInput>=3000);
+        classes.toggle('immersed',now-lastViewInput>=5000);
+      }
+
       function animate(now) {
         animId = requestAnimationFrame(animate);
         const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -19414,8 +19582,8 @@ function updateAtmosphere(dt) {
           } else if (state.sailing) {
             statusChipEl.textContent = '⛵ 乘風航行中';
             statusChipEl.classList.add('show');
-          } else if (state.sittingSpot) {
-            statusChipEl.textContent = '🌅 正在欣賞夕陽';
+          } else if (state.sittingSpot || state.emote==='sit') {
+            statusChipEl.textContent = restText(currentView())[0];
             statusChipEl.classList.add('show');
           } else if (state.inWater) {
             statusChipEl.textContent = '🌊 游泳中';
@@ -19548,7 +19716,7 @@ function updateAtmosphere(dt) {
             const dy = balloonState.targetY - balloonState.y;
             const step = Math.sign(dy) * Math.min(Math.abs(dy), 11.5 * dt);
             balloonState.y += step;
-            hotAirBalloon.position.set(balloonBaseX, balloonState.y, balloonBaseZ);
+            positionBalloon(balloonState.y);
             hotAirBalloon.rotation.y = Math.sin(elapsed * 0.45) * 0.1;
             hotAirBalloon.updateMatrixWorld(true);
             const wp = new THREE.Vector3();
@@ -19561,7 +19729,7 @@ function updateAtmosphere(dt) {
             state.inWater = false;
             if (Math.abs(balloonState.targetY - balloonState.y) < 0.15) {
               balloonState.y = balloonState.targetY;
-              hotAirBalloon.position.y = balloonState.y;
+              positionBalloon(balloonState.y);
               balloonState.atSky = balloonState.y > 30;
               state.balloonRiding = false;
               if (balloonState.atSky) {
@@ -20956,7 +21124,7 @@ function updateAtmosphere(dt) {
           } else {
             balloonState.y = balloonState.targetY;
           }
-          hotAirBalloon.position.y = balloonState.y + Math.sin(elapsed * 1.4) * 0.18;
+          positionBalloon(balloonState.y,.1+.09*Math.sin(elapsed*1.4));
           hotAirBalloon.rotation.y = Math.sin(elapsed * 0.4) * 0.12;
         }
         for (let i = 0; i < chimeStones.length; i++) {
@@ -21416,7 +21584,7 @@ function updateAtmosphere(dt) {
         }
 
         const dBalloon = Math.hypot(balloonBaseX - state.pos.x, balloonBaseZ - state.pos.z);
-        if (!state.balloonRiding && dBalloon < 4.5 && Math.abs(state.pos.y - balloonState.y) < 4.0 && dBalloon < bestInterDist + 1.5 && reach55({x:balloonBaseX,y:balloonState.y,z:balloonBaseZ},4.5,4)) {
+        if (!state.balloonRiding && Math.abs(balloonState.y-balloonState.targetY)<.1 && dBalloon < 4.5 && Math.abs(state.pos.y - balloonState.y) < 4.0 && dBalloon < bestInterDist + 1.5 && reach55({x:balloonBaseX,y:balloonState.y,z:balloonBaseZ},4.5,4)) {
           bestInterDist = dBalloon;
           bestInteract = { valid55:()=>reach55({x:balloonBaseX,y:balloonState.y,z:balloonBaseZ},4.5,4),
             type: 'balloon',
@@ -21471,7 +21639,7 @@ function updateAtmosphere(dt) {
           }
         }
 
-        const uiAllowed = state.started && !document.body.classList.contains('photo-mode') && actionPromptEl.style.display !== 'block';
+        const uiAllowed = state.started && !document.body.classList.contains('photo-mode') && (!!currentView() || actionPromptEl.style.display !== 'block');
         const canPetWild = uiAllowed && bestAnimal && canPetHeight && animal55(bestAnimal) && !state.gliding && !state.inWater && !bestInteract && !state.sittingSpot && !state.sailing;
         state.nearestAnimal = canPetWild ? bestAnimal : null;
         state.nearestInteract = (uiAllowed && !state.sittingSpot && !state.sailing) ? bestInteract : null;
@@ -21504,24 +21672,32 @@ function updateAtmosphere(dt) {
           }
         }
 
-        const nearFishableWater=uiAllowed&&fish55();
+        const nearFishableWater=uiAllowed && state.emote!=='sit' && fish55();
         const showFishBtn = state.fishingPhase !== 'idle' || nearFishableWater;
         let showPetBtn = false;
 
         if (uiAllowed && state.trainRiding) {
-          petBtn.textContent = '🚂 離開觀光小火車';
+          petBtn.textContent = '🚂 下車';
           showPetBtn = true;
         } else if (uiAllowed && state.ferrisRiding) {
           petBtn.textContent = '🎡 離開摩天輪';
           showPetBtn = true;
-        } else if (uiAllowed && state.sittingSpot) {
-          petBtn.textContent = '🧍 站起來';
+        } else if (uiAllowed && state.balloonRiding) {
+          showPetBtn = false;
+        } else if (uiAllowed && (state.sittingSpot || (state.emote==='sit' && !state.sailing))) {
+          petBtn.textContent = restText(currentView())[1];
           showPetBtn = true;
         } else if (uiAllowed && state.sailing) {
           petBtn.textContent = '⚓ 下船';
           showPetBtn = true;
         } else if (state.nearestInteract) {
-          petBtn.textContent = state.nearestInteract.label;
+          const interaction=state.nearestInteract;
+          if(interaction.type==='rest' && interaction.spot){
+            const name=interaction.spot.name||'';
+            const action=restText(name)[1];
+            petBtn.textContent=name.includes('沙發')?'🛋️ 坐上沙發':
+              action==='站起來' && name.includes('長椅')?'🪑 坐上長椅':interaction.label;
+          }else petBtn.textContent=interaction.label;
           showPetBtn = true;
         } else if (state.nearestAnimal) {
           const na = state.nearestAnimal;
@@ -21549,7 +21725,8 @@ function updateAtmosphere(dt) {
           fishBtn.style.display = 'none';
           fishBtn.classList.remove('biting');
         }
-        petPromptEl.style.display = (showPetBtn || showFishBtn || showGiftBtn) ? 'flex' : 'none';
+        updateView();
+        petPromptEl.style.display = (state.balloonRiding || showPetBtn || showFishBtn || showGiftBtn) ? 'flex' : 'none';
 
         // V23 Patch 2: Update Build Preview Ring, Placed Furniture Animations & Daily Wish Check
         if (state.buildMode) {
@@ -21677,7 +21854,7 @@ function updateAtmosphere(dt) {
         }
 
         // Smooth cinematic camera pull-back when sitting/riding, or cozy close-up inside house!
-        const desiredCamDist = state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2;
+        const desiredCamDist = state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2;
         state.camDist += (desiredCamDist - state.camDist) * Math.min(1, dt * 3.5);
 
         // V39: Smooth Third-Person Camera Target (eliminates micro vertical jitter on uneven hills!)
@@ -21694,6 +21871,7 @@ function updateAtmosphere(dt) {
           state._smoothCamTarget.y += ((state.pos.y + 1.65) - state._smoothCamTarget.y) * camFollowY;
         }
         const camTarget = state._smoothCamTarget;
+        if(state.balloonRiding)camTarget.set(state.pos.x,state.pos.y+4.8,state.pos.z);
         if(state.ferrisRiding)camTarget.set(state.pos.x,state.pos.y+.68,state.pos.z);
         // Keep the aim point on the player side of a corner during rapid turns.
         if (!state.inHouse && !state.sittingSpot && !state.ferrisRiding && !state.trainRiding && !state.balloonRiding && !state.sailing) {
@@ -21800,6 +21978,14 @@ function updateAtmosphere(dt) {
         const furniture=furniture54(inside?indoorBuilds:placedBuilds);
         for(let pass=0;pass<4;pass++){
           const ox=pos.x,oz=pos.z;
+          if(!inside && !state.balloonRiding && Math.abs(pos.y-hotAirBalloon.position.y)<1.55){
+            const dx=pos.x-balloonBaseX, dz=pos.z-balloonBaseZ;
+            const distance=Math.hypot(dx,dz);
+            if(distance<2.58 && Math.abs(balloonState.y-balloonState.targetY)<.1){
+              pos.x=balloonBaseX+(distance?dx/distance:1)*2.58;
+              pos.z=balloonBaseZ+(distance?dz/distance:0)*2.58;
+            }
+          }
           if(!inside)push54(pos,vel,colliders);
           push54(pos,vel,furniture);
           if(inside){
