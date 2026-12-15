@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>夕陽燈塔島 V5.7 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V5.8 — 3D 島嶼探索遊戲</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8F%9D%EF%B8%8F%3C/text%3E%3C/svg%3E" />
   <script>/**
  * @license
@@ -14077,6 +14077,63 @@ gl_FragColor = vec4(waterCol, alpha);
               fwModel.position.set(0, 0.950 * fwScale - 0.15, 0);
               styleGhibliLandmark(fwModel, 0x3b2616, 0.14);
 
+              // Split the supplied Meshy mesh in its native coordinates before animation.
+              const source = fwModel.getObjectByProperty('isMesh', true);
+              const geometry = source.geometry;
+              const positions = geometry.attributes.position;
+              const indices = geometry.index;
+              if (positions.count !== 30169 || indices?.count !== 90000) return;
+              const cabin = [], wheel = [], frame = [];
+              const center = new THREE.Vector3();
+              const vertex = new THREE.Vector3();
+              for (let i = 0; i < indices.count; i += 3) {
+                const face = [indices.getX(i), indices.getX(i+1), indices.getX(i+2)];
+                center.set(0,0,0);
+                for (const id of face) center.add(vertex.fromBufferAttribute(positions,id));
+                const {x,y,z} = center.multiplyScalar(1/3);
+                const depth = Math.abs(z + .046);
+                const radius = Math.hypot(x, y - .205);
+                // Lower right cabin lies between the two rim planes.
+                if (x > .395 && x < .695 && y > -.605 && y < -.309 && z > -.159 && z < .081) {
+                  cabin.push(...face);
+                } else if (depth > .179 && y > -.82 && y < .31 && Math.abs(x) < .51 && radius < 1.14) {
+                  frame.push(...face);
+                } else if (depth > .126 && depth < .179 && radius < .817 && radius > .09 && (x >= 0 ? y > .177 : y > .233)) {
+                  wheel.push(...face);
+                }
+              }
+              function texturedPart(faces, origin, scale) {
+                const part = geometry.clone();
+                part.setIndex(faces);
+                part.clearGroups();
+                part.translate(-origin.x,-origin.y,-origin.z);
+                part.scale(...scale);
+                const mesh = new THREE.Mesh(part,source.material);
+                mesh.castShadow = mesh.receiveShadow = true;
+                return mesh;
+              }
+              const shell = texturedPart(cabin,new THREE.Vector3(.544,-.304,-.039),[9.2,9.6,9.2]);
+              const hoop = texturedPart(wheel,new THREE.Vector3(0,.205,-.046),[12,12,10]);
+              const supports = texturedPart(frame,new THREE.Vector3(0,.205,-.046),[11.6,11.85,12]);
+              supports.position.copy(ferrisWheelPivot.position);
+              ferrisGroup.add(supports);
+              for (const child of ferrisWheelPivot.children) {
+                if (child.geometry?.type === 'TorusGeometry') child.scale.z = .45;
+                if (child.geometry?.type === 'CylinderGeometry' && child.geometry.parameters.radiusTop === .045) child.visible = false;
+              }
+              const lowerHoop = hoop.clone();
+              lowerHoop.rotation.z = Math.PI;
+              ferrisWheelPivot.add(lowerHoop, hoop);
+              for (const pivot of ferrisGondolas) {
+                const [floor,,,,,seat,back] = pivot.children;
+                for (const child of pivot.children) {
+                  child.visible = [floor,seat,back,pivot.userData.seatAnchor].includes(child);
+                }
+                pivot.add(shell.clone());
+                const cap = new THREE.Mesh(new THREE.CylinderGeometry(.24,1.26,.30,8),floor.material);
+                cap.position.y = -.16;
+                pivot.add(cap);
+              }
               // Keep only the textured plinth and perimeter balustrades of the baked GLB.
               fwModel.traverse(m=>{
                 if(!m.isMesh)return;
