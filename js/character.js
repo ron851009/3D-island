@@ -687,17 +687,7 @@ function initV4Landmarks() {
               const baseCat = gltf.scene;
               styleGhibliLandmark(baseCat, 0x382416, 0.10);
 
-              cats.forEach((ct, idx) => {
-                const inst = baseCat.clone(true);
-                const catScale = idx === 0 ? 0.44 : 0.40;
-                inst.scale.setScalar(catScale);
-                inst.position.set(0, 0.951 * catScale, 0);
-                ct.group.children.forEach((ch) => {
-                  ch.visible = false;
-                });
-                ct.group.add(inst);
-                inst.traverse((o) => { if (o.isMesh) registerVistaOccluder(o, false, 0.25); });
-              });
+              mountWildlife('cat',cats,gltf);
             }, undefined, (err) => {
               console.warn('V5 Cat GLB load fallback:', err);
             });

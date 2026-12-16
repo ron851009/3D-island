@@ -448,16 +448,11 @@ for (let i = 0; i < 6; i++) {
       }
 boundFixedInstances(farmFrames);
 const gardenButterflies = [];
-const gardenBfWingGeo = new THREE.PlaneGeometry(0.18, 0.14);
 for (let bi = 0; bi < 6; bi++) {
-        const bg = new THREE.Group();
-        const bMat = new THREE.MeshBasicMaterial({ color: 0xffe082, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
-        const wl = new THREE.Mesh(gardenBfWingGeo, bMat); wl.position.x = -0.09;
-        const wr = new THREE.Mesh(gardenBfWingGeo, bMat); wr.position.x = 0.09;
-        bg.add(wl, wr);
+        const {mesh:bg,update,mat}=islandJoints.butterfly(null,0xffe082,.65,.9);
         bg.visible = false;
         scene.add(bg);
-        gardenButterflies.push({ group: bg, wl, wr, mat: bMat, phase: bi * 1.15, r: 0.9 + (bi % 3) * 0.75 });
+        gardenButterflies.push({ group: bg, update, mat, phase: bi * 1.15, r: 0.9 + (bi % 3) * 0.75 });
       }
 const AQUA_X = 19.5, AQUA_Z = 25.5, AQUA_Y = treeGround(AQUA_X, AQUA_Z);
 const aquaGroup = new THREE.Group();
@@ -500,17 +495,15 @@ const aquaSwimmers = [];
 const AQUA_FISH_COLORS = [0xff8c61, 0xffd166, 0x70d6ff, 0xff99c8, 0xa8e6cf, 0xc77dff, 0x4cc9f0];
 const aquaSwimmerGroup = new THREE.Group();
 aquaGroup.add(aquaSwimmerGroup);
+// Slot colours are fixed. Reuse the same bones across catches.
+const koiRigs=[];
 function buildAquaSwimmer(colorHex, idx) {
         const fg = new THREE.Group();
-        const fMat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.26, roughness: 0.4 });
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), fMat);
-        body.scale.set(0.65, 0.72, 1.45);
-        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.18, 4), fMat);
-        tail.rotation.x = Math.PI / 2; tail.position.z = -0.20;
-        fg.add(body, tail);
+        const {mesh,swim}=koiRigs[idx] ||= islandJoints.fish(colorHex);
+        fg.add(mesh);
         aquaSwimmerGroup.add(fg);
         return {
-          group: fg, tail,
+          group: fg, swim,
           radius: 0.55 + (idx % 5) * 0.28,
           speed: (0.65 + (idx % 4) * 0.18) * (idx % 2 === 0 ? 1 : -1),
           angle: idx * 1.35,
@@ -858,6 +851,7 @@ function canGraze7(fa,x,z){
   return true;
 }
 function graze7(fa,dt,elapsed){
+  const previousX=fa.x, previousZ=fa.z;
   fa.happyTimer=Math.max(0,fa.happyTimer-dt);
   fa.wanderTimer-=dt;
   const dx=state.pos.x-fa.x,dz=state.pos.z-fa.z;
@@ -892,12 +886,14 @@ function graze7(fa,dt,elapsed){
   const hop=fa.happyTimer>0?Math.abs(Math.sin(fa.happyTimer*10))*Math.min(.35,(1.8-fa.happyTimer)*3.5):0;
   fa.group.position.set(fa.x,PASTURE_Y+hop,fa.z);
   fa.group.rotation.y=fa.yaw;
-  fa.headG.rotation.x=Math.sin(elapsed*(fa.species==='hen'?5.5:1.9)+fa.x)*.18;
+  if(fa.hen){
+    const travel=Math.hypot(fa.x-previousX,fa.z-previousZ);
+    fa.hen.update({time:elapsed,dt,speed:travel/Math.max(dt,.001),travel,
+      graze:smoothstep(.25,.92,Math.sin(elapsed*4.1)),happy:fa.happyTimer>0?1:0});
+  }else fa.headG.rotation.x=Math.sin(elapsed*1.9+fa.x)*.18;
 }
 const woolMat = new THREE.MeshStandardMaterial({ color: 0xfdf8ec, roughness: 0.92 });
 const sheepFaceMat = new THREE.MeshStandardMaterial({ color: 0x3b3330, roughness: 0.8 });
-const combMat = new THREE.MeshStandardMaterial({ color: 0xd93838, roughness: 0.6 });
-const beakMat = new THREE.MeshStandardMaterial({ color: 0xf5a623, roughness: 0.6 });
 [[-44.5, 20.5], [-47.5, 21.2]].forEach(([sx, sz], idx) => {
         const sg = new THREE.Group();
         [[0, 0.58, 0, 0.44], [0.22, 0.62, 0.16, 0.30], [-0.22, 0.60, -0.14, 0.30], [0, 0.66, -0.24, 0.32]].forEach(([ox, oy, oz, r]) => {
@@ -948,33 +944,14 @@ const beakMat = new THREE.MeshStandardMaterial({ color: 0xf5a623, roughness: 0.6
         });
       });
 {
-        const hg = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.24, 9, 8), woolMat);
-        body.scale.set(0.9, 0.85, 1.25);
-        body.position.y = 0.26;
-        body.castShadow = true;
-        const headG = new THREE.Group();
-        headG.position.set(0, 0.44, 0.22);
-        const hSphere = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 7), woolMat);
-        const comb = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.09, 0.12), combMat);
-        comb.position.set(0, 0.13, 0);
-        const beak = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.11, 5), beakMat);
-        beak.rotation.x = Math.PI / 2;
-        beak.position.set(0, -0.01, 0.14);
-        [-0.085, 0.085].forEach((ex) => {
-          const heye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), eyeBlackMat);
-          heye.position.set(ex, 0.03, 0.08);
-          headG.add(heye);
-        });
-        headG.add(hSphere, comb, beak);
-        hg.add(body, headG);
+        const hen=createIslandHenRig(), hg=hen.mesh;
         hg.position.set(PASTURE_X+.2, PASTURE_Y, PASTURE_Z+2.55);
         scene.add(hg);
         farmAnimals.push({
           species: 'hen',
           label: '🌾 餵食小母雞',
           group: hg,
-          headG,
+          hen,
           homeX: PASTURE_X,
           homeZ: PASTURE_Z,
           x: hg.position.x, z: hg.position.z,

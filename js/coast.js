@@ -824,87 +824,15 @@ deerSpots.forEach(([dx, dz]) => {
         });
       });
 const crabs = [];
-const crabMat = new THREE.MeshStandardMaterial({ color: 0xe64833, roughness: 0.55 });
-const crabBellyMat = new THREE.MeshStandardMaterial({ color: 0xf6a87a, roughness: 0.7 });
 const crabSpots = [[15, 22], [19, 21], [23, 15], [12, 26], [28, 12]];
-// Each crab keeps its own two moving instance buffers. All eight joints
-// keep their original pivot, phase, angles and two independent cylinders.
-const crabLimbGeometry=[
-  new THREE.CylinderGeometry(.018,.016,.18,4),
-  new THREE.CylinderGeometry(.015,.01,.18,4)
-];
-// Includes every rotation of both segments around all eight local pivots.
-for(const geo of crabLimbGeometry)geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(),.8);
-const crabJoint=new THREE.Matrix4(),crabPart=new THREE.Matrix4();
-function poseCrabLegs(cr,phase){
-  for(let i=0;i<cr.legs.length;i++){
-    const leg=cr.legs[i];
-    crabJoint.makeRotationY(Math.sin(phase+leg.idx*1.4+cr.phase)*.28);
-    crabJoint.setPosition(leg.side*.24,.14,.08-leg.idx*.085);
-    for(let j=0;j<2;j++){
-      cr.limbs[j].setMatrixAt(i,crabPart.multiplyMatrices(crabJoint,leg.parts[j]));
-    }
-  }
-  for(const batch of cr.limbs)batch.instanceMatrix.needsUpdate=true;
-}
 crabSpots.forEach(([cx, cz]) => {
-        const cg = new THREE.Group();
-        const shell = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), crabMat);
-        shell.scale.set(1.32, 0.52, 0.96);
-        shell.position.y = 0.16;
-        const under = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), crabBellyMat);
-        under.scale.set(1.2, 0.4, 0.85);
-        under.position.y = 0.12;
-        // Eye stalks with tiny glossy black eyes
-        [-0.09, 0.09].forEach((ex) => {
-          const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.12, 5), crabMat);
-          stalk.position.set(ex, 0.25, 0.18);
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), eyeBlackMat);
-          eye.position.set(ex, 0.31, 0.19);
-          cg.add(stalk, eye);
-        });
-        // Curved pincer arms
-        function makeClaw(side) {
-          const cl = new THREE.Group();
-          cl.position.set(side * 0.24, 0.17, 0.16);
-          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.16, 5), crabMat);
-          arm.rotation.z = side * 0.7;
-          arm.position.set(side * 0.06, 0.02, 0.04);
-          const pincer = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 6), crabMat);
-          pincer.scale.set(0.9, 0.75, 1.45);
-          pincer.position.set(side * 0.12, 0.05, 0.14);
-          cl.add(arm, pincer);
-          return cl;
-        }
-        const clawL = makeClaw(-1);
-        const clawR = makeClaw(1);
-
-        const limbs=crabLimbGeometry.map(geo=>{
-          const batch=new THREE.InstancedMesh(geo,crabMat,8);
-          batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-          batch.frustumCulled=true;
-          fixedLocal(batch);
-          cg.add(batch);
-          return batch;
-        });
-        const crabLegs=[];
-        for(const side of [-1,1]){
-          const parts=[
-            new THREE.Matrix4().makeRotationZ(side*1.1).setPosition(side*.08,.01,0),
-            new THREE.Matrix4().makeRotationZ(side*.3).setPosition(side*.17,-.08,0)
-          ];
-          for(let idx=0;idx<4;idx++)crabLegs.push({side,idx,parts});
-        }
-
-        cg.add(shell, under, clawL, clawR);
+        const rig=createIslandCrabRig(), cg=rig.mesh;
         const cy = Math.max(WATER_LEVEL + 0.05, getTerrainHeight(cx, cz));
         cg.position.set(cx, cy, cz);
         scene.add(cg);
         crabs.push({
           group: cg,
-          clawL,
-          clawR,
-          legs: crabLegs, limbs,
+          rig,
           x: cx,
           z: cz,
           homeX: cx,

@@ -1,22 +1,71 @@
 'use strict';
-// Isolated preview. This page has no game loop, player state or save access.
+// A separate stage with no access to game state or saves. Navigate to a single
+// species at a time so a phone only holds one model and its texture in memory.
 (() => {
   const $ = id => document.getElementById(id);
-  const canvas = $('stage');
+  const canvas = $('stage'), picker=$('animal');
+  const requested = new URLSearchParams(location.search).get('animal');
+  const kind = Object.prototype.hasOwnProperty.call(islandAnimalArt,requested)?requested:'deer';
+  const file = islandAnimalArt[kind].file;
+  const reef=kind==='whale'||kind==='jelly';
+  const swimmer=reef||kind==='dolphin'||kind==='koi'||kind==='flyingfish';
+  picker.value=kind;
+  picker.onchange=()=>location.replace(location.pathname+'?animal='+picker.value);
   function fail(reason) {
     console.error(reason);
-    $('status').textContent = '小鹿暫時無法顯示。請確認網路連線，並用支援 WebGL 的瀏覽器開啟。';
+    $('status').textContent = '暫時無法顯示動物。請確認網路連線，並用支援 WebGL 的瀏覽器開啟。';
     $('retry').hidden = false;
     $('splash').hidden = false;
   }
   try {
     const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
     canvas.addEventListener('webglcontextlost', fail);
-    new THREE.GLTFLoader().load('./鹿_1024.glb', gltf => {
-      try { start(renderer, gltf.scene.getObjectByProperty('isMesh', true)); }
-      catch (e) { fail(e); }
-    }, undefined, fail);
+    if(file){
+      new THREE.GLTFLoader().load('./'+file, gltf => {
+        try { start(renderer, reef?gltf.scene:gltf.scene.getObjectByProperty('isMesh', true)); }
+        catch (e) { fail(e); }
+      }, undefined, fail);
+    }else start(renderer,null);
   } catch (e) { fail(e); }
+
+  // Smaller wildlife uses the game's joint factories directly. Match the
+  // island's flight and swimming cycles without moving the camera off target.
+  function stageRig(source,above){
+    if(kind==='songbird'||kind==='seabird'){
+      const sky=kind==='seabird';
+      const {mesh,fly}=islandJoints.bird(sky?0xfff8ef:0xff7b9c,sky);
+      return {mesh,update:pose=>fly(pose.time,0,sky?6.2:12)};
+    }
+    if(kind==='koi'||kind==='flyingfish'){
+      const flying=kind==='flyingfish';
+      const {mesh,swim}=islandJoints.fish(flying?0x9cecff:0xff8c61,flying);
+      return {mesh,update:pose=>swim(pose.time,0,flying?.5+.5*Math.sin(pose.time*3.1):0)};
+    }
+    if(reef){
+      const clock={value:0};
+      const parts={Moonwater:'whale',Starlight:'stars',Bell:'bell',Veil:'veil',Heart:'heart'};
+      source.traverse(o=>{
+        if(!o.isMesh)return;
+        const m=o.material, key=parts[m.name];
+        m.roughness=1;
+        m.metalness=0;
+        if(key==='bell'){m.transparent=true;m.opacity=.79;m.depthWrite=false;m.color.setHex(0xff85c0);}
+        if(key==='veil')m.color.setHex(0xffb9dc);
+        if(key==='stars'||key==='heart'){m.emissive.setHex(0xffba6c);m.emissiveIntensity=.55;}
+        m.customProgramCacheKey=()=>key;
+        m.onBeforeCompile=shader=>poseReefSkin(shader,key,clock);
+      });
+      return {mesh:source,update:pose=>{
+        clock.value=pose.time;
+        if(kind==='jelly'){
+          const p=Math.sin(pose.time*2.2);
+          source.scale.set(1+p*.12,1-p*.1,1+p*.12);
+          source.rotation.y=pose.time*.35;
+        }else source.rotation.x=.098*Math.sin(.9*pose.time);
+      }};
+    }
+    return makeAnimalRig(kind,source,1,above);
+  }
 
   function start(renderer, source) {
     renderer.outputEncoding = THREE.sRGBEncoding;
@@ -34,31 +83,58 @@
     const fill = new THREE.DirectionalLight(0xfff1de,.75);
     fill.position.set(-3,2,2);
     scene.add(new THREE.HemisphereLight(0xffeeda,0xdabbb4,1.45), key, fill);
-    const meadow = makeMeadow(scene);
-    const box = new THREE.Box3().setFromObject(source);
-    const size = box.getSize(new THREE.Vector3());
-    const scale = 1.94 / Math.max(size.x, size.y, size.z);
-    // Build both once. Only the visible version is drawn. Maintain the new
-    // rig's gait phase in the background for an immediate matched comparison.
-    const demo = createIslandDeerRig(source);
-    const original = makeOriginal(source);
-    const floor = -box.min.y * scale;
-    for (const deer of [demo.mesh, original]) {
-      deer.scale.setScalar(scale);
-      deer.position.y = floor;
-      deer.castShadow = true;
-      deer.material.roughness = 1;
-      deer.material.metalness = 0;
-      deer.material.roughnessMap = deer.material.metalnessMap = deer.material.normalMap = null;
-      deer.material.onBeforeCompile = paintDeer;
-      scene.add(deer);
+    // Aim height, frame width/height, pitch and actual game gait speeds.
+    const views={
+      deer:[.95,2.63,2.54,.095,1.1,3.8,['散步','小跑','吃草','撫摸']],
+      fox:[.655,2.34,1.76,.14,1.4,3.4,['散步','小跑','嗅聞','撫摸']],
+      cat:[.57,1.98,1.62,.17,.55,3.3,['散步','小跑','休息','撫摸']],
+      rabbit:[.62,1.37,1.7,.13,1.7,3.4,['跳躍','快跳','休息','撫摸']],
+      sheep:[.60,1.81,1.71,.17,.42,.83,['散步','快走','吃草','餵食']],
+      hen:[.36,1.15,.99,.18,.55,.87,['散步','快走','啄食','餵食']],
+      crab:[.23,1.33,.93,.38,.85,1.65,['橫走','快走','休息','舉螯']],
+      turtle:[.24,1.91,1.57,.40,.55,.81,['爬行','游泳','休息','撫摸']],
+      dolphin:[-.12,4.15,2.9,.14,2,2,['游泳','慢動作']],
+      gull:[-.13,2.8,2.12,.17,2,2,['飛行','慢動作']],
+      whale:[.0,22,14,.15,1,1,['游泳','慢動作']],
+      jelly:[-.42,3.31,3.1,.16,1,1,['漂浮','慢動作']],
+      songbird:[.03,1.23,1.04,.18,1,1,['飛行','慢動作']],
+      seabird:[.03,2.47,1.88,.18,1,1,['飛行','慢動作']],
+      koi:[0,.66,.49,.33,1,1,['游泳','慢動作']],
+      flyingfish:[0,1.43,1.1,.35,1,1,['游泳','慢動作']],
+      butterfly:[.38,.86,.84,.46,.48,.48,['飛舞','慢動作']]
+    };
+    const [aim,span,vertical,pitch,walk,fast,labels]=views[kind];
+    const above=swimmer||kind==='gull'||kind==='songbird'||kind==='seabird';
+    const stage=new THREE.Group();
+    scene.add(stage);
+    const meadow=above?()=>{}:makeMeadow(stage);
+    if(source&&!reef){
+      if(source.material.map)source.material.map.encoding=THREE.sRGBEncoding;
+      source.material.onBeforeCompile=paintCoat;
+      source.material.roughness=1;
+      source.material.metalness=0;
+      source.material.roughnessMap=source.material.metalnessMap=source.material.normalMap=null;
     }
-    original.visible = false;
-    let mode = 'walk', paused = false, direction = -1.15;
-    const actions = ['walk','trot','graze','pet'];
+    const demo=stageRig(source,above);
+    const original=source&&!reef?source.clone():null;
+    if(original){
+      fitAnimalMesh(original,kind,1,above);
+      original.visible=false;
+      original.castShadow=true;
+      scene.add(original);
+    }else $('compare').hidden=true;
+    const floor=original?.position.y||0;
+    demo.mesh.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+    scene.add(demo.mesh);
+    let mode='walk', paused=false, direction=['gull','songbird','seabird','butterfly'].includes(kind)?-.48:-1.15;
+    const actions=['walk','trot','graze','pet'];
+    actions.forEach((id,i)=>{
+      if(labels[i])$(id).lastChild.textContent=labels[i];
+      else $(id).hidden=true;
+    });
     const chooseRig = show => {
       demo.mesh.visible = show;
-      original.visible = !show;
+      if(original)original.visible = !show;
       $('new').setAttribute('aria-pressed', String(show));
       $('old').setAttribute('aria-pressed', String(!show));
       dirty = true;
@@ -96,98 +172,122 @@
       if (drag && drag.id === e.pointerId) drag = null;
     };
     let dirty = true, resized = true, width, height;
-    const radius = 5.5, pitch = .095;
-    // Keep the full animal between the controls, even on short landscape phones.
+    const radius = Math.max(span,vertical)*(kind==='whale'?1.72:2.23);
+    let coast=null,sea=null;
     function fit() {
-      width = canvas.clientWidth;
-      height = canvas.clientHeight;
-      renderer.setPixelRatio(Math.min(2,devicePixelRatio || 1));
+      width=canvas.clientWidth;
+      height=canvas.clientHeight;
+      renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
       renderer.setSize(width,height,false);
-      const top = $('top').getBoundingClientRect().bottom;
-      const bottom = $('dock').getBoundingClientRect().top;
-      const cy = (top + bottom)*.5;
-      const focal = radius*Math.min((bottom-top)/2.54,width/2.48,height/2.98);
-      camera.aspect = width/height;
-      camera.fov = 360/Math.PI * Math.atan(height/(2*focal));
+      const top=$('top').getBoundingClientRect().bottom, bottom=$('dock').getBoundingClientRect().top;
+      const cy=(top+bottom)*.5;
+      const focal=radius*Math.min(Math.max(bottom-top,60)/vertical,width/span,height/(vertical*1.1));
+      camera.aspect=width/height;
+      camera.fov=360/Math.PI*Math.atan(height/(2*focal));
       camera.setViewOffset(width,height,0,height/2-cy,width,height);
-      if (scene.background) scene.background.dispose();
-      scene.background = panorama(width,height,cy - focal*Math.tan(pitch));
-      resized = false;
+      if(coast)coast.dispose();
+      if(!sea&&(swimmer||kind==='turtle'))sea=lagoon();
+      if(!swimmer)coast=panorama(width,height,cy-focal*Math.tan(pitch));
+      resized=false;
     }
     window.addEventListener('resize',()=>{resized = dirty = true;});
-    const pose = {time:0,dt:0,speed:1.1,travel:0,graze:0,happy:0,ground:null,x:0,z:0,yaw:0};
-    let last, phase = 0, neck = 0, distance = 0, focus = 0;
+    const pose={time:0,dt:0,speed:walk,travel:0,graze:0,happy:0,ground:null,x:0,z:0,yaw:0,phase:0,scale:1};
+    let last, phase=0, distance=0, focus=0;
     function animate(stamp) {
-      if (resized) {
-        if (!canvas.clientWidth || !canvas.clientHeight) {
-          requestAnimationFrame(animate);
-          return;
-        }
+      if(resized){
+        if(!canvas.clientWidth||!canvas.clientHeight){requestAnimationFrame(animate);return;}
         fit();
       }
-      const dt = Math.min(.05, Math.max(0,(stamp - (last ?? stamp-16))/1000));
-      last = stamp;
-      if (!paused) {
-        pose.time += dt;
-        pose.dt = dt;
-        const target = mode==='walk'?1.1:mode==='trot'?3.8:0;
-        pose.speed += (target - pose.speed) * (1-Math.exp(-dt*12));
-        if (Math.abs(target-pose.speed)<.01) pose.speed = target;
-        pose.travel = pose.speed * dt;
-        pose.graze = mode === 'graze' ? 1 : 0;
-        pose.happy = mode === 'pet' ? 1 : 0;
+      let dt=Math.min(.05,Math.max(0,(stamp-(last??stamp-16))/1000));
+      last=stamp;
+      if(!paused){
+        if(mode==='trot'&&labels.length===2)dt*=.35;
+        pose.time+=dt;
+        pose.dt=dt;
+        const target=mode==='walk'?walk:mode==='trot'?fast:0;
+        pose.speed+=(target-pose.speed)*(1-Math.exp(-dt*12));
+        if(Math.abs(target-pose.speed)<.01)pose.speed=target;
+        pose.travel=pose.speed*dt;
+        pose.graze=mode==='graze'?1:0;
+        pose.happy=mode==='pet'?1:0;
+        const swimming=kind==='turtle'&&mode==='trot';
+        pose.airborne=above||swimming;
+        pose.pitch=kind==='dolphin'?.19*Math.cos(1.34*pose.time):0;
         demo.update(pose);
-        distance = (distance + pose.travel) % 12;
-        meadow(distance);
-        // V6.10.9 parent motion, neck driver and original morph weights.
-        if (pose.speed > 0) phase += dt * (pose.speed > 2 ? 10 : 5.5);
-        const goal = pose.graze ? .85 + .1*Math.sin(pose.time*3.5) : pose.happy ? .35 : 0;
-        neck += (goal-neck)*Math.min(1,dt*(pose.happy?7:4));
-        original.morphTargetInfluences[0] = Math.min(1, pose.speed*1.8)*Math.sin(phase);
-        original.morphTargetInfluences[1] = neck;
-        original.position.y = floor + (pose.speed ? Math.abs(Math.sin(phase))*.07 : 0);
-        focus += ((pose.graze ? .19 : 0)-focus)*(1-Math.exp(-dt*4));
-        dirty = true;
+        distance=(distance+pose.travel)%12;
+        stage.visible=!pose.airborne;
+        if(stage.visible)meadow(distance);
+        // The comparison reproduces the former whole-model motion. Its
+        // material did not enable the legacy position morphs on Three r128.
+        if(pose.speed>0)phase+=dt*(pose.speed>2?10:5.5);
+        const bounce=Math.abs(Math.sin(phase));
+        let lift=0;
+        if(kind==='turtle')lift=swimming?.24-floor:0;
+        if(kind==='butterfly')lift=.38+.049*Math.sin(3.2*pose.time);
+        if(kind==='dolphin')lift=.08*Math.sin(1.34*pose.time);
+        demo.mesh.position.y=(demo.grounded?0:floor)+lift;
+        if(kind==='dolphin')demo.mesh.rotation.x=pose.pitch;
+        if(original){
+          const moving=pose.speed>.02;
+          let oldHop=0;
+          if(kind==='deer'&&moving)oldHop=.07*bounce;
+          if(kind==='rabbit'&&(moving||pose.happy))oldHop=.38*Math.abs(Math.sin(pose.time*(pose.happy?12:pose.speed>2?10:6)));
+          if(kind==='fox'&&moving)oldHop=.19*bounce;
+          if(kind==='cat'&&pose.happy)oldHop=.32*Math.abs(Math.sin(pose.time*11));
+          if(kind==='sheep'&&pose.happy)oldHop=.35*Math.abs(Math.sin(pose.time*10));
+          original.position.y=floor+lift+oldHop;
+          original.rotation.x=pose.pitch;
+          if(kind==='gull')original.rotation.z=-.14;
+        }
+        focus+=((pose.graze&&kind==='deer'?.19:kind==='fox'||kind==='cat'?-.11:0)-focus)*(1-Math.exp(-dt*4));
+        dirty=true;
       }
-      if (dirty) {
-        const r = radius*Math.cos(pitch);
-        camera.position.set(Math.sin(direction)*r, .95+radius*Math.sin(pitch), focus+Math.cos(direction)*r);
-        camera.lookAt(0,.95,focus);
-        // Move the painted horizon with the orbit.
-        scene.background.offset.x = (direction+1.15)/(Math.PI*2);
+      if(dirty){
+        const r=radius*Math.cos(pitch);
+        camera.position.set(Math.sin(direction)*r,aim+radius*Math.sin(pitch),focus+Math.cos(direction)*r);
+        camera.lookAt(0,aim,focus);
+        scene.background=sea&&pose.airborne?sea:coast;
+        scene.background.offset.x=(direction+1.15)/(Math.PI*2);
         renderer.render(scene,camera);
-        dirty = false;
+        dirty=false;
       }
       requestAnimationFrame(animate);
     }
     animate(performance.now());
-    $('splash').hidden = true;
+    $('splash').hidden=true;
   }
 
-  // The original deer uses a position morph rather than skin weights. Preserve
-  // its r128 material flags so the comparison reflects the shipped version.
-  function makeOriginal(source) {
-    const geometry = source.geometry.clone();
-    const pos = geometry.getAttribute('position');
-    const leg = new THREE.BufferAttribute(new Float32Array(pos.count*3),3);
-    const head = leg.clone(), blend = THREE.MathUtils.smoothstep;
-    for (let i=0; i<pos.count; i++) {
-      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-      leg.setZ(i,.18*Math.sign(x)*Math.sign(z)*blend(-y,.33,.81));
-      const k = blend(z,.1,.52)*blend(y,-.25,.23);
-      head.setXYZ(i,0,-.48*k,.28*y*k);
+  // Pale shafts of light above a blue-green bay.
+  function lagoon(){
+    const c=document.createElement('canvas');
+    c.width=1536;c.height=1024;
+    const g=c.getContext('2d'),r=seed();
+    const sky=g.createLinearGradient(0,0,0,1024);
+    sky.addColorStop(0,'#b7f0dc');sky.addColorStop(.35,'#61bec2');sky.addColorStop(1,'#204966');
+    g.fillStyle=sky;g.fillRect(0,0,1536,1024);
+    const beam=g.createLinearGradient(0,0,0,880);
+    beam.addColorStop(0,'#eeffe74a');beam.addColorStop(1,'#eaffff00');
+    for(let i=0;i<26;i++){
+      const x=r()*1810,w=15+r()*50;
+      g.fillStyle=beam;g.beginPath();g.moveTo(x,0);g.lineTo(x+w,0);
+      g.lineTo(x+w-230,880);g.lineTo(x-390,880);g.fill();
     }
-    geometry.morphTargetsRelative = true;
-    geometry.morphAttributes.position = [leg,head];
-    return new THREE.Mesh(geometry, source.material.clone());
+    for(let i=0;i<680;i++){
+      const x=1536*r(),y=1024*r();
+      g.beginPath();g.ellipse(x,y,.6+2*r(),.6+2*r(),0,0,Math.PI*2);
+      g.fillStyle=i%2?'#cffaff52':'#ffffff24';g.fill();
+    }
+    return new THREE.CanvasTexture(c);
   }
-
   // Daylight subset of forest.js's hand-painted animal palette.
-  function paintDeer(shader) {
+  function paintCoat(shader) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <map_fragment>',`
         vec4 texel=texture2D(map,vUv);
         vec3 swatch=texel.rgb;
+        #ifdef USE_COLOR
+          swatch*=sqrt(max(vColor.rgb,vec3(0.)));
+        #endif
         diffuseColor*=mapTexelToLinear(texel);
       `)
       .replace('#include <fog_fragment>',`

@@ -842,18 +842,8 @@ const turtleSkinMat = new THREE.MeshStandardMaterial({ color: 0x769e66, roughnes
       });
 const butterflies = [];
 const bfColors = [0xffa73b, 0x70d6ff, 0xffe066, 0xd49eff];
-const bfWingGeo = new THREE.PlaneGeometry(0.26, 0.2);
 for (let i = 0; i < 10; i++) {
-        const bg = new THREE.Group();
-        const bMat = new THREE.MeshBasicMaterial({
-          color: bfColors[i % bfColors.length],
-          side: THREE.DoubleSide
-        });
-        const wL = new THREE.Mesh(bfWingGeo, bMat);
-        wL.position.x = -0.13;
-        const wR = new THREE.Mesh(bfWingGeo, bMat);
-        wR.position.x = 0.13;
-        bg.add(wL, wR);
+        const {mesh:bg,update}=islandJoints.butterfly(null,bfColors[i % bfColors.length],.93,1);
         const bx = (Math.random() - 0.5) * 28;
         const bz = 6 + Math.random() * 22;
         const by = Math.max(2.0, getTerrainHeight(bx, bz)) + 1.1;
@@ -861,8 +851,7 @@ for (let i = 0; i < 10; i++) {
         scene.add(bg);
         butterflies.push({
           group: bg,
-          wL,
-          wR,
+          update,
           homeX: bx,
           homeZ: bz,
           x: bx,

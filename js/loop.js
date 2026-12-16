@@ -112,9 +112,7 @@ function animate(now) {
           const by = sb.orbitY + Math.sin(elapsed * 0.9 + sb.phase) * 1.8;
           sb.group.position.set(bx, by, bz);
           sb.group.rotation.y = -sb.ang;
-          const flap = Math.sin(elapsed * sb.flapSp + sb.phase) * 0.58;
-          sb.wL.rotation.z = -flap;
-          sb.wR.rotation.z = flap;
+          sb.fly(elapsed,sb.phase,sb.flapSp);
         }
         skyUniforms.uTime.value = elapsed;
 
@@ -820,10 +818,12 @@ function animate(now) {
             const tx = state.pos.x + Math.sin(sideA) * 1.9;
             const tz = state.pos.z + Math.cos(sideA) * 1.9;
             const distB = Math.hypot(tx - companionState.x, tz - companionState.z);
+            let buddyTravel = 0;
             if (distB > 22) {
               companionState.x = tx; companionState.z = tz;
             } else if (distB > 0.25) {
               const followSpeed = Math.min(1, dt * (companionState.id === 'deer' ? 5.2 : 4.2));
+              buddyTravel = distB * followSpeed;
               companionState.x += (tx - companionState.x) * followSpeed;
               companionState.z += (tz - companionState.z) * followSpeed;
               companionState.yaw = Math.atan2(tx - companionState.x, tz - companionState.z);
@@ -832,12 +832,12 @@ function animate(now) {
             const gY = Math.max(WATER_LEVEL + 0.08, getWalkableHeight(companionState.x, companionState.z,state.pos.y,true));
             const hoverY = companionState.id === 'butterfly'
               ? gY + 1.55 + Math.sin(elapsed * 3.6) * 0.22
-              : gY + (distB > 0.35 ? Math.abs(Math.sin(companionState.hopPhase)) * 0.24 : 0);
-            companionState.y += (hoverY - companionState.y) * Math.min(1, dt * 10);
+              : gY + (!companionState.rig && distB > 0.35 ? Math.abs(Math.sin(companionState.hopPhase)) * 0.24 : 0);
+            if(companionState.rig && companionState.id!=='butterfly')companionState.y=gY;
+            else companionState.y += (hoverY - companionState.y) * Math.min(1, dt * 10);
             companionGroup.position.set(companionState.x, companionState.y, companionState.z);
             companionGroup.rotation.y = companionState.yaw;
-            const buddyMotion=companionGroup.children[0]?.morphTargetInfluences;
-            if(buddyMotion)buddyMotion[0]=.48*Math.sin(elapsed*5);
+            poseCompanion(elapsed,dt,buddyTravel,gY);
             companionGroup.visible = true;
             if (companionState.wl && companionState.wr) {
               const fl = Math.sin(elapsed * 18) * 0.78;
@@ -1624,15 +1624,14 @@ function animate(now) {
           if (cr.happyTimer > 0) cr.happyTimer -= dt;
           const alert = distToPlayer < 4.8;
           const spd = alert ? 2.6 : 0.85;
+          const beforeX=cr.x;
           scuttle7(cr,spd*dt);
           const cy = Math.max(WATER_LEVEL + 0.05, treeGround(cr.x, cr.z));
           cr.group.position.set(cr.x, cy, cr.z);
-          const wave = Math.sin(elapsed * (alert || cr.happyTimer > 0 ? 16 : 5) + cr.phase) * 0.35;
-          cr.clawL.rotation.x = alert || cr.happyTimer > 0 ? -0.65 + wave : wave * 0.5;
-          cr.clawR.rotation.x = alert || cr.happyTimer > 0 ? -0.65 - wave : -wave * 0.5;
-          // Scuttling 8-leg alternating crawl
-          const scuttleRate = alert ? 20 : 10;
-          poseCrabLegs(cr,elapsed*scuttleRate);
+          const travel=Math.abs(cr.x-beforeX);
+          cr.rig.update({time:elapsed,dt,phase:cr.phase,dir:cr.dir,travel,
+            speed:travel/Math.max(.001,dt),happy:alert||cr.happyTimer>0?1:0,
+            ground:treeGround,x:cr.x,z:cr.z});
         });
 
         // V11: Animate Swirling Blossom Petals over West Ruins Plaza
@@ -1729,9 +1728,7 @@ function animate(now) {
           }
           bf.group.position.set(bf.x, bf.y, bf.z);
           bf.group.rotation.y = elapsed * 1.2 + bf.phase;
-          const flap = Math.sin(elapsed * 18 + bf.phase) * 0.75;
-          bf.wL.rotation.y = flap;
-          bf.wR.rotation.y = -flap;
+          bf.update({time:elapsed,phase:bf.phase});
         });
 
         // Show Pet Interaction Button ONLY when on/near ground (never while flying/gliding/swimming high above!)
@@ -1801,6 +1798,7 @@ function animate(now) {
           const fy=-.92+room*2.67*smoothstep(-.3,1,arc);
           ff.group.position.set(fx, fy, fz);
           ff.group.rotation.set(-Math.cos(t*3.1)*.45*room,-t,0,'YXZ');
+          ff.swim(elapsed,ff.phase,smoothstep(-.26,.48,fy));
         }
         for (let i = 0; i < songbirdsList.length; i++) {
           const sb = songbirdsList[i];
@@ -1812,9 +1810,7 @@ function animate(now) {
             sb.cz + Math.sin(t) * sb.rad
           );
           sb.group.rotation.y = -t;
-          const flap = Math.sin(elapsed * 12 + sb.phase) * 0.55;
-          sb.wL.rotation.z = flap;
-          sb.wR.rotation.z = -flap;
+          sb.fly(elapsed,sb.phase,12);
         }
 
         // V20 Wave 3: Giant Starlight Ocean Whale + Song + Beach Shell Auto-Collect
@@ -1928,8 +1924,7 @@ function animate(now) {
               const ang = elapsed * 1.45 + bf.phase;
               bf.group.position.set(bp.x + Math.cos(ang) * bf.r, FARM_Y + 1.35 + Math.sin(elapsed * 2.6 + bf.phase) * 0.25, bp.z + Math.sin(ang) * bf.r);
               bf.group.rotation.y = -ang;
-              const flap = Math.sin(elapsed * 16 + bf.phase) * 0.72;
-              bf.wl.rotation.y = flap; bf.wr.rotation.y = -flap;
+              bf.update({time:elapsed,phase:bf.phase,rate:16});
               const vC = VARIANT_COLORS[bp.variant];
               bf.mat.color.setHex(vC ? vC.col : 0xffe082);
             } else {
@@ -1953,7 +1948,7 @@ function animate(now) {
               }
               sw.group.position.set(Math.cos(sw.angle) * sw.radius, sw.yBase + jumpY, Math.sin(sw.angle) * sw.radius);
               sw.group.rotation.y = -sw.angle + (sw.speed > 0 ? 0 : Math.PI);
-              sw.tail.rotation.y = Math.sin(elapsed * 12 + i) * 0.42;
+              sw.swim(elapsed,i,-.48*Math.sin(sw.jumpTimer/.85*Math.PI*2-Math.PI));
             }
             const dAq = Math.hypot(aq.x - state.pos.x, aq.z - state.pos.z);
             if (dAq < 4.1 && (!bestInteract || dAq < bestInterDist) && reach55(aq,4.1,3)) {

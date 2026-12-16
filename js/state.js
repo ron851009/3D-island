@@ -259,7 +259,12 @@ const BUDDY_CATALOG = [
         { id: 'crab', icon: '🦀', name: '小螃蟹', perk: '沙灘尋寶好夥伴' }
       ];
 const BUDDY_KEY = 'sunset_island_v41_buddy';
-const companionModels = new Map();
+const companionModels = new Map([
+  ['crab',()=>makeAnimalRig('crab',null,.78)],
+  ['butterfly',()=>makeAnimalRig('butterfly',null,1,true,softGlowTex)]
+]);
+// At most one skeleton per unlocked companion, even after repeated swaps.
+const companionRigs = new Map();
 const companionGroup = new THREE.Group();
 companionGroup.visible = false;
 scene.add(companionGroup);
@@ -267,14 +272,19 @@ const companionState = { id: null, x: 0, y: 8, z: 34, yaw: 0, hopPhase: 0, pingT
 function buildCompanionMesh(id) {
         while (companionGroup.children.length > 0) companionGroup.remove(companionGroup.children[0]);
         companionState.wl = null; companionState.wr = null;
+        companionState.rig = null;
         if (!id) { companionGroup.visible = false; return; }
         companionGroup.visible = true;
         if (companionModels.has(id)) {
-          const buddy = companionModels.get(id).clone();
-          buddy.scale.multiplyScalar(.78);
-          buddy.position.y *= .78;
-          companionGroup.add(buddy);
-          return;
+          try {
+            const rig = companionRigs.get(id) || companionModels.get(id)();
+            companionRigs.set(id,rig);
+            companionGroup.add(rig.mesh);
+            companionState.rig = rig;
+            return;
+          } catch(error) {
+            console.warn('Companion fallback',id,error);
+          }
         }
         if (id === 'butterfly') {
           const bm = new THREE.MeshBasicMaterial({ color: 0x8be9fd, transparent: true, opacity: 0.92, side: THREE.DoubleSide });

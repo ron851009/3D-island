@@ -4,34 +4,7 @@ function reefTone(shader,kind){
   tuneTree(shader,'prop');
   const whale=kind==='whale'||kind==='stars';
   const jelly=kind==='bell'||kind==='veil'||kind==='heart';
-  if(whale||jelly){
-    shader.uniforms.reefClock=oceanUniforms.uTime;
-    shader.vertexShader='uniform float reefClock;\n'+shader.vertexShader;
-    if(whale){
-      shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',`
-        float tail=smoothstep(2.1,8.3,-position.z);
-        float fin=smoothstep(2.15,4.9,abs(position.x))*(1.-smoothstep(3.,6.,-position.z));
-        float bend=.265*tail*sin(reefClock*2.4+position.z*.115);
-        float flap=.125*fin*sign(position.x)*sin(reefClock*1.2-.58);
-        mat2 curl=mat2(cos(bend),sin(bend),-sin(bend),cos(bend));
-        mat2 sweep=mat2(cos(flap),sin(flap),-sin(flap),cos(flap));
-        #include <beginnormal_vertex>
-        objectNormal.yz=curl*objectNormal.yz;
-        objectNormal.xy=sweep*objectNormal.xy;
-      `).replace('#include <begin_vertex>',`
-        #include <begin_vertex>
-        vec2 hinge=vec2(sign(position.x)*1.95,-.52);
-        transformed.xy=sweep*(transformed.xy-hinge)+hinge;
-        transformed.yz=curl*(transformed.yz+vec2(0.,3.6))-vec2(0.,3.6);
-      `);
-    }else if(kind==='veil'){
-      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`
-        #include <begin_vertex>
-        float current=reefClock*1.65+modelMatrix[3].x*.56+modelMatrix[3].z*.19+position.y*2.45;
-        transformed.xz+=smoothstep(.02,1.62,-position.y)*vec2(.18*sin(current),.12*cos(current*.92));
-      `);
-    }
-  }
+  if(whale||jelly)poseReefSkin(shader,kind,oceanUniforms.uTime);
   const finish={
     whale:`vec3 coat=swatch*stepLight*mix(vec3(1.),vec3(.61,.77,1.),treeNight);
            gl_FragColor.rgb=mix(gl_FragColor.rgb,coat*(1.-.26*mark),.72);`,
@@ -619,18 +592,14 @@ const picnicGroup = new THREE.Group();
       }
 const flyingFishList = [];
 {
-        const ffMat = new THREE.MeshStandardMaterial({ color: 0x9cecff, emissive: 0x266d8c, emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.3 });
-        const ffGeo = new THREE.ConeGeometry(0.16, 0.85, 6);
-        ffGeo.rotateX(Math.PI / 2);
         [
           [53.25, 30, 2.5], [85, -15, 9], [-76, 49, 7.5], [-84, -59, 17], [83, 92, 16], [28, 128, 18]
         ].forEach(([cx, cz, rad], idx) => {
           const fg = new THREE.Group();
-          const body = new THREE.Mesh(ffGeo, ffMat);
-          const wing = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.03, 0.26), ffMat);
-          fg.add(body, wing);
+          const {mesh,swim}=islandJoints.fish(0x9cecff,true);
+          fg.add(mesh);
           scene.add(fg);
-          flyingFishList.push({ group: fg, cx, cz, rad, phase: idx * 1.4 });
+          flyingFishList.push({ group: fg, swim, cx, cz, rad, phase: idx * 1.4 });
         });
       }
 const songbirdsList = [];
@@ -639,16 +608,8 @@ const songbirdsList = [];
         [
           [0, 12, 18, 14], [-150, 15, -124, 18], [-74, 15, 12, 14], [142, 14, 14, 16], [-146, 16, 138, 16]
         ].forEach(([cx, cy, cz, rad], idx) => {
-          const bMat = new THREE.MeshStandardMaterial({ color: birdColors[idx % birdColors.length], roughness: 0.65 });
-          const bg = new THREE.Group();
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.18, 7, 6), bMat);
-          body.scale.set(0.8, 0.8, 1.4);
-          const wL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.04, 0.22), bMat);
-          wL.position.x = -0.24;
-          const wR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.04, 0.22), bMat);
-          wR.position.x = 0.24;
-          bg.add(body, wL, wR);
+          const {mesh:bg,fly}=islandJoints.bird(birdColors[idx % birdColors.length],false);
           scene.add(bg);
-          songbirdsList.push({ group: bg, wL, wR, cx, cy, cz, rad, phase: idx * 1.7 });
+          songbirdsList.push({ group: bg, fly, cx, cy, cz, rad, phase: idx * 1.7 });
         });
       }

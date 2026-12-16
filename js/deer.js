@@ -1,20 +1,24 @@
 'use strict';
 // Runtime rig for the island's standing deer. Keep the imported mesh and shared
 // maps intact. Positions are in the GLB's bind space (+Y up, +Z forward).
+const deerSkins = new WeakMap();
 function createIslandDeerRig(source) {
-  const geo = new THREE.BufferGeometry();
-  for (const name of ['position','normal','tangent','uv','uv2']) {
-    const a = source.geometry.getAttribute(name);
-    if (a) geo.setAttribute(name,a);
+  const saved = deerSkins.get(source);
+  const geo = saved ? saved.geometry : new THREE.BufferGeometry();
+  const mat = saved ? saved.material : source.material.clone();
+  if(!saved) {
+    for (const name of ['position','normal','tangent','uv','uv2']) {
+      const a = source.geometry.getAttribute(name);
+      if (a) geo.setAttribute(name,a);
+    }
+    geo.setIndex(source.geometry.index);
+    geo.computeBoundingBox();
+    geo.computeBoundingSphere();
+    geo.boundingSphere.radius += .68; // lowered muzzle, antlers and stride
+    mat.onBeforeCompile = source.material.onBeforeCompile;
+    mat.skinning = true;
+    mat.morphTargets = mat.morphNormals = false;
   }
-  geo.setIndex(source.geometry.index);
-  geo.computeBoundingBox();
-  geo.computeBoundingSphere();
-  geo.boundingSphere.radius += .68; // lowered muzzle, antlers and stride
-  const mat = source.material.clone();
-  mat.onBeforeCompile = source.material.onBeforeCompile;
-  mat.skinning = true;
-  mat.morphTargets = mat.morphNormals = false;
   const mesh = new THREE.SkinnedMesh(geo,mat);
   mesh.name = 'MeadowDeer';
   mesh.castShadow = source.castShadow;
@@ -61,58 +65,61 @@ function createIslandDeerRig(source) {
   }
   const {sin,cos,PI} = Math;
   const {clamp,smoothstep:ss} = THREE.MathUtils;
-  // Partition the 7,505 vertices once. Closely spaced duplicate UV seams
-  // get identical weights. No CPU vertex changes are made during play.
-  const pos = geo.attributes.position;
-  const indices = new Uint16Array(pos.count*4), weights = new Float32Array(pos.count*4);
-  const blends = new Float64Array(bones.length);
-  const assign = (b,w)=>{blends[weightIndex.get(b)] += w};
-  for (let i=0;i<pos.count;i++) {
-    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i), side=Math.abs(x);
-    blends.fill(0);
-    const leg = legs[(z<-.12 ? 2 : 0)+(x>0 ? 1 : 0)];
-    const isLimb = leg.front ? ss(z,-.045,.106) : ss(-z,.204,.36);
-    const influence = Math.max(ss(-y,.315,.393),
-      ss(side,.018,.128)*ss(-y,.089,.31)*isLimb);
-    if (influence>0) {
-      const elbow = ss(leg.by-y,-.065,.068);
-      const knee = ss(leg.cy-y,-.054,.060);
-      const ankle = ss(leg.fy-y,-.031,.038);
-      assign(leg.upper,influence*(1-elbow));
-      assign(leg.middle,influence*(elbow-knee));
-      assign(leg.lower,influence*(knee-ankle));
-      assign(leg.hoof,influence*ankle);
+  if(!saved) {
+    // Partition the 7,505 vertices once. Closely spaced duplicate UV seams
+    // get identical weights. No CPU vertex changes are made during play.
+    const pos = geo.attributes.position;
+    const indices = new Uint16Array(pos.count*4), weights = new Float32Array(pos.count*4);
+    const blends = new Float64Array(bones.length);
+    const assign = (b,w)=>{blends[weightIndex.get(b)] += w};
+    for (let i=0;i<pos.count;i++) {
+      const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i), side=Math.abs(x);
+      blends.fill(0);
+      const leg = legs[(z<-.12 ? 2 : 0)+(x>0 ? 1 : 0)];
+      const isLimb = leg.front ? ss(z,-.045,.106) : ss(-z,.204,.36);
+      const influence = Math.max(ss(-y,.315,.393),
+        ss(side,.018,.128)*ss(-y,.089,.31)*isLimb);
+      if (influence>0) {
+        const elbow = ss(leg.by-y,-.065,.068);
+        const knee = ss(leg.cy-y,-.054,.060);
+        const ankle = ss(leg.fy-y,-.031,.038);
+        assign(leg.upper,influence*(1-elbow));
+        assign(leg.middle,influence*(elbow-knee));
+        assign(leg.lower,influence*(knee-ankle));
+        assign(leg.hoof,influence*ankle);
+      }
+      // The white underside of the jaw and both antlers belong to the skull.
+      // A diagonal collar separates the neck from the back and brisket.
+      const collar = (1-influence)*ss(y+.15*(z-.31),-.118,.292)*ss(z+.25*y,-.102,.281);
+      const bend = ss(y+.08*(z-.337),.085,.285);
+      const skull = ss(y+.22*(z-.35),.158,.352);
+      // The head in the source mesh is turned about 30 degrees. Isolate
+      // both ears in head space so their flicks never flex the antlers.
+      const hx=(x-.06)*.866-(z-.43)*.5;
+      const ear = ss(Math.abs(hx),.148,.232)*ss(y,.462,.542)*(1-ss(y,.69,.707));
+      assign(neck,collar*(1-bend)*(1-skull));
+      assign(poll,collar*bend*(1-skull));
+      assign(head,collar*skull*(1-ear));
+      assign(ears[hx>0?1:0],collar*skull*ear);
+      const rump = 1-influence-collar;
+      const tuft = ss(-z,.526,.638)*ss(y,-.284,-.182)*(1-ss(y,.03,.133));
+      assign(tail,rump*tuft);
+      assign(body,rump*(1-tuft));
+      let total=0;
+      for(let k=0;k<4;k++){
+        let best=0;
+        for(let j=1;j<blends.length;j++)if(blends[j]>blends[best])best=j;
+        indices[4*i+k]=best;
+        weights[4*i+k]=blends[best];
+        total+=blends[best];
+        blends[best]=0;
+      }
+      for(let k=0;k<4;k++)weights[4*i+k]/=total;
     }
-    // The white underside of the jaw and both antlers belong to the skull.
-    // A diagonal collar separates the neck from the back and brisket.
-    const collar = (1-influence)*ss(y+.15*(z-.31),-.118,.292)*ss(z+.25*y,-.102,.281);
-    const bend = ss(y+.08*(z-.337),.085,.285);
-    const skull = ss(y+.22*(z-.35),.158,.352);
-    // The head in the source mesh is turned about 30 degrees. Isolate
-    // both ears in head space so their flicks never flex the antlers.
-    const hx=(x-.06)*.866-(z-.43)*.5;
-    const ear = ss(Math.abs(hx),.148,.232)*ss(y,.462,.542)*(1-ss(y,.69,.707));
-    assign(neck,collar*(1-bend)*(1-skull));
-    assign(poll,collar*bend*(1-skull));
-    assign(head,collar*skull*(1-ear));
-    assign(ears[hx>0?1:0],collar*skull*ear);
-    const rump = 1-influence-collar;
-    const tuft = ss(-z,.526,.638)*ss(y,-.284,-.182)*(1-ss(y,.03,.133));
-    assign(tail,rump*tuft);
-    assign(body,rump*(1-tuft));
-    let total=0;
-    for(let k=0;k<4;k++){
-      let best=0;
-      for(let j=1;j<blends.length;j++)if(blends[j]>blends[best])best=j;
-      indices[4*i+k]=best;
-      weights[4*i+k]=blends[best];
-      total+=blends[best];
-      blends[best]=0;
-    }
-    for(let k=0;k<4;k++)weights[4*i+k]/=total;
+    geo.setAttribute('skinIndex',new THREE.BufferAttribute(indices,4));
+    geo.setAttribute('skinWeight',new THREE.BufferAttribute(weights,4));
+    deerSkins.set(source, {geometry:geo,material:mat});
   }
-  geo.setAttribute('skinIndex',new THREE.BufferAttribute(indices,4));
-  geo.setAttribute('skinWeight',new THREE.BufferAttribute(weights,4));
   mesh.bind(new THREE.Skeleton(bones));
 
   // Work in the sagittal plane. Rotate the upper segment from the shoulder
@@ -147,8 +154,10 @@ function createIslandDeerRig(source) {
 
   let cycle=.17, gait=0, trot=0, feed=0, affection=0;
   const nose = new THREE.Vector3();
-  const size=1.94/(geo.boundingBox.max.y-geo.boundingBox.min.y);
-  function update({time,dt,speed,travel,graze,happy,ground,yaw,x,z}) {
+  const bindSize=1.94/(geo.boundingBox.max.y-geo.boundingBox.min.y);
+  function update({time,dt,speed,travel,graze,happy,ground,yaw,x,z,scale=1,phase=0}) {
+    const size=bindSize*scale;
+    time+=phase;
     dt=clamp(dt,0,.25);
     const ease=(rate)=>1-Math.exp(-dt*rate);
     const moving=ss(speed,.025,.6);
@@ -163,7 +172,7 @@ function createIslandDeerRig(source) {
     const rise=ground?(ground(x+.4*sx,z+.4*cz)-ground(x-.4*sx,z-.4*cz))/.8:0;
     const cross=ground?(ground(x+.2*cz,z-.2*sx)-ground(x-.2*cz,z+.2*sx))/.4:0;
     const grade=Math.min(.53,Math.hypot(rise,cross));
-    const stride=(1.03+.53*trot)*(1-.36*grade), stance=.616-.192*trot;
+    const stride=scale*(1.03+.53*trot)*(1-.36*grade), stance=.616-.192*trot;
     cycle=(cycle+travel/stride)%1;
     const spin=cycle*PI*2;
 

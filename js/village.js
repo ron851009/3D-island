@@ -257,21 +257,14 @@ for (let ci = 0; ci < 18; ci++) {
         skyCloudSea.push({ group: cg, angle: ang, dist, baseY, speed: 0.0045 + (ci % 3) * 0.0022, phase: ci * 0.7 });
       }
 const skySeabirds = [];
-const birdWingMat = new THREE.MeshBasicMaterial({ color: 0xfff8ef, side: THREE.DoubleSide });
-const birdWingGeo = new THREE.PlaneGeometry(0.95, 0.34);
-birdWingGeo.translate(0.475, 0, 0);
 for (let bi = 0; bi < 14; bi++) {
-        const bg = new THREE.Group();
-        const wL = new THREE.Mesh(birdWingGeo, birdWingMat);
-        wL.scale.x = -1;
-        const wR = new THREE.Mesh(birdWingGeo, birdWingMat);
-        bg.add(wL, wR);
+        const {mesh:bg,fly}=islandJoints.bird(0xfff8ef,true);
         const orbitR = 32 + (bi % 5) * 18;
         const orbitY = 18 + (bi % 4) * 5.5;
         const cx = bi < 7 ? 12 : -36;
         const cz = bi < 7 ? -22 : 18;
         scene.add(bg);
-        skySeabirds.push({ group: bg, wL, wR, cx, cz, orbitR, orbitY, ang: (bi / 14) * Math.PI * 2, speed: 0.16 + (bi % 4) * 0.045, flapSp: 6.2 + (bi % 3) * 1.1, phase: bi * 0.85 });
+        skySeabirds.push({ group: bg, fly, cx, cz, orbitR, orbitY, ang: (bi / 14) * Math.PI * 2, speed: 0.16 + (bi % 4) * 0.045, flapSp: 6.2 + (bi % 3) * 1.1, phase: bi * 0.85 });
       }
 colliders.push({ x: archX - 2.3 * cosA, z: archZ + 2.3 * sinA, r: 0.85 });
 colliders.push({ x: archX + 2.3 * cosA, z: archZ - 2.3 * sinA, r: 0.85 });
