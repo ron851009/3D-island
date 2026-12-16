@@ -434,7 +434,7 @@ function animate(now) {
             }
             const nextBx = boatState.x + Math.sin(boatState.yaw) * boatState.speed * dt;
             const nextBz = boatState.z + Math.cos(boatState.yaw) * boatState.speed * dt;
-            if (clearOfRocks(nextBx,nextBz) && getTerrainHeight(nextBx, nextBz) < -0.25 && Math.hypot(nextBx, nextBz) < 330) {
+            if (clearOfPier(nextBx,nextBz,boatState.yaw) && clearOfRocks(nextBx,nextBz) && getTerrainHeight(nextBx, nextBz) < -0.25 && Math.hypot(nextBx, nextBz) < 330) {
               boatState.x = nextBx;
               boatState.z = nextBz;
             } else {

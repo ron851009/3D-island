@@ -276,8 +276,8 @@ for (let bi = 0; bi < 14; bi++) {
 colliders.push({ x: archX - 2.3 * cosA, z: archZ + 2.3 * sinA, r: 0.85 });
 colliders.push({ x: archX + 2.3 * cosA, z: archZ - 2.3 * sinA, r: 0.85 });
 const pierGroup = new THREE.Group();
-pierGroup.position.set(18, 0.78, 18);
-pierGroup.rotation.y = -0.5;
+pierGroup.position.set(harborPier.x,harborPier.top-.08,harborPier.z);
+pierGroup.rotation.y=harborPier.yaw;
 const woodMat = new THREE.MeshStandardMaterial({ color: 0x9c6d4c, map: woodGrainTex, bumpMap: woodGrainTex, bumpScale: 0.12, roughness: 0.86 });
 const woodDarkMat = new THREE.MeshStandardMaterial({ color: 0x6e4830, map: woodGrainTex, bumpMap: woodGrainTex, bumpScale: 0.14, roughness: 0.9 });
 [-1.15, 1.15].forEach((sx) => {

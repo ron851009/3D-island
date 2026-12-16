@@ -181,10 +181,20 @@ const SKY_ISLAND_X = -48, SKY_ISLAND_Z = 44, SKY_ISLAND_Y = 44.0;
 const INTERIOR_X = -255.0, INTERIOR_Y = 6.2, INTERIOR_Z = 185.0;
 const INTERIOR_HALF_W = 6.9, INTERIOR_HALF_D = 5.9;
 let isInsideHouseFlag = false;
+// Run from the southeast shoreline to the anchored boat's port side.
+const harborPier = {
+  x:46.5-9.7*Math.cos(.65), z:36.5-9.7*Math.sin(.65),
+  yaw:Math.PI/2-.65, top:.86, halfLength:5.6, halfWidth:1.32
+};
 const teaDeck = {x:-12,z:166,y:2.4,half:4.8,thickness:.45,centerY:.22};
 function getWalkableHeight(x, z, curY = 0, walking54=false) {
         if (isInsideHouseFlag) return INTERIOR_Y;
         let h = getTerrainHeight(x, z);
+        const pier=harborPier, px=x-pier.x, pz=z-pier.z;
+        const cPier=Math.cos(pier.yaw), sPier=Math.sin(pier.yaw);
+        if(Math.abs(px*cPier-pz*sPier)<=pier.halfWidth &&
+           Math.abs(px*sPier+pz*cPier)<=pier.halfLength+.001)
+          h=Math.max(h,pier.top);
         const d=teaDeck;
         if(Math.abs(x-d.x)<=d.half && Math.abs(z-d.z)<=d.half)
           h=Math.max(h,d.y+d.centerY+d.thickness/2);

@@ -242,18 +242,21 @@ root.position.copy(cGroup.position);
           pil.position.set(px, 2.35, pz);
           pil.castShadow = true;
           tGroup.add(pil);
+          teaPosts.push(colliders.length);
           colliders.push({x:tX+px,z:tZ+pz,r:.22,minY:tY,maxY:tY+4.45});
           // Hanging warm paper lantern on each corner
           const lan = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), paperLanternMat);
           lan.scale.set(0.85, 1.25, 0.85);
           lan.position.set(px * 1.12, 3.85, pz * 1.12);
           tGroup.add(lan);
+          teaLights.push(lan);
         });
         const pavRoof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 2.6, 4), roofDarkMat);
         pavRoof.rotation.y = Math.PI / 4;
         pavRoof.position.y = 5.45;
         pavRoof.castShadow = true;
         tGroup.add(pavRoof);
+        teaStructure={group:tGroup,old:tGroup.children.filter(c=>!teaLights.includes(c))};
 
         // Low Tea Table + Ceramic Teapot + 2 Cups
         const teaTable = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.48, 1.4), cedarMat);
@@ -265,7 +268,8 @@ root.position.copy(cGroup.position);
         cup1.position.set(-0.45, 0.98, 0.25);
         const cup2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.12, 8), ceramicMat);
         cup2.position.set(0.45, 0.98, -0.2);
-        tGroup.add(teaTable, teapot, cup1, cup2);
+        teaService=[teaTable,teapot,cup1,cup2];
+        tGroup.add(...teaService);
         scene.add(tGroup);
         colliders.push({type:'box',x:tX,z:tZ,hx:1.1,hz:.7,minY:tY+.44,maxY:tY+.92});
 
@@ -290,14 +294,21 @@ detailZone(tX,tZ,root=>{
           const lz = tZ + Math.sin(a) * r;
           const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.05, 10), lotusPadMat);
           pad.position.set(lx, WATER_LEVEL + 0.03, lz);
-          root.add(pad);
+          const pond=new THREE.Group();
+          pond.position.copy(pad.position);
+          pond.rotation.y=a;
+          pad.position.set(0,0,0);
+          pond.add(pad);
+          root.add(pond);
           if (i % 2 === 0) {
             const fl = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), lotusPinkMat);
-            fl.position.set(lx, WATER_LEVEL + 0.18, lz);
-            root.add(fl);
+            fl.position.set(0,.15,0);
+            pond.add(fl);
           }
+          lotusSites.push(pond);
+          fillWaterSite(pond,'lotus');
         }
-});
+},()=>{lotusSites.length=0});
 detailZone(tX,tZ,root=>{
 const wood=cedarMat.clone(),paper=paperLanternMat.clone();
         for (let i = 0; i < 10; i++) {
@@ -309,6 +320,7 @@ const wood=cedarMat.clone(),paper=paperLanternMat.clone();
           const cube = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.36), paper);
           cube.position.y = 0.25;
           wlG.add(base, cube);
+          fillWaterSite(wlG,'water-lamp');
           root.add(wlG);
           waterLanterns.push({ group: wlG, baseX: wlG.position.x, baseZ: wlG.position.z, phase: i * 1.1 });
         }

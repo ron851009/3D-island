@@ -1,4 +1,132 @@
 'use strict';
+// Cache one source per model. Floating pieces follow their existing zone lifetime.
+const harborSources=new Map(), teaLights=[], teaPosts=[], lotusSites=[];
+let teaStructure,teaService;
+function waterMesh(kind,width,height,depth){
+  const src=harborSources.get(kind);
+  const m=featureMesh(src,kind,height);
+  const b=src.geometry.boundingBox;
+  if(width)m.scale.x=width/(b.max.x-b.min.x);
+  if(depth)m.scale.z=depth/(b.max.z-b.min.z);
+  if(kind.endsWith('lamp')){
+    m.material.emissiveMap=m.material.map;
+    m.material.emissive.setHex(0xffc275);
+    m.material.emissiveIntensity=.85;
+    m.castShadow=false;
+  }
+  return m;
+}
+function fillWaterSite(g,kind){
+  if(!harborSources.has(kind)||g.getObjectByName(kind))return;
+  const flower=kind==='lotus';
+  const m=flower?waterMesh(kind,1.32,.55,1.13):waterMesh(kind,.61,.56,.61);
+  m.position.y-=flower ? .046 : .055;
+  // Each detail zone owns its disposable geometry, sharing only the texture.
+  const first=flower?lotusSites[0]?.getObjectByName(kind):waterLanterns[0]?.group.getObjectByName(kind);
+  m.geometry=first?.geometry||m.geometry.clone();
+  g.clear();
+  g.add(m);
+}
+function loadHarbor(){
+  for(const kind of ['pier','sailboat','pavilion','tea-set','paper-lamp','lotus','water-lamp']){
+    const file=kind+'.glb';
+    modelFiles.add(file);
+    loadGlbSmart(new THREE.GLTFLoader(),file,asset=>{
+      const src=asset.scene.getObjectByProperty('isMesh',true);
+      if(!src?.material?.map)return;
+      src.geometry.computeBoundingBox();
+      const size=src.geometry.boundingBox.getSize(new THREE.Vector3());
+      if(!size.toArray().every(n=>Number.isFinite(n)&&n>0))return;
+      harborSources.set(kind,src);
+      if(kind==='lotus')for(const site of lotusSites)fillWaterSite(site,kind);
+      else if(kind==='water-lamp')for(const s of waterLanterns)fillWaterSite(s.group,kind);
+      else mountHarbor(kind);
+    },undefined,()=>console.warn('Using original harbor scenery',kind));
+  }
+}
+// Test the hull centre and both ends against the oriented dock footprint.
+function clearOfPier(x,z,yaw){
+  const p=harborPier,c=Math.cos(p.yaw),s=Math.sin(p.yaw);
+  if(Math.abs(x-p.x)>10||Math.abs(z-p.z)>10)return true;
+  for(let i=-1;i<=1;i++){
+    const dx=x-p.x+1.72*i*Math.sin(yaw),dz=z-p.z+1.72*i*Math.cos(yaw);
+    const across=Math.max(0,Math.abs(dx*c-dz*s)-p.halfWidth);
+    const along=Math.max(0,Math.abs(dx*s+dz*c)-p.halfLength);
+    if(across*across+along*along<1.17)return false;
+  }
+  return true;
+}
+function mountHarbor(kind){
+  const floor=teaDeck.centerY+teaDeck.thickness/2;
+  const {group,old}=teaStructure;
+  if(kind==='pavilion'){
+    const m=waterMesh(kind,11.4,7.65,11.8);
+    m.position.y+=floor-.092*7.65;
+    group.remove(...old);
+    old.length=0;
+    group.add(registerVistaOccluder(m,false,.24));
+    m.material.onBeforeCompile=plantTone69;
+    for(const ix of teaPosts){
+      const post=colliders[ix];
+      post.r=.34;
+    }
+    // Leave all four approaches clear between the corner rails.
+    for(const s of [-1,1])for(const t of [-1,1]){
+      for(const side of [false,true]){
+        colliders.push({type:'box',x:teaDeck.x+s*(side?4.66:3.12),
+          z:teaDeck.z+t*(side?3.12:4.81),hx:side?.09:1.43,hz:side?1.43:.09,
+          minY:teaDeck.y,maxY:teaDeck.y+floor+.96});
+      }
+    }
+    for(const light of teaLights){
+      light.position.set(Math.sign(light.position.x)*2.73,floor+(.528-.092)*7.65-.41,Math.sign(light.position.z)*3.54);
+    }
+  }else if(kind==='tea-set'){
+    const m=waterMesh(kind,2.2,1.18,1.4);
+    m.position.y+=floor;
+    group.remove(...teaService);
+    teaService.length=0;
+    group.add(m);
+  }else if(kind==='paper-lamp'){
+    const shop=window.__seasideShop;
+    for(const light of [...teaLights,shop.shLantern]){
+      const h=light===shop.shLantern ? .49 : .85;
+      const lamp=waterMesh(kind,null,h,null);
+      lamp.position.y-=h/2;
+      light.material=light.material.clone();
+      light.material.visible=false;
+      light.scale.setScalar(1);
+      light.add(lamp);
+    }
+  }else if(kind==='sailboat'){
+    const m=waterMesh(kind,5.36,5.5,2.16);
+    // Lift the boom and sail together, keeping the waterline and seats fixed.
+    const geo=m.geometry=m.geometry.clone(), pos=geo.attributes.position;
+    const b=geo.boundingBox;
+    for(let i=0;i<pos.count;i++){
+      const y=pos.getY(i),f=(y-b.min.y)/(b.max.y-b.min.y);
+      pos.setY(i,y+smoothstep(.305,.37,f)*.93/m.scale.y);
+    }
+    geo.computeBoundingBox();geo.computeBoundingSphere();geo.computeVertexNormals();
+    m.rotation.y=Math.PI/2;
+    m.position.y-=.53;
+    boatSeatAnchor.position.set(0,.68,-1.69);
+    boatGroup.clear();
+    boatGroup.add(m,boatSeatAnchor);
+  }else if(kind==='pier'){
+    const m=waterMesh(kind,2.95,2.85,11.2);
+    m.position.y+=.08-.675*2.85;
+    pierGroup.clear();
+    pierGroup.add(m);
+    for(const side of [-1,1]){
+      const p=pierGroup.position,angle=harborPier.yaw;
+      colliders.push({type:'box',x:p.x+side*1.32*Math.cos(angle),
+        z:p.z-side*1.32*Math.sin(angle),hx:.085,hz:5.06,rot:angle,
+        minY:harborPier.top-.14,maxY:harborPier.top+.87});
+    }
+  }
+}
+
 // Static trees keep their original groups, yaw, collisions and petal emitters.
 const islandTrees=[];
 let sakuraSource=null;
