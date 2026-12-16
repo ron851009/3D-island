@@ -1738,18 +1738,14 @@
 				uses: {}
 			}; // Track node names, to ensure no duplicates
 
-			this.nodeNamesUsed = {}; // Use an THREE.ImageBitmapLoader if imageBitmaps are supported. Moves much of the
-			// expensive work of uploading a texture to the GPU off the main thread.
-
-			if ( typeof createImageBitmap !== 'undefined' && /Firefox/.test( navigator.userAgent ) === false ) {
-
-				this.textureLoader = new THREE.ImageBitmapLoader( this.options.manager );
-
-			} else {
-
-				this.textureLoader = new THREE.TextureLoader( this.options.manager );
-
-			}
+			this.nodeNamesUsed = {};
+			// Use HTMLImageElement and RGBA uploads on Apple WebKit, including iOS browsers.
+			this.appleTexturePath = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+				(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
+				(/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Android/.test(navigator.userAgent));
+			const useBitmap = !this.appleTexturePath && typeof createImageBitmap !== 'undefined' && !/Firefox/.test(navigator.userAgent);
+			this.textureLoader = useBitmap ? new THREE.ImageBitmapLoader(this.options.manager)
+				: new THREE.TextureLoader(this.options.manager);
 
 			this.textureLoader.setCrossOrigin( this.options.crossOrigin );
 			this.textureLoader.setRequestHeader( this.options.requestHeader );
@@ -2345,7 +2341,9 @@
 				texture.flipY = false;
 				if ( textureDef.name ) texture.name = textureDef.name; // When there is definitely no alpha channel in the texture, set THREE.RGBFormat to save space.
 
-				if ( ! hasAlpha ) texture.format = THREE.RGBFormat;
+				if ( parser.appleTexturePath && !texture.isCompressedTexture && texture.type === THREE.UnsignedByteType ) {
+					texture.format = THREE.RGBAFormat;
+				} else if ( ! hasAlpha ) texture.format = THREE.RGBFormat;
 				const samplers = json.samplers || {};
 				const sampler = samplers[ textureDef.sampler ] || {};
 				texture.magFilter = WEBGL_FILTERS[ sampler.magFilter ] || THREE.LinearFilter;
