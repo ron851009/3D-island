@@ -527,7 +527,7 @@ returnGiftGroup.add(rgBox, rgRibbon, rgHalo);
 returnGiftGroup.visible = false;
 scene.add(returnGiftGroup);
 window.__returnGift = { group: returnGiftGroup, x: GIFT_X, y: GIFT_Y, z: GIFT_Z, active: false };
-const TIDE_X = 38, TIDE_Z = 26;
+const TIDE_X = 39, TIDE_Z = 26;
 const tideSandbarGroup = new THREE.Group();
 tideSandbarGroup.position.set(TIDE_X, -0.45, TIDE_Z);
 const sandMound = new THREE.Mesh(
@@ -536,14 +536,18 @@ const sandMound = new THREE.Mesh(
       );
 sandMound.receiveShadow = true;
 const tideChest = new THREE.Group();
-tideChest.position.set(0, 0.62, 0);
+tideChest.position.set(0, 0.45, 0);
 const tcBody = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.58, 0.65), new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.7 }));
 const tcTrim = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.14, 0.70), new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xd49b00, emissiveIntensity: 0.35, metalness: 0.5, roughness: 0.3 }));
 tcTrim.position.y = 0.22;
 const tcHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softGlowTex, color: 0x7df9ff, transparent: true, opacity: 0.68, depthWrite: false, blending: THREE.AdditiveBlending }));
 tcHalo.position.y = 0.55;
 tcHalo.scale.set(2.8, 2.8, 1);
+tcBody.position.y=.29;
+tcTrim.position.y=.5;
 tideChest.add(tcBody, tcTrim, tcHalo);
+colliders.push({tag:'treasure',gate:tideChest,x:TIDE_X,z:TIDE_Z,r:.58,minY:-.7,maxY:1.05});
+treasureModel('tide-chest',tideChest,[tcBody,tcTrim],{scale:.88});
 tideSandbarGroup.add(sandMound, tideChest);
 scene.add(tideSandbarGroup);
 window.__v42Tide = {
@@ -903,24 +907,24 @@ const seaBuoys = [];
           flatShading: true
         });
 
-        // 1. Natural Sea Arch at (124, -2) spanning Z from -8.5 to +4.5 (boat can sail through!)
+        // The entry faces Twin Shoal and the exit looks towards the wreck.
         const archGroup = new THREE.Group();
         const northPillar = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.2, 16, 7), archRockMat);
-        northPillar.position.set(124, 3.5, -8.5);
+        northPillar.position.set(0,3.5,-7.5);
         northPillar.castShadow = true;
         northPillar.receiveShadow = true;
         const southPillar = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 4.0, 16, 7), archRockMat);
-        southPillar.position.set(124, 3.5, 4.5);
+        southPillar.position.set(0,3.5,7.5);
         southPillar.castShadow = true;
         southPillar.receiveShadow = true;
 
         for (let s = 0; s <= 6; s++) {
           const t = s / 6;
-          const az = -8.5 + t * 13.0;
+          const az = -7.5 + t * 15;
           const ay = 10.2 + Math.sin(t * Math.PI) * 3.2;
           const seg = new THREE.Mesh(new THREE.DodecahedronGeometry(2.65 - Math.abs(t - 0.5) * 0.6, 1), archRockMat);
           seg.scale.set(1.15, 0.82, 1.3);
-          seg.position.set(124 + Math.sin(t * 2.1) * 0.4, ay, az);
+          seg.position.set(Math.sin(t * 2.1) * 0.4, ay, az);
           seg.castShadow = true;
           archGroup.add(seg);
           if (s >= 1 && s <= 5) {
@@ -931,15 +935,19 @@ const seaBuoys = [];
           }
         }
         archGroup.add(northPillar, southPillar);
+        archGroup.position.set(seaGate.x,0,seaGate.z);
+        archGroup.rotation.y=seaGate.yaw;
         scene.add(archGroup);
-        colliders.push({ x: 124, z: -8.5, r: 3.4 }, { x: 124, z: 4.5, r: 3.4 });
+        for(const side of [-1,1])seaBox(seaGate,'sea-gate',0,side*7.5,4.22,4.16,-4,15.3);
+        seaBox(seaGate,'sea-gate',0,0,3.9,3.56,8.9,15.3,false);
+        treasureModel('sea-arch',archGroup,archGroup.children.slice());
 
-        // 2. Stranded Wooden Shipwreck on Shipwreck Beach (127, 22)
-        const wreckX = 127, wreckZ = 22;
-        const wreckY = getTerrainHeight(wreckX, wreckZ);
+        // The broken keel rests along the beach, with its bow towards the sea.
+        const {x:wreckX,z:wreckZ}=wreckSite;
+        const wreckY=treeGround(wreckX,wreckZ)-.17;
         const wreckGroup = new THREE.Group();
-        wreckGroup.position.set(wreckX, wreckY + 0.1, wreckZ);
-        wreckGroup.rotation.set(0.18, -0.85, -0.22);
+        wreckGroup.position.set(wreckX,wreckY,wreckZ);
+        wreckGroup.rotation.set(.115,wreckSite.yaw,.23,'YXZ');
 
         const wreckWoodMat = new THREE.MeshStandardMaterial({
           color: 0x6f4a30,
@@ -975,20 +983,22 @@ const seaBuoys = [];
         wSail.rotation.z = 0.12;
         wreckGroup.add(wHull, wBow, wCabin, wMast, wSail);
         scene.add(wreckGroup);
-        colliders.push({ x: wreckX, z: wreckZ, r: 3.8 });
+        seaBox(wreckSite,'wreck',-.4,.04,1.96,3.36,-1,3.35);
+        seaBox(wreckSite,'wreck',-.58,-3.87,1.73,1.18,-1,4.62);
+        seaBox(wreckSite,'wreck',-.42,4.05,1.06,1.19,-.55,3.34);
+        seaBox(wreckSite,'wreck',-1.53,-.83,.73,.57,3.35,9.56,false);
+        treasureModel('shipwreck',wreckGroup,wreckGroup.children.slice());
 
         // Glowing Treasure Chest beside the Shipwreck (hinged lid for quest reward!)
         const chestX = 131.5, chestZ = 24.5;
-        const chestY = getTerrainHeight(chestX, chestZ);
         const chestGroup = new THREE.Group();
-        chestGroup.position.set(chestX, chestY, chestZ);
-        chestGroup.rotation.y = -0.6;
-        const chestBase = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.62, 0.75), wreckWoodMat);
+        const chestY=chestSite(chestGroup,chestX,chestZ,-1.01,1);
+        const chestBase = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.62, 0.75), wreckWoodMat.clone());
         chestBase.position.y = 0.31;
         chestBase.castShadow = true;
         const chestLidPivot = new THREE.Group();
-        chestLidPivot.position.set(0, 0.62, -0.37);
-        const chestLid = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1.16, 8, 1, false, 0, Math.PI), wreckWoodMat);
+        chestLidPivot.position.set(0, 0.62, -0.375);
+        const chestLid = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1.16, 8, 1, false, 0, Math.PI), chestBase.material);
         chestLid.rotation.z = Math.PI / 2;
         chestLid.position.set(0, 0, 0.37);
         const goldBandMat = new THREE.MeshStandardMaterial({ color: 0xffc857, roughness: 0.3, metalness: 0.65, emissive: 0x774400, emissiveIntensity: 0.35 });
@@ -1004,6 +1014,8 @@ const seaBuoys = [];
         chestGroup.add(chestBase, chestLidPivot, chestGlowOrb);
         scene.add(chestGroup);
         window.__treasureChest = { x: chestX, y: chestY, z: chestZ, lidPivot: chestLidPivot, orb: chestGlowOrb };
+
+        treasureModel('wreck-chest',chestGroup,[chestBase,chestLid,chestLock],{pivot:chestLidPivot});
 
         // 3. Sea Channel Lantern Buoys guiding from Harbor Dock -> Twin Shoal -> Sea Arch
         const buoyCoords = [

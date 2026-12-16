@@ -2026,18 +2026,18 @@ function animate(now) {
             const td = window.__v42Tide;
             // Smooth 90s tide cycle starting in Low Tide so player sees the secret sandbar right away!
             const tideVal = Math.cos(elapsed * 0.068);
+            const overChest=overTideChest(td,boatState.x,boatState.z);
             td.isLow = tideVal > -0.15;
             if (td.isLow && !td.lastIsLow) {
               td.chestReady = true;
-              td.chest.visible = true;
-              showToast('🌊 海灣退潮了！東南海灣露出了一座退潮祕徑沙洲與寶箱', 2800);
+              showToast(overChest ? '🌊 退潮了！把船駛離沙洲中央，寶箱就會浮現。' : '🌊 海灣退潮了！東南海灣露出了一座退潮祕徑沙洲與寶箱', 2800);
             } else if (!td.isLow && td.lastIsLow) {
               showToast('🌊 潮水緩緩漲回海灣，退潮沙洲重新沉入星海之中', 2600);
             }
             td.lastIsLow = td.isLow;
             const targetSandY = td.isLow ? -0.22 : -1.15;
             td.group.position.y += (targetSandY - td.group.position.y) * Math.min(1, dt * 1.8);
-            td.chest.visible = td.isLow && td.chestReady;
+            td.chest.visible = td.isLow && td.chestReady && !overChest;
             if (td.chest.visible) {
               td.chest.rotation.y = Math.sin(elapsed * 1.4) * 0.12;
               const dTd = Math.hypot(td.x - state.pos.x, td.z - state.pos.z);
@@ -2236,11 +2236,12 @@ function animate(now) {
 
         const tc = window.__treasureChest;
         if (tc) {
+          if(tc.padlock)tc.padlock.visible=!state.chestOpened;
           const targetLid = state.chestOpened ? -1.08 : 0;
           tc.lidPivot.rotation.x += (targetLid - tc.lidPivot.rotation.x) * Math.min(1, dt * 5.5);
           if (tc.orb && tc.orb.visible) {
             tc.orb.rotation.y += dt * 2.2;
-            tc.orb.position.y = 0.65 + Math.sin(elapsed * 3.2) * 0.08;
+            tc.orb.position.y = 0.96 + Math.sin(elapsed * 3.2) * 0.08;
           }
           if (!state.chestOpened) {
             const dChest = Math.hypot(tc.x - state.pos.x, tc.z - state.pos.z);

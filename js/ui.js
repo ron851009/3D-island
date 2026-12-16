@@ -652,6 +652,12 @@ function teleportToSpot(name, x, z, fixedY, stampId) {
           ? fixedY
           : Math.max(WATER_LEVEL + 0.9, getTerrainHeight(x, z));
         state.pos.set(x, ty + 0.35, z);
+        if(stampId==='starship'||stampId==='shipwreck'){
+          const subject=stampId==='starship'?starMooring:wreckSite;
+          state.camYaw=Math.atan2(x-subject.x,z-subject.z);
+          state.facing=state.camYaw+Math.PI;
+          state.camPitch=stampId==='starship' ? .048 : .23;
+        }
         const skyArrival55=ty>32 && Math.hypot(x-SKY_ISLAND_X,z-SKY_ISLAND_Z)<14.3;
         balloonState.atSky=skyArrival55;
         balloonState.targetY=balloonState.y=skyArrival55?SKY_ISLAND_Y:balloonGroundY;
@@ -1050,6 +1056,7 @@ petBtn.addEventListener('click', () => {
             } else if (npc.id === 'captain') {
               if (!state.hasRustyKey && !state.chestOpened) {
                 state.hasRustyKey = true;
+                saveJournalProgress();
                 audio.playShardCollect(2);
                 spawnBurst(npc.group.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xffd166, 16, 4.0);
                 line = '「這把生鏽銅鑰匙交給你！開著我的帆船沿發光浮標往東穿過海蝕拱門，去打開沉船旁的金色寶箱吧。」';
@@ -1149,7 +1156,7 @@ petBtn.addEventListener('click', () => {
           }
           if (inter.type === 'tide_chest') {
             const td = window.__v42Tide;
-            if (td && td.isLow && td.chestReady) {
+            if (td && td.isLow && td.chestReady && td.chest.visible) {
               td.chestReady = false;
               td.chest.visible = false;
               audio.playShardCollect(6);
@@ -1199,6 +1206,7 @@ petBtn.addEventListener('click', () => {
           }
           if (inter.type === 'dailyChest' && window.__dailyChest) {
             const dc = window.__dailyChest;
+            if(!dc.group.visible || state.dailyChestDate===dc.todayKey)return;
             state.dailyChestDate = dc.todayKey;
             dc.group.visible = false;
             awardShellCoins(120);
@@ -1272,6 +1280,7 @@ petBtn.addEventListener('click', () => {
             } else if (!state.chestOpened) {
               state.chestOpened = true;
               state.hasWindCharm = true;
+              saveJournalProgress();
               if (tc && tc.orb) tc.orb.visible = true;
               audio.playLighthouseRekindle();
               if (tc) {

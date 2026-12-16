@@ -904,10 +904,10 @@ createVillagerNPC({
         window.__sunsetPiano = { x: px, y: py, z: pz, noteOrb };
       }
 {
-        const sx = 47.0, sz = 63.0;
+        const {x:sx,z:sz}=starMooring;
         const sg = new THREE.Group();
         sg.position.set(sx, WATER_LEVEL + 0.12, sz);
-        sg.rotation.y = -2.35;
+        sg.rotation.y = starMooring.yaw;
         const hullMat = new THREE.MeshStandardMaterial({ color: 0x5c3a28, map: woodGrainTex, roughness: 0.82 });
         const trimMat = new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.4 });
         const sailMat = new THREE.MeshStandardMaterial({ color: 0xfff0db, emissive: 0x3b2242, emissiveIntensity: 0.25, roughness: 0.72, side: THREE.DoubleSide });
@@ -938,7 +938,11 @@ createVillagerNPC({
         }
         const topBeacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), bulbMat);
         topBeacon.position.set(0, 8.2, 0.5);
+        const fallbackShip=sg.children.slice();
         sg.add(topBeacon);
+        seaBox(starMooring,'merchant',0,-.45,2.02,4.48,-2,3.45);
+        seaBox(starMooring,'merchant',0,4.21,1.22,1.16,-1.1,3.35);
+        treasureModel('starship',sg,fallbackShip,{beacon:topBeacon});
 
         scene.add(sg);
         window.__starlightShip = { x: sx, z: sz, group: sg, topBeacon };
@@ -956,9 +960,8 @@ const dailySeedNum = todayKeyStr.split('-').reduce((a, b) => a * 31 + parseInt(b
 const dailySpot = DAILY_CHEST_SPOTS[Math.abs(dailySeedNum) % DAILY_CHEST_SPOTS.length];
 {
         const dcx = dailySpot.x, dcz = dailySpot.z;
-        const dcy = getTerrainHeight(dcx, dcz);
         const cg = new THREE.Group();
-        cg.position.set(dcx, dcy, dcz);
+        const dcy=chestSite(cg,dcx,dcz,0,1.1);
         const cWood = new THREE.MeshStandardMaterial({ color: 0x7c4a2d, map: woodGrainTex, roughness: 0.78 });
         const cGold = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffa62b, emissiveIntensity: 0.65, metalness: 0.45, roughness: 0.3 });
         const base = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.62, 0.88), cWood);
@@ -974,6 +977,7 @@ const dailySpot = DAILY_CHEST_SPOTS[Math.abs(dailySeedNum) % DAILY_CHEST_SPOTS.l
         );
         beam.position.y = 4.6;
         cg.add(base, band, lid, beam);
+        treasureModel('daily-chest',cg,[base,band,lid],{scale:1.1});
         scene.add(cg);
         window.__dailyChest = { x: dcx, y: dcy, z: dcz, spotName: dailySpot.name, group: cg, beam, todayKey: todayKeyStr };
       }

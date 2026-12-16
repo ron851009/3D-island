@@ -67,6 +67,7 @@ function push54(pos,vel,colliders){
         const playerHeadY = pos.y + 1.65;
         for (let i = 0; i < colliders.length; i++) {
           const c = colliders[i];
+          if(c.gate && !c.gate.visible)continue;
           ensureColliderVerticalBounds(c);
           if (playerFootY > c.maxY || playerHeadY < c.minY) continue;
 

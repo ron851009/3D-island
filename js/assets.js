@@ -46,6 +46,7 @@ function loadHarbor(){
 }
 // Test the hull centre and both ends against the oriented dock footprint.
 function clearOfPier(x,z,yaw){
+  if(nearMarineWall(x,z,yaw))return false;
   // The mast is taller than the navigable clearance under either timber arch.
   const fx=Math.sin(yaw),fz=Math.cos(yaw);
   for(let i=-1;i<=1;i++){
@@ -137,6 +138,121 @@ function mountHarbor(kind){
         minY:harborPier.top-.14,maxY:harborPier.top+.87});
     }
   }
+}
+
+// The passage lies on the last leg from Twin Shoal towards Shipwreck Cove.
+// Local X runs along the navigable channel. The two feet stand astride it.
+const seaGate={x:111,z:21.5,yaw:.33};
+const wreckSite={x:125.75,z:22.6,yaw:-.27};
+const starMooring={x:50,z:54,yaw:-.44};
+const marineWalls=[];
+function seaBox(site,tag,x,z,hx,hz,minY,maxY,blocksBoat=true){
+  const cos=Math.cos(site.yaw),sin=Math.sin(site.yaw);
+  const box={type:'box',tag,rot:site.yaw,x:site.x+cos*x+sin*z,z:site.z+cos*z-sin*x,
+    hx,hz,minY,maxY,solidCam:tag==='sea-gate'};
+  colliders.push(box);
+  if(blocksBoat)marineWalls.push({...box,cos,sin});
+}
+function overTideChest(tide,x,z){
+  return (x-tide.x)**2+(z-tide.z)**2<3.34**2;
+}
+// Three discs cover the moving hull including the bow and the stern.
+function nearMarineWall(x,z,yaw){
+  const dx=1.72*Math.sin(yaw),dz=1.72*Math.cos(yaw);
+  const tide=window.__v42Tide;
+  // Never close off a boat caught between the rising sandbar and the shore.
+  if(tide?.isLow && tide.chestReady && overTideChest(tide,x,z) &&
+     !overTideChest(tide,boatState.x,boatState.z))return true;
+  for(const b of marineWalls){
+    if(Math.abs(x-b.x)>10||Math.abs(z-b.z)>10)continue;
+    for(let k=-1;k<=1;k++){
+      const a=x-b.x+k*dx,d=z-b.z+k*dz;
+      const u=Math.max(0,Math.abs(a*b.cos-d*b.sin)-b.hx);
+      const v=Math.max(0,Math.abs(d*b.cos+a*b.sin)-b.hz);
+      if(u*u+v*v<1.21)return true;
+    }
+  }
+  return false;
+}
+
+// Support a level chest on sloping beaches, as well as on the tea deck.
+// Sample the actual terrain triangles so the downhill corners do not float.
+function chestSite(group,x,z,yaw,scale){
+  const c=Math.cos(yaw),s=Math.sin(yaw),r=.68*scale,d=.48*scale;
+  const deck=Math.abs(x-teaDeck.x)<teaDeck.half && Math.abs(z-teaDeck.z)<teaDeck.half;
+  let lo=Infinity,hi=-Infinity;
+  for(const a of [-r,0,r])for(const b of [-d,0,d]){
+    const y=deck?teaDeck.y+teaDeck.centerY+teaDeck.thickness/2:treeGround(x+c*a+s*b,z+c*b-s*a);
+    lo=Math.min(lo,y);hi=Math.max(hi,y);
+  }
+  group.position.set(x,hi,z);
+  group.rotation.y=yaw;
+  if(hi-lo>.055){
+    const h=hi-lo+.11;
+    const slab=new THREE.Mesh(new THREE.CylinderGeometry(1,1.13,h,9),
+      new THREE.MeshStandardMaterial({color:0xc5a471,map:terrainDetailTex,roughness:1,flatShading:true}));
+    slab.scale.set(r*1.31,1,d*1.31);
+    slab.position.y=-h/2;
+    slab.receiveShadow=true;
+    group.add(slab);
+  }
+  colliders.push({type:'box',tag:'treasure',gate:group,x,z,rot:yaw,hx:r,hz:d,minY:lo-.13,maxY:hi+1.01*scale});
+  return hi;
+}
+
+// Keep every gameplay anchor live while its visual loads. If the file cannot
+// be decoded, leave the small native model, lights and interactions in place.
+function treasureModel(id,host,old,{scale=1,pivot=null,beacon=null}={}){
+  const file=id+'.glb';
+  modelFiles.add(file);
+  const fail=()=>console.warn('Keeping native scenery',file);
+  loadGlbSmart(new THREE.GLTFLoader(),file,asset=>{
+    const pieces=[];
+    let valid=true;
+    asset.scene.traverse(m=>{
+      if(!m.isMesh)return;
+      const g=m.geometry;
+      g.computeBoundingSphere();
+      if(!m.material?.map||!g.attributes.uv||!(g.boundingSphere?.radius>0)||
+          !Number.isFinite(g.boundingSphere.radius))valid=false;
+      pieces.push(m);
+    });
+    const isLid=m=>m.material.name.startsWith('Lid');
+    if(!valid||!pieces.length||(pivot&&(!pieces.some(isLid)||pieces.every(isLid)))){
+      releaseDetail(asset.scene,true);
+      return fail();
+    }
+    const art=asset.scene;
+    art.name=id;
+    art.scale.setScalar(scale);
+    const glass=m=>m.material.name.endsWith('Glass');
+    for(const m of pieces){
+      m.castShadow=!glass(m);
+      m.receiveShadow=true;
+      if(pivot&&isLid(m)){
+        // Vertices are supplied in chest space. Translate to the existing
+        // animated hinge, preserving the angle even after a late download.
+        m.position.sub(pivot.position);
+        pivot.add(m);
+        if(m.material.name==='LidPadlock'){
+          window.__treasureChest.padlock=m;
+          m.visible=!state.chestOpened;
+        }
+      }
+      if(!id.endsWith('-chest'))registerVistaOccluder(m,false,.19);
+    }
+    if(beacon)beacon.position.set(0,11.13,-.52);
+    host.add(art);
+    const trash=new Set();
+    for(const obj of old){
+      obj.parent?.remove(obj);
+      obj.traverse(m=>{
+        if(m.geometry)trash.add(m.geometry);
+        if(m.material)trash.add(m.material);
+      });
+    }
+    trash.forEach(o=>o.dispose());
+  },undefined,fail);
 }
 
 // Static trees keep their original groups, yaw, collisions and petal emitters.
@@ -240,7 +356,8 @@ function buildCrossing(b) {
 
 // Assign the brush at import once. Instances and occluders copy this callback.
 function islandBrush(file,materialName=''){
-  if(['rope-bridge.glb','flower-bridge.glb','harbor-arch.glb','launch-deck.glb','buoy.glb'].includes(file))
+  if(['rope-bridge.glb','flower-bridge.glb','harbor-arch.glb','launch-deck.glb','buoy.glb',
+      'starship.glb','sea-arch.glb','shipwreck.glb','wreck-chest.glb','tide-chest.glb','daily-chest.glb'].includes(file))
     return materialName.endsWith('Glass')?lampTone:propTone;
   const key=file.replace(/\.glb$/,'');
   if(key.startsWith('sakura-')||key==='lotus')return bloomTone;
@@ -490,7 +607,8 @@ function pumpModels(){
 }
 function startModels(){
   modelsReady=true;
-  const priority=f=>f==='protagonist.glb'?0:f==='ferris.glb'?1:/^plant-/.test(f)?3:2;
+  const priority=f=>f==='protagonist.glb'?0:f==='ferris.glb'?1:/^plant-/.test(f)?3:
+    /^(starship|shipwreck|sea-arch|[a-z]+-chest)\.glb$/.test(f)?4:2;
   modelQueue.sort((a,b)=>priority(a.filename)-priority(b.filename));
   pumpModels();
 }
