@@ -185,8 +185,7 @@ function drawMinimap() {
 
         // 4. Live Starlight Whale Indicator
         if (typeof whaleState !== 'undefined') {
-          const whWx = Math.cos(whaleState.angle) * whaleState.radius;
-          const whWz = Math.sin(whaleState.angle) * whaleState.radius;
+          const {x:whWx,z:whWz}=whaleGroup.position;
           const whMap = worldToIllustratedMap(whWx, whWz, w, h);
           mapCtx.save();
           const wg = mapCtx.createRadialGradient(whMap.x, whMap.y, 1, whMap.x, whMap.y, 16);

@@ -5,6 +5,19 @@ function smoothstep(edge0, edge1, x) {
         const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
         return t * t * (3 - 2 * t);
       }
+// A continuous polar route, with an outward bend around each satellite island.
+// The tangent is the derivative of the same curve, so the nose leads the tail.
+const outerIsles=[[.756,39],[2.39,64],[3.83,55],[5.524,63]];
+function whaleRoute(a){
+  const c=Math.cos(a),s=Math.sin(a);
+  let r=192+14*s*s,dr=28*s*c;
+  for(const [center,amplitude] of outerIsles){
+    const bend=amplitude*Math.exp(13*(Math.cos(a-center)-1));
+    r+=bend;
+    dr-=13*bend*Math.sin(a-center);
+  }
+  return {r,dr,c,s};
+}
 function bump(x, z, cx, cz, radius, height) {
         const dx = x - cx;
         const dz = z - cz;

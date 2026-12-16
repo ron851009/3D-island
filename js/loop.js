@@ -1862,16 +1862,10 @@ function animate(now) {
 
         // V20 Wave 3: Giant Starlight Ocean Whale + Song + Beach Shell Auto-Collect
         whaleState.angle += dt * 0.042;
-        const wx = Math.cos(whaleState.angle) * whaleState.radius;
-        const wz = Math.sin(whaleState.angle) * whaleState.radius;
-        const breachCycle = Math.sin(elapsed * 0.38);
-        const wy = breachCycle > 0.15 ? ((breachCycle - 0.15) / 0.85) * 4.6 - 0.6 : -2.2 + breachCycle * 1.4;
-        whaleGroup.position.set(wx, wy, wz);
-        whaleGroup.rotation.y = -whaleState.angle;
-        whaleGroup.rotation.x = -Math.cos(elapsed * 0.38) * 0.22;
+        const distToWhale=swimWhale(whaleState.angle);
+        const {x:wx,z:wz}=whaleGroup.position;
         if (whaleTailPivot) whaleTailPivot.rotation.x = Math.sin(elapsed * 2.4) * 0.34;
         if (whaleState.songCooldown > 0) whaleState.songCooldown -= dt;
-        const distToWhale = Math.hypot(wx - state.pos.x, wz - state.pos.z);
         if (state.started && distToWhale < 68 && whaleState.songCooldown <= 0) {
           whaleState.songCooldown = 18.0;
           audio.playWhaleSong();

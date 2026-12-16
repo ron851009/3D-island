@@ -634,6 +634,12 @@ function getQuestStatus(npcId) {
       }
 function teleportToSpot(name, x, z, fixedY, stampId) {
         if(state.cinematicTimer>0)return;
+        if(stampId==='jellyfish'){
+          z=146;
+          state.camYaw=0;
+          state.facing=Math.PI;
+          state.camPitch=-.07;
+        }
         streamScenery(x,z,true);
         clearTravel55();
         if (state.inHouse) {
@@ -1133,6 +1139,10 @@ petBtn.addEventListener('click', () => {
           if (inter.type === 'rest') {
             state.emote=null;
             state.sittingSpot = inter.spot;
+            if(inter.spot.name==='水母灣觀海長椅'){
+              state.camYaw=.80-Math.PI;
+              state.camPitch=.16;
+            }
             state.pos.set(inter.spot.x, inter.spot.y, inter.spot.z);
             state.vel.set(0, 0, 0);
             state.facing = inter.spot.facing;

@@ -403,7 +403,12 @@ for (let i = 0; i < posAttr.count; i++) {
         const x = posAttr.getX(i);
         const z = posAttr.getZ(i);
         const y = getTerrainHeight(x, z);
-        posAttr.setY(i, y);
+        // Deepen only the narrow offshore swimming lane. Keep the coast,
+        // shallow-water shading and island navigation unchanged.
+        const radius=Math.hypot(x,z);
+        const lane=radius>175&&radius<285&&y<-.45 ?
+          1-smoothstep(8,10,Math.abs(radius-whaleRoute(Math.atan2(z,x)).r)):0;
+        posAttr.setY(i,y+(-13-y)*lane);
 
         const hx = getTerrainHeight(x + 0.8, z);
         const hz = getTerrainHeight(x, z + 0.8);

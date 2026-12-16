@@ -356,6 +356,10 @@ function buildCrossing(b) {
 
 // Assign the brush at import once. Instances and occluders copy this callback.
 function islandBrush(file,materialName=''){
+  if(file==='star-whale.glb')return materialName==='Starlight'?whaleLightTone:whaleTone;
+  if(file==='jellyfish.glb')return materialName==='Bell'?bellTone:materialName==='Heart'?heartTone:veilTone;
+  if(file==='pearl-shell.glb')return pearlTone;
+  if(file==='tide-gate.glb')return propTone;
   if(['rope-bridge.glb','flower-bridge.glb','harbor-arch.glb','launch-deck.glb','buoy.glb',
       'starship.glb','sea-arch.glb','shipwreck.glb','wreck-chest.glb','tide-chest.glb','daily-chest.glb'].includes(file))
     return materialName.endsWith('Glass')?lampTone:propTone;
@@ -608,7 +612,7 @@ function pumpModels(){
 function startModels(){
   modelsReady=true;
   const priority=f=>f==='protagonist.glb'?0:f==='ferris.glb'?1:/^plant-/.test(f)?3:
-    /^(starship|shipwreck|sea-arch|[a-z]+-chest)\.glb$/.test(f)?4:2;
+    /^(star-whale|tide-gate|pearl-shell|jellyfish|starship|shipwreck|sea-arch|[a-z]+-chest)\.glb$/.test(f)?4:2;
   modelQueue.sort((a,b)=>priority(a.filename)-priority(b.filename));
   pumpModels();
 }

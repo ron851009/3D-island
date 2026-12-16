@@ -1,6 +1,104 @@
 'use strict';
+// The patterns and their mesh outlines move together in object space.
+function reefTone(shader,kind){
+  tuneTree(shader,'prop');
+  const whale=kind==='whale'||kind==='stars';
+  const jelly=kind==='bell'||kind==='veil'||kind==='heart';
+  if(whale||jelly){
+    shader.uniforms.reefClock=oceanUniforms.uTime;
+    shader.vertexShader='uniform float reefClock;\n'+shader.vertexShader;
+    if(whale){
+      shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',`
+        float tail=smoothstep(2.1,8.3,-position.z);
+        float fin=smoothstep(2.15,4.9,abs(position.x))*(1.-smoothstep(3.,6.,-position.z));
+        float bend=.265*tail*sin(reefClock*2.4+position.z*.115);
+        float flap=.125*fin*sign(position.x)*sin(reefClock*1.2-.58);
+        mat2 curl=mat2(cos(bend),sin(bend),-sin(bend),cos(bend));
+        mat2 sweep=mat2(cos(flap),sin(flap),-sin(flap),cos(flap));
+        #include <beginnormal_vertex>
+        objectNormal.yz=curl*objectNormal.yz;
+        objectNormal.xy=sweep*objectNormal.xy;
+      `).replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        vec2 hinge=vec2(sign(position.x)*1.95,-.52);
+        transformed.xy=sweep*(transformed.xy-hinge)+hinge;
+        transformed.yz=curl*(transformed.yz+vec2(0.,3.6))-vec2(0.,3.6);
+      `);
+    }else if(kind==='veil'){
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        float current=reefClock*1.65+modelMatrix[3].x*.56+modelMatrix[3].z*.19+position.y*2.45;
+        transformed.xz+=smoothstep(.02,1.62,-position.y)*vec2(.18*sin(current),.12*cos(current*.92));
+      `);
+    }
+  }
+  const finish={
+    whale:`vec3 coat=swatch*stepLight*mix(vec3(1.),vec3(.61,.77,1.),treeNight);
+           gl_FragColor.rgb=mix(gl_FragColor.rgb,coat*(1.-.26*mark),.72);`,
+    stars:`gl_FragColor.rgb=mix(swatch,vec3(1.,.887,.596),.39+.44*treeNight);`,
+    shell:`gl_FragColor.rgb=mix(gl_FragColor.rgb,swatch*(1.-.16*mark),.54);
+           gl_FragColor.rgb+=vec3(.10,.073,.045)*pow(1.-facing,2.)+.046*treeNight;`,
+    heart:`gl_FragColor.rgb=mix(swatch,vec3(1.,.856,.555),.15)+vec3(.081,.06,.046)*treeNight;`,
+    bell:`float pearl=dot(originalTexel.rgb,weights);
+          float light=smoothstep(.89,.992,pearl);
+          vec3 glaze=originalTexel.rgb*(.34+.66*diffuse);
+          gl_FragColor.rgb=mix(glaze,originalTexel.rgb,.17+.68*light)+.045*treeNight;
+          gl_FragColor.a=mix(diffuseColor.a,1.,1.-smoothstep(.06,.48,facing));`,
+    veil:`gl_FragColor.rgb=originalTexel.rgb*(vec3(.6)+.42*diffuse)*(.94+.07*stepLight-.17*mark);
+          gl_FragColor.rgb+=vec3(.036,.03,.05)*treeNight;`
+  }[kind];
+  shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',
+    finish+'\n gl_FragColor.rgb=clamp(gl_FragColor.rgb,0.,1.);\n #include <fog_fragment>');
+}
+function whaleTone(shader){reefTone(shader,'whale')}
+function whaleLightTone(shader){reefTone(shader,'stars')}
+function pearlTone(shader){reefTone(shader,'shell')}
+function heartTone(shader){reefTone(shader,'heart')}
+function veilTone(shader){reefTone(shader,'veil')}
+function bellTone(shader){reefTone(shader,'bell')}
+
+// Preserve the native scenery and whichever gameplay state is active on arrival.
+function loadReefArt(name,required,mount){
+  const file=name+'.glb';
+  modelFiles.add(file);
+  const fail=()=>console.warn('Keeping native reef scenery',file);
+  loadGlbSmart(new THREE.GLTFLoader(),file,asset=>{
+    const parts=[];
+    asset.scene.traverse(m=>{if(m.isMesh)parts.push(m)});
+    if(required.some(n=>!parts.some(m=>m.material.name===n))||!parts.every(m=>{
+      const g=m.geometry;
+      g.computeBoundingSphere();
+      return m.material.map&&g.attributes.uv&&g.boundingSphere?.radius>0&&Number.isFinite(g.boundingSphere.radius);
+    })){
+      releaseDetail(asset.scene,true);
+      return fail();
+    }
+    asset.scene.name=name;
+    mount(asset.scene,parts);
+  },undefined,fail);
+}
+function reefHeight(x,z,r,shell=false){
+  let y=WATER_LEVEL+.22;
+  for(const a of [-r,0,r])for(const b of [-r,0,r]){
+    y=Math.max(y,treeGround(x+a,z+b),shell?getWalkableHeight(x+a,z+b):getTerrainHeight(x+a,z+b));
+  }
+  return y;
+}
+
+function swimWhale(a){
+  const {r,dr,c,s}=whaleRoute(a);
+  const x=r*c,z=r*s;
+  const phase=9*(a-.756),wave=.5+.5*Math.cos(phase);
+  const dist=Math.hypot(x-state.pos.x,z-state.pos.z);
+  const room=Math.min(Math.hypot(x-boatState.x,z-boatState.z),dist);
+  const rise=smoothstep(13,36,room);
+  whaleGroup.position.set(x,-6.5+rise*(4.65+5.85*wave**3),z);
+  whaleGroup.rotation.set(.42*Math.sin(phase)*wave**2*rise,Math.atan2(dr*c-r*s,dr*s+r*c),0,'YXZ');
+  return dist;
+}
+
 const whaleGroup = new THREE.Group();
-const whaleState = { angle: 0.45, radius: 192, songCooldown: 0, whispered: false };
+const whaleState = { angle: 0.45, songCooldown: 0, whispered: false };
 let whaleTailPivot = null;
 {
         const whaleBodyMat = new THREE.MeshStandardMaterial({
@@ -63,13 +161,13 @@ const beachShells = [];
         const shellGeo = new THREE.ConeGeometry(0.28, 0.42, 6);
         shellGeo.rotateX(Math.PI * 0.42);
         const shellCandidates = [
-          [20, 29], [28, 19], [16, 48], [26, 56], [34, 62],
-          [-26, 28], [-38, 18], [-64, 24], [-84, 18], [42, -6],
+          [20, 29], [28, 19], [14.5, 48], [26, 56], [34, 62],
+          [-26, 28], [-38, 18], [-64, 24], [-82.2, 17.8], [43, -6],
           [82, 48], [94, 46], [129, 27], [136, 30], [146, 22],
           [-138, 134], [-145, 126], [-142, -118], [138, -130], [-6, 158]
         ];
         shellCandidates.forEach(([sx, sz], idx) => {
-          const sy = getTerrainHeight(sx, sz);
+          const sy = reefHeight(sx,sz,.20,true);
           if (sy > 0.25) {
             const sMat = new THREE.MeshStandardMaterial({
               color: shellColors[idx % shellColors.length],
@@ -78,10 +176,10 @@ const beachShells = [];
               roughness: 0.35
             });
             const sm = new THREE.Mesh(shellGeo, sMat);
-            sm.position.set(sx, sy + 0.16, sz);
+            sm.position.set(sx, sy + 0.45, sz);
             sm.rotation.y = idx * 1.1;
             scene.add(sm);
-            beachShells.push({ mesh: sm, x: sx, y: sy + 0.16, z: sz, collected: false, phase: idx * 0.7 });
+            beachShells.push({ mesh: sm, x: sx, y: sy + 0.45, z: sz, collected: false, phase: idx * 0.7 });
           }
         });
       }
@@ -99,6 +197,62 @@ function positionBalloon(level,hover=0) {
       }
 const chimeStones = [];
 const jellyfishList = [];
+loadReefArt('star-whale',['Moonwater','Starlight'],(art,parts)=>{
+  for(const p of parts)p.geometry.boundingSphere.radius+=1.7;
+  releaseDetail(whaleGroup);
+  whaleGroup.clear();
+  whaleTailPivot=null;
+  whaleGroup.add(art);
+  scene.add(whaleGroup);
+});
+loadReefArt('pearl-shell',['Nacre'],(art,[src])=>{
+  const trash=new Set();
+  for(const sh of beachShells){
+    const m=sh.mesh;
+    trash.add(m.geometry);
+    trash.add(m.material);
+    m.name=art.name;
+    m.geometry=src.geometry;
+    m.material=src.material;
+    m.rotation.set(-.48,m.rotation.y,-.34,'YXZ');
+  }
+  trash.forEach(v=>v.dispose());
+});
+const jfPalette=[0xff85c0,0x70e4ff,0xc77dff,0x80ffdb];
+const jellyArt=[];
+function mountJelly(jf,j){
+  const host=jf.group;
+  if(host.children.length){
+    releaseDetail(host);
+    host.clear();
+  }
+  host.add(jellyArt[j]);
+}
+loadReefArt('jellyfish',['Bell','Heart','Veil'],(art,parts)=>{
+  for(const m of parts){
+    if(m.material.name==='Bell'){
+      m.material.transparent=true;
+      m.material.depthWrite=false;
+      m.material.side=THREE.FrontSide;
+    }
+    if(m.material.name==='Veil')m.geometry.boundingSphere.radius+=.28;
+  }
+  // One set of geometry and textures. The twelve swimmers share four palettes.
+  const variations=jfPalette.map(col=>{
+    const template=art.clone(true);
+    template.traverse(m=>{
+      if(!m.isMesh||m.material.name==='Heart')return;
+      const src=m.material;
+      m.material=src.clone();
+      m.material.onBeforeCompile=src.onBeforeCompile;
+      m.material.color.setHex(col);
+    });
+    return template;
+  });
+  for(let j=0;j<12;j++)jellyArt.push(variations[j%4].clone(true));
+  jellyfishList.forEach(mountJelly);
+});
+
 {
         // --- 1. Giant Red & Cream Hot Air Balloon ---
         hotAirBalloon.position.set(balloonBaseX, balloonGroundY, balloonBaseZ);
@@ -282,56 +436,70 @@ root.position.copy(skyG.position);const cloud=skyCloudMat.clone();
         // --- 3. Far Southeast Bioluminescent Jellyfish Reef (142, 134) ---
         const jfX = 142, jfZ = 134, jfY = 3.8;
         const jfGroup = new THREE.Group();
-        jfGroup.position.set(jfX, jfY, jfZ);
+        jfGroup.position.set(jfX, jfY, jfZ-3.5);
+        function gateBox(x,hx,hz,low,high){
+          colliders.push({type:'box',tag:'tide-gate',solidCam:true,rot:0,
+            x:jfX+x,z:jfZ-3.5,hx,hz,minY:jfY+low,maxY:jfY+high});
+        }
         const ruinStoneMat = new THREE.MeshStandardMaterial({ color: 0x7c8294, map: stoneBrickTex, roughness: 0.88 });
         // Sunken sea-god stone gateway pillars
         [-4.2, 4.2].forEach((px) => {
           const col = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 7.2, 10), ruinStoneMat);
-          col.position.set(px, 3.2, -3.5);
+          col.position.set(px, 3.2, 0);
           col.castShadow = true;
           jfGroup.add(col);
-          colliders.push({x:jfX+px,z:jfZ-3.5,r:1.05,minY:jfY-.4,maxY:jfY+6.8,solidCam:true});
+          gateBox(px,1.60,1.54,-1.26,1.57);
+          gateBox(px,1.10,1.06,1.57,5.81);
+          gateBox(px,2.16,.81,4.61,6.2);
         });
         const lintel = new THREE.Mesh(new THREE.BoxGeometry(10.6, 1.1, 1.8), ruinStoneMat);
-        lintel.position.set(0, 6.8, -3.5);
+        lintel.position.set(0, 6.8, 0);
+        gateBox(0,6.07,1.26,6.14,8.76);
         jfGroup.add(lintel);
         scene.add(jfGroup);
+        treasureModel('tide-gate',jfGroup,jfGroup.children.slice());
         addScenicBench(137, 134, 0.65, '水母灣觀海長椅');
 
 detailZone(jfX,jfZ,root=>{
 
         // 12 Animated Bioluminescent Floating Jellyfish
-        const jfPalette = [0xff85c0, 0x70e4ff, 0xc77dff, 0x80ffdb];
         for (let j = 0; j < 12; j++) {
           const ang = (j / 12) * Math.PI * 2;
           const rad = 11.5 + (j % 3) * 5.2;
-          const jx = jfX + Math.cos(ang) * rad;
+          const jx = j===3 ? jfX+4 : jfX + Math.cos(ang) * rad;
           const jz = jfZ + Math.sin(ang) * rad;
-          const jy = 2.4 + (j % 4) * 1.35;
-          const jCol = jfPalette[j % jfPalette.length];
-          const jMat = new THREE.MeshStandardMaterial({
-            color: jCol,
-            emissive: jCol,
-            emissiveIntensity: 0.65,
-            transparent: true,
-            opacity: 0.78,
-            roughness: 0.2,
-            side: THREE.DoubleSide
-          });
+          const jy = reefHeight(jx,jz,1) + 2.95 + (j%4)*.46;
           const jg = new THREE.Group();
           jg.position.set(jx, jy, jz);
-          const bell = new THREE.Mesh(new THREE.SphereGeometry(0.72, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), jMat);
-          jg.add(bell);
-          for (let t = 0; t < 4; t++) {
-            const ta = (t / 4) * Math.PI * 2;
-            const tent = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.015, 1.35, 5), jMat);
-            tent.position.set(Math.cos(ta) * 0.32, -0.68, Math.sin(ta) * 0.32);
-            jg.add(tent);
+          if(jellyArt[j])jg.add(jellyArt[j]);
+          else{
+            const jCol = jfPalette[j % jfPalette.length];
+            const jMat = new THREE.MeshStandardMaterial({
+              color: jCol,
+              emissive: jCol,
+              emissiveIntensity: 0.65,
+              transparent: true,
+              opacity: 0.78,
+              roughness: 0.2,
+              side: THREE.DoubleSide
+            });
+            const bell = new THREE.Mesh(new THREE.SphereGeometry(0.72, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), jMat);
+            jg.add(bell);
+            for (let t = 0; t < 4; t++) {
+              const ta = (t / 4) * Math.PI * 2;
+              const tent = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.015, 1.35, 5), jMat);
+              tent.position.set(Math.cos(ta) * 0.32, -0.68, Math.sin(ta) * 0.32);
+              jg.add(tent);
+            }
           }
           root.add(jg);
           jellyfishList.push({ group: jg, baseY: jy, phase: j * 0.9 });
         }
-},()=>{jellyfishList.length=0});
+},()=>{
+  // Detach the cached models before the regional proxy resources are freed.
+  jellyfishList.forEach((jf,j)=>{if(jellyArt[j])jf.group.remove(jellyArt[j])});
+  jellyfishList.length=0;
+});
       }
 const picnicGroup = new THREE.Group();
 {
