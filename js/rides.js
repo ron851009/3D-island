@@ -149,48 +149,8 @@ const ferrisGondolas = [];
           addFerrisRail(4.65, 3.45, 2.90, 0.28);
         }
 
-        // --- V24-1: Wooden Boardwalk Bridges (Carnival Island & Home Terrace) ---
-        function buildWoodenBridge(ax, az, bx, bz, archH, lampColor) {
-          const bridgeG = new THREE.Group();
-          const hA = Math.max(2.2, getTerrainHeight(ax, az));
-          const hB = Math.max(2.2, getTerrainHeight(bx, bz));
-          const dist = Math.hypot(bx - ax, bz - az);
-          const steps = Math.max(12, Math.floor(dist * 1.25));
-          const yaw = Math.atan2(bx - ax, bz - az);
-          const bPlankMat = new THREE.MeshStandardMaterial({ color: 0xa66e43, map: woodGrainTex, roughness: 0.82 });
-          const bPostMat = new THREE.MeshStandardMaterial({ color: 0x6b4226, map: woodGrainTex, roughness: 0.88 });
-          const bLampMat = new THREE.MeshBasicMaterial({ color: lampColor });
-          for (let i = 0; i <= steps; i++) {
-            const t = i / steps;
-            const px = ax + (bx - ax) * t;
-            const pz = az + (bz - az) * t;
-            const py = hA + (hB - hA) * t + Math.sin(t * Math.PI) * archH;
-            const plank = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.2, (dist / steps) * 1.08), bPlankMat);
-            plank.position.set(px, py, pz);
-            plank.rotation.y = yaw;
-            plank.receiveShadow = true;
-            bridgeG.add(plank);
-            if (i % 4 === 0) {
-              const nx = Math.cos(yaw) * 1.78, nz = -Math.sin(yaw) * 1.78;
-              [-1, 1].forEach((side) => {
-                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.35, 6), bPostMat);
-                post.position.set(px + nx * side, py + 0.65, pz + nz * side);
-                bridgeG.add(post);
-                const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, py + 4.0, 6), bPostMat);
-                piling.position.set(px + nx * side * 0.9, (py - 4.0) * 0.5, pz + nz * side * 0.9);
-                bridgeG.add(piling);
-                if (i % 8 === 0) {
-                  const lp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 6), bLampMat);
-                  lp.position.set(px + nx * side, py + 1.38, pz + nz * side);
-                  bridgeG.add(lp);
-                }
-              });
-            }
-          }
-          scene.add(bridgeG);
-        }
-        buildWoodenBridge(72, -24, 91, -34, 1.15, 0xffe082);
-        buildWoodenBridge(-52, 56, -70, 71, 1.1, 0xffc8dd);
+        buildCrossing(crossings[1]);
+        buildCrossing(crossings[2]);
 
         // --- V24-2: Sunset Carnival Island (76, -34) — Entrance Arch & Market Stalls ---
         {

@@ -1,49 +1,5 @@
 'use strict';
-(function buildSuspensionBridge() {
-        const ax = 11.5, az = 31, bx = 18.0, bz = 49;
-        const hA = Math.max(1.2, getTerrainHeight(ax, az));
-        const hB = Math.max(1.2, getTerrainHeight(bx, bz));
-        const dx = bx - ax, dz = bz - az;
-        const angle = Math.atan2(dx, dz);
-        const steps = 22;
-        const ropeLeftPts = [];
-        const ropeRightPts = [];
-        const sideX = Math.cos(angle) * 1.45;
-        const sideZ = -Math.sin(angle) * 1.45;
-
-        for (let i = 0; i <= steps; i++) {
-          const t = i / steps;
-          const px = ax + dx * t;
-          const pz = az + dz * t;
-          const py = hA + (hB - hA) * t + Math.sin(t * Math.PI) * 1.45;
-          const plank = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.14, 0.65), woodMat);
-          plank.position.set(px, py, pz);
-          plank.rotation.y = angle;
-          plank.receiveShadow = true;
-          plank.castShadow = true;
-          scene.add(plank);
-
-          if (i % 5 === 0 || i === steps) {
-            [-1, 1].forEach((side) => {
-              const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 3.8, 6), woodDarkMat);
-              post.position.set(px + side * sideX, py - 0.55, pz + side * sideZ);
-              post.castShadow = true;
-              scene.add(post);
-            });
-          }
-          ropeLeftPts.push(new THREE.Vector3(px - sideX, py + 1.15, pz - sideZ));
-          ropeRightPts.push(new THREE.Vector3(px + sideX, py + 1.15, pz + sideZ));
-        }
-        [ropeLeftPts, ropeRightPts].forEach((pts) => {
-          for (let i = 0; i < pts.length - 1; i++) {
-            const a = pts[i], b = pts[i + 1];
-            const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, a.distanceTo(b) + 0.04, 5), ropeMat);
-            seg.position.copy(a).lerp(b, 0.5);
-            seg.quaternion.setFromUnitVectors(upVec, b.clone().sub(a).normalize());
-            scene.add(seg);
-          }
-        });
-      })();
+buildCrossing(crossings[0]);
 const palmLeafMat = new THREE.MeshStandardMaterial({ color: 0x54814b, roughness: 0.88, side: THREE.DoubleSide });
 const palmSites=[];
 function trackPalm(pg,px,pz,s,kind){
@@ -334,24 +290,42 @@ splashPool.rotation.x = -Math.PI / 2;
 splashPool.position.set(-5.5, poolY, -56.4);
 scene.add(splashPool);
 const launchGroup = new THREE.Group();
-launchGroup.position.set(-10, 27.9, -71);
+launchGroup.position.set(-10,28,-76.6);
 const launchDeck = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.28, 11.2), woodMat);
 launchDeck.receiveShadow = true;
 launchDeck.castShadow = true;
+launchDeck.position.set(0,-.14,5.6);
 launchGroup.add(launchDeck);
 [[-3.1, -4.8], [3.1, -4.8], [-3.1, 0], [3.1, 0], [-3.1, 4.8], [3.1, 4.8]].forEach(([sx, sz]) => {
         const stilt = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 11.5, 6), woodDarkMat);
-        stilt.position.set(sx, -5.6, sz);
+        stilt.position.set(sx, -5.6, sz+5.6);
         launchGroup.add(stilt);
       });
 [-3.1, 3.1].forEach((bx) => {
         const bp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.8, 6), woodDarkMat);
-        bp.position.set(bx, 1.4, 5.2);
+        bp.position.set(bx,1.4,9.86);
         const flag = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 1.4), new THREE.MeshStandardMaterial({ color: 0xe8483c, roughness: 0.6 }));
-        flag.position.set(bx, 2.45, 5.85);
+        flag.position.set(bx,2.45,10.51);
+        flag.userData.privateMaterial=true;
         launchGroup.add(bp, flag);
       });
+for(const sign of [-1,1]){
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(.16,.14,10.65),woodDarkMat);
+  rail.position.set(3.1*sign,1,5.6);
+  launchGroup.add(rail);
+  colliders.push({type:'box',tag:'launch-rail',x:-10+3.1*sign,z:-71,
+    hx:.105,hz:5.41,minY:27.82,maxY:29.2,solidCam:false});
+}
+for(let i=0;i<3;i++){
+  const step=new THREE.Mesh(new THREE.BoxGeometry(3.2,.204,.375),woodMat);
+  step.position.set(0,-.702+i*.2,-.9375+i*.375);
+  launchGroup.add(step);
+}
+// The braced timber frame ends below the deck and cannot block take-off.
+colliders.push({type:'box',tag:'launch-frame',x:-10,z:-71,
+  hx:3.24,hz:5.53,minY:18.6,maxY:27.04,solidCam:false});
 scene.add(launchGroup);
+loadRoute('launch-deck.glb',[launchGroup]);
 const seagulls = [];
 const gullBodyMat = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.65 });
 const gullWingMat = new THREE.MeshStandardMaterial({ color: 0xe6e8ee, roughness: 0.7, side: THREE.DoubleSide });

@@ -85,6 +85,10 @@ function getTerrainHeight(x, z) {
           h = h * (1 - pb) + 27.2 * pb;
         }
 
+        // Keep the triangulated hillside below the rear corner of the launch deck.
+        const deckEdge=Math.max(Math.abs(x+10)-3.5, Math.abs(z+74)-3.6);
+        if(deckEdge<1.1 && h>27.2)h-=(1-smoothstep(0,1.1,deckEdge))*(h-27.2);
+
         // V11 Step 2: C. West Blossom Ancient Ruins Peninsula (-76, 12) + Scenic Coastal Causeway
         h += bump(x, z, -76, 12, 30, 14.5);
         h += bump(x, z, -52, 5, 22, 7.8);
@@ -187,6 +191,30 @@ const harborPier = {
   yaw:Math.PI/2-.65, top:.86, halfLength:5.6, halfWidth:1.32
 };
 const teaDeck = {x:-12,z:166,y:2.4,half:4.8,thickness:.45,centerY:.22};
+// The same centreline drives the planks, handrails, and walking surface.
+// Both long crossings reach 9 m inland from their former offshore starts.
+function makeCrossing(file,ax,az,bx,bz,width,a,b,arc,extension=0) {
+  const dx=bx-ax,dz=bz-az,base=Math.hypot(dx,dz);
+  const sin=dx/base,cos=dz/base,length=base+extension;
+  ax-=extension*sin;az-=extension*cos;
+  return {file,ax,az,bx,bz,width,length,sin,cos,yaw:Math.atan2(dx,dz),
+    top(t){return a+(b-a)*t+arc*Math.sin(Math.PI*t)}};
+}
+const crossings=[
+  makeCrossing('rope-bridge.glb',11.5,31,18,49,2.9,7.50,5.52,-.55),
+  makeCrossing('harbor-arch.glb',72,-24,91,-34,3.8,.74,4.96,2.48,9),
+  makeCrossing('flower-bridge.glb',-52,56,-70,71,3.8,.90,4.82,2.22,9)
+];
+
+function underCrossing(x,z){
+  for(const b of crossings){
+    const dx=x-b.ax,dz=z-b.az;
+    if(Math.abs(dx*b.cos-dz*b.sin)>b.width*.5+.48)continue;
+    const along=dx*b.sin+dz*b.cos;
+    if(along>-.5 && along<b.length+.5)return true;
+  }
+  return false;
+}
 function getWalkableHeight(x, z, curY = 0, walking54=false) {
         if (isInsideHouseFlag) return INTERIOR_Y;
         let h = getTerrainHeight(x, z);
@@ -207,25 +235,19 @@ function getWalkableHeight(x, z, curY = 0, walking54=false) {
         if (curY > 32.0 && Math.hypot(x - SKY_ISLAND_X, z - SKY_ISLAND_Z) < 14.3) {
           if (SKY_ISLAND_Y > h) h = SKY_ISLAND_Y;
         }
-        // 1. South Coral Suspension Bridge: from (11.5, 31) to (18.0, 49)
-        const bAx = 11.5, bAz = 31, bBx = 18.0, bBz = 49;
-        const bvx = bBx - bAx, bvz = bBz - bAz;
-        const bLen2 = bvx * bvx + bvz * bvz;
-        const bt = ((x - bAx) * bvx + (z - bAz) * bvz) / bLen2;
-        if (bt >= -0.05 && bt <= 1.05) {
-          const cx = bAx + bt * bvx, cz = bAz + bt * bvz;
-          if (Math.hypot(x - cx, z - cz) < 1.45) {
-            const hA = Math.max(1.2, getTerrainHeight(bAx, bAz));
-            const hB = Math.max(1.2, getTerrainHeight(bBx, bBz));
-            const bridgeY = hA + (hB - hA) * Math.max(0, Math.min(1, bt)) + Math.sin(Math.max(0, Math.min(1, bt)) * Math.PI) * 1.45 + 0.07;
-            if (bridgeY>h && (!walking54 || curY>=bridgeY-.68 || bt<.06 || bt>.94)) h=bridgeY;
-          }
+        for(const b of crossings){
+          const dx=x-b.ax,dz=z-b.az;
+          if(Math.abs(dx*b.cos-dz*b.sin)>b.width*.5)continue;
+          const t=(dx*b.sin+dz*b.cos)/b.length;
+          if(t<0||t>1)continue;
+          const by=b.top(t);
+          if(!walking54||curY>=by-.68||t<.03||t>.97)h=Math.max(h,by);
         }
-        // 2. North Peak Glider Launch Deck around (-10, -74) extending south to z=-66
-        if (x > -13.5 && x < -6.5 && z > -77 && z < -65.5) {
-          const deckY = 28.0;
-          if (deckY > h) h = deckY;
-        }
+        // A ramped approach behind the peak, open take-off to the south.
+        if(Math.abs(x+10)<=3.4 && z>=-76.6 && z<=-65.4 &&
+           (!walking54||curY>=27.1))h=Math.max(h,28);
+        if(Math.abs(x+10)<1.6 && z>=-77.725 && z< -76.6)
+          h=Math.max(h,27.4+.2*Math.floor((z+77.725)/.375));
         // 2.5. V5.3: Walkable Sunset Ferris Wheel Wooden Stairs & Platform Deck
         if (typeof ferrisX !== 'undefined' && typeof ferrisY !== 'undefined') {
           const fdx = x - ferrisX;
@@ -241,38 +263,6 @@ function getWalkableHeight(x, z, curY = 0, walking54=false) {
             const rampT = 1 - (flz - 3.35) / (5.25 - 3.35);
             const stairY = ferrisY + Math.max(0, Math.min(1, rampT)) * 1.25;
             if (stairY > h) h = stairY;
-          }
-        }
-        // 3. V24: Wooden Boardwalk Bridge to Sunset Carnival Island: (45, -18) -> (61, -26)
-        {
-          const ax = 72, az = -24, bx = 91, bz = -34;
-          const vx = bx - ax, vz = bz - az;
-          const t = ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz);
-          if (t >= -0.06 && t <= 1.06) {
-            const cx = ax + t * vx, cz = az + t * vz;
-            if (Math.hypot(x - cx, z - cz) < 1.90) {
-              const ct = Math.max(0, Math.min(1, t));
-              const hA = Math.max(2.2, getTerrainHeight(ax, az));
-              const hB = Math.max(2.2, getTerrainHeight(bx, bz));
-              const by = hA + (hB - hA) * ct + Math.sin(ct * Math.PI) * 1.15 + 0.10;
-              if (by>h && (!walking54 || curY>=by-.68 || ct<.06 || ct>.94)) h=by;
-            }
-          }
-        }
-        // 4. V24: Scenic Garden Bridge to Oceanview Home Terrace: (-27, 40) -> (-42, 52)
-        {
-          const ax = -52, az = 56, bx = -70, bz = 71;
-          const vx = bx - ax, vz = bz - az;
-          const t = ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz);
-          if (t >= -0.06 && t <= 1.06) {
-            const cx = ax + t * vx, cz = az + t * vz;
-            if (Math.hypot(x - cx, z - cz) < 1.90) {
-              const ct = Math.max(0, Math.min(1, t));
-              const hA = Math.max(2.2, getTerrainHeight(ax, az));
-              const hB = Math.max(2.2, getTerrainHeight(bx, bz));
-              const by = hA + (hB - hA) * ct + Math.sin(ct * Math.PI) * 1.1 + 0.10;
-              if (by>h && (!walking54 || curY>=by-.68 || ct<.06 || ct>.94)) h=by;
-            }
           }
         }
         return h;

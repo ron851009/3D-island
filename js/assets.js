@@ -46,10 +46,23 @@ function loadHarbor(){
 }
 // Test the hull centre and both ends against the oriented dock footprint.
 function clearOfPier(x,z,yaw){
+  // The mast is taller than the navigable clearance under either timber arch.
+  const fx=Math.sin(yaw),fz=Math.cos(yaw);
+  for(let i=-1;i<=1;i++){
+    const px=x+1.72*i*fx,pz=z+1.72*i*fz;
+    for(let j=1;j<crossings.length;j++){
+      const b=crossings[j];
+      if(distToSeg(px,pz,b.ax,b.az,b.bx,b.bz)<b.width*.5+1.1)return false;
+    }
+    for(const marker of seaBuoys){
+      const p=marker.group.position;
+      if((px-p.x)**2+(pz-p.z)**2<1.8**2)return false;
+    }
+  }
   const p=harborPier,c=Math.cos(p.yaw),s=Math.sin(p.yaw);
   if(Math.abs(x-p.x)>10||Math.abs(z-p.z)>10)return true;
   for(let i=-1;i<=1;i++){
-    const dx=x-p.x+1.72*i*Math.sin(yaw),dz=z-p.z+1.72*i*Math.cos(yaw);
+    const dx=x-p.x+1.72*i*fx,dz=z-p.z+1.72*i*fz;
     const across=Math.max(0,Math.abs(dx*c-dz*s)-p.halfWidth);
     const along=Math.max(0,Math.abs(dx*s+dz*c)-p.halfLength);
     if(across*across+along*along<1.17)return false;
@@ -129,8 +142,106 @@ function mountHarbor(kind){
 // Static trees keep their original groups, yaw, collisions and petal emitters.
 const islandTrees=[];
 let sakuraSource=null;
+// A failed download must leave the traversable, lightweight scenery intact.
+// Only the proxy meshes belong to these holders. The transform, wave phase,
+// movement and collisions stay on the persistent game objects.
+function loadRoute(file,holders) {
+  modelFiles.add(file);
+  const fallback=()=>console.warn('Using local route scenery',file);
+  loadGlbSmart(new THREE.GLTFLoader(),file,asset=>{
+    let count=0,valid=true;
+    asset.scene.traverse(o=>{
+      if(!o.isMesh)return;
+      count++;
+      const g=o.geometry,m=o.material;
+      g.computeBoundingSphere();
+      if(!m?.map || !g.attributes.uv || !Number.isFinite(g.boundingSphere?.radius) ||
+         g.boundingSphere.radius<=0)valid=false;
+      o.receiveShadow=true;
+      o.castShadow=file!=='buoy.glb' && !m?.name?.endsWith('Glass');
+    });
+    if(!valid || !count)return fallback();
+    const retired=new Set();
+    for(const holder of holders){
+      const mesh=asset.scene.clone();
+      mesh.name=file.slice(0,-4);
+      holder.traverse(o=>{
+        if(!o.isMesh)return;
+        retired.add(o.geometry);
+        if(o.userData.privateMaterial)retired.add(o.material);
+      });
+      holder.clear();
+      holder.add(mesh);
+    }
+    retired.forEach(resource=>resource.dispose());
+  },undefined,fallback);
+}
+
+// Fit the temporary boards and the permanent side guards to the same route.
+// Segmenting the guards keeps the space below the bridge and above its rails open.
+function buildCrossing(b) {
+  const {ax,az,width,length,yaw,top}=b;
+  const root=b.root=new THREE.Group();
+  root.name='route-'+b.file.slice(0,-4);
+  root.rotation.y=yaw;
+  root.position.set(ax,top(0),az);
+  const n=Math.ceil(length/.68),step=length/n;
+  const board=new THREE.BoxGeometry(width,.16,step+.07);
+  for(let i=0;i<n;i++){
+    const a=top(i/n),c=top((i+1)/n);
+    const mesh=new THREE.Mesh(board,woodMat);
+    mesh.rotation.x=-Math.atan2(c-a,step);
+    mesh.position.set(0,(a+c)*.5-top(0)-.082,(i+.5)*step);
+    mesh.receiveShadow=true;
+    root.add(mesh);
+  }
+  const rope=b===crossings[0],sideX=rope?1.3:1.76;
+  const from=rope ? .285 : b===crossings[1] ? 1.45 : .54;
+  const segments=rope?12:10,span=(length-2*from)/segments;
+  const post=new THREE.BoxGeometry(.16,1.31,.16),rail=new THREE.BoxGeometry(.11,.13,1);
+  for(const side of [-1,1]){
+    const x=side*sideX;
+    for(let j=0;j<=segments;j++){
+      const z=from+j*span,y=top(z/length);
+      const peg=new THREE.Mesh(post,woodDarkMat);
+      peg.position.set(x,y-top(0)+.55,z);
+      root.add(peg);
+      if(j===segments)break;
+      const end=top((z+span)/length),mid=z+.5*span;
+      const bar=new THREE.Mesh(rail,rope?ropeMat:woodDarkMat);
+      bar.scale.z=Math.hypot(span,end-y);
+      bar.position.set(x,.5*(y+end)-top(0)+1.06,mid);
+      bar.rotation.x=-Math.atan2(end-y,span);
+      root.add(bar);
+      const rise=rope?1.72-.68*Math.sin(Math.PI*j/segments):1.18;
+      colliders.push({type:'box',tag:'bridge-rail',rot:yaw,hx:rope ? .087 : .105,hz:span*.5,
+        x:ax+b.cos*x+b.sin*mid,z:az+b.cos*mid-b.sin*x,
+        minY:Math.min(y,end)-.13,maxY:Math.max(y,end)+rise,solidCam:false});
+    }
+    for(const z of [from,length-from]){
+      const y=top(z/length);
+      colliders.push({tag:'bridge-post',x:ax+b.cos*x+b.sin*z,z:az+b.cos*z-b.sin*x,
+        minY:y-.23,maxY:y+(rope?1.98:1.5),r:rope ? .254 : .16});
+    }
+  }
+  // The six pairs of piles sit below the deck. Keep headroom between them.
+  if(!rope)for(let j=0;j<=segments;j+=2){
+    const z=from+j*span,y=top(z/length);
+    for(const x of [-1.46,1.46]){
+      colliders.push({tag:'bridge-pile',x:ax+b.cos*x+b.sin*z,z:az+b.cos*z-b.sin*x,
+        minY:-3.45,maxY:y-.41,r:.175});
+    }
+    colliders.push({type:'box',tag:'bridge-brace',rot:yaw,hx:1.48,hz:.17,
+      x:ax+b.sin*z,z:az+b.cos*z,minY:y-3.44,maxY:y-.44});
+  }
+  scene.add(root);
+  loadRoute(b.file,[root]);
+}
+
 // Assign the brush at import once. Instances and occluders copy this callback.
-function islandBrush(file){
+function islandBrush(file,materialName=''){
+  if(['rope-bridge.glb','flower-bridge.glb','harbor-arch.glb','launch-deck.glb','buoy.glb'].includes(file))
+    return materialName.endsWith('Glass')?lampTone:propTone;
   const key=file.replace(/\.glb$/,'');
   if(key.startsWith('sakura-')||key==='lotus')return bloomTone;
   if(key.startsWith('cypress-')||key.startsWith('pine-'))return pineTone;
@@ -160,7 +271,7 @@ function prepareIslandArt(file,asset){
       m.roughness=1;
       m.metalness=0;
       m.normalMap=m.roughnessMap=m.metalnessMap=null;
-      m.onBeforeCompile=tone;
+      m.onBeforeCompile=islandBrush(file,m.name);
     }
   });
 }

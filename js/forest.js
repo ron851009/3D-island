@@ -379,7 +379,7 @@ for (let patch = 0; patch < 260 && placed < flowerMax; patch++) {
         for (let k = 0; k < perPatch && placed < flowerMax; k++) {
           const fx = cx + (Math.random() - 0.5) * 3.0;
           const fz = cz + (Math.random() - 0.5) * 3.0;
-          if (getPathDistance(fx, fz) < 1.75) continue; // Keep dirt trail clean
+          if (getPathDistance(fx, fz) < 1.75 || underCrossing(fx,fz)) continue; // Keep dirt trail clean
           const fy = getTerrainHeight(fx, fz);
           if (fy < 1.8 || fy > 16.0) continue;
           const norm = getTerrainNormal(fx, fz);
@@ -513,7 +513,7 @@ for (let i = 0; i < 12000 && grassPlaced < grassMax; i++) {
           gx = Math.cos(a) * r;
           gz = Math.sin(a) * r;
         }
-        if (getPathDistance(gx, gz) < 1.55) continue;
+        if (getPathDistance(gx, gz) < 1.55 || underCrossing(gx,gz)) continue;
         if (Math.hypot(gx + 10.5, gz - 13.5) < 4.5) continue;
         if (Math.hypot(gx + 76, gz - 12) < 12.2) continue;
         const gy = getTerrainHeight(gx, gz);

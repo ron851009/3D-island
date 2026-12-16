@@ -1007,12 +1007,12 @@ const seaBuoys = [];
 
         // 3. Sea Channel Lantern Buoys guiding from Harbor Dock -> Twin Shoal -> Sea Arch
         const buoyCoords = [
-          [53, 35], [68, 44], [104, 32], [115, 12], [120, -2],
+          [53, 35], [64, 44], [104, 32], [115, 12], [115, -2],
           [-48, 86], [-96, 114],
           [-102, -52], [-126, -88],
           [78, -68], [112, -102],
           [6, 114], [-4, 140],
-          [112, 86], [128, 112]
+          [112, 86], [126, 108]
         ];
         const buoyRedMat = new THREE.MeshStandardMaterial({ color: 0xd9594c, roughness: 0.65 });
         const buoyWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf7efe4, roughness: 0.7 });
@@ -1026,10 +1026,14 @@ const seaBuoys = [];
           pole.position.y = 0.95;
           const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), buoyGlowMat);
           lantern.position.y = 1.85;
+          colliders.push({tag:"buoy",x:bx,z:bz,r:.71,minY:-.65,maxY:2.1});
+          for(const o of [base,pole,lantern])o.userData.privateMaterial=true;
           bg.add(base, pole, lantern);
           scene.add(bg);
           seaBuoys.push({ group: bg, phase: idx * 1.3 });
         });
+
+        loadRoute('buoy.glb',seaBuoys.map(b=>b.group));
 
         // 4. Palm trees on Twin Shoal Islet (84, 52) & Shipwreck Cove (136..152)
         [
