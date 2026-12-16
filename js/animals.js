@@ -59,14 +59,27 @@ function loadWildlife(){
             const box=new THREE.Box3().setFromObject(source);
             const extent=box.getSize(new THREE.Vector3());
             const scale=size/Math.max(extent.x,extent.y,extent.z);
+            // Only the deer by the village gets a skeleton in this trial.
+            // Its material and skin stay separate from the herd and companion.
+            let demo=null;
+            if(kind==='deer' && typeof createIslandDeerRig==='function'){
+              try { demo=createIslandDeerRig(source); }
+              catch(error){ console.warn('Using original deer',error); }
+            }
             prepareAnimal(source,kind);
             actors.forEach((actor,index)=>{
-              const mesh=source.clone();
+              const rig=index===0 ? demo : null;
+              const mesh=rig ? rig.mesh : source.clone();
               const airborne=kind==='gull'||kind==='dolphin'||actor===swimmer;
               mesh.scale.setScalar(scale);
               mesh.position.y=airborne?0:-box.min.y*scale;
               if(index===0 && ['rabbit','fox','deer','turtle'].includes(kind)){
-                companionModels.set(kind,mesh);
+                const companion=rig ? source.clone() : mesh;
+                if(rig){
+                  companion.scale.copy(mesh.scale);
+                  companion.position.copy(mesh.position);
+                }
+                companionModels.set(kind,companion);
                 if(companionState.id===kind)buildCompanionMesh(kind);
               }
               const root=new THREE.Group();
@@ -74,7 +87,7 @@ function loadWildlife(){
               root.add(mesh);
               for(const child of actor.group.children)child.visible=false;
               actor.group.add(root);
-              wildlife.push({actor,root,mesh,kind,airborne,phase:index*1.7,last:-1,x:actor.x,z:actor.z});
+              wildlife.push({actor,root,mesh,rig,kind,airborne,phase:index*1.7,last:-1,x:actor.x,z:actor.z});
             });
             next();
           },undefined,()=>{console.warn('Animal fallback',file);next()});
@@ -152,6 +165,16 @@ function updateWildlife(time){
           item.z=actor.z;
           const happy=actor.happyTimer>0;
           const wave=Math.sin(time*(happy?10:3)+phase);
+          if(item.rig){
+            // Leave the original actor and fallback model untouched. Only
+            // remove the old visual hop from the skinned child's origin.
+            root.position.y=treeGround(actor.x,actor.z)-p.y;
+            const speedNow=delta>.28?0:Math.min(speed,4);
+            item.rig.update({time,dt:delta,speed:speedNow,travel:speedNow*delta,
+              graze:THREE.MathUtils.smoothstep(actor.neck.rotation.x,.20,.747),
+              happy:happy?1:0,ground:treeGround,yaw:actor.group.rotation.y,x:actor.x,z:actor.z});
+            continue;
+          }
           const weights=mesh.morphTargetInfluences;
           if(!airborne&&kind!=='sheep'){
             const dx=.32*Math.sin(actor.group.rotation.y),dz=.32*Math.cos(actor.group.rotation.y);
