@@ -16,39 +16,98 @@ function shadeRoot(x,z,r){
           }
       }
 const islandTreeNight={value:0};
+// Shared paper palette. Each named callback is a separate r128 shader cache key.
+// Keep the engine's linear lighting, shadow, fog and alpha passes. Grade only
+// the model colour between tone mapping and fog, never the background or UI.
 function tuneTree(shader,profile){
-        shader.uniforms.treeNight=islandTreeNight;
-        const grade={
-          pine:'mix(vec3(.80,1.00,.86),vec3(.69,.90,1.09),bark)',
-          broad:'mix(vec3(1.04,1.04,.94),vec3(.98,1.03,1.04),bark)',
-          stone:'vec3(1.0)',palm:'mix(vec3(1.02,1.04,.96),vec3(.99,1.01,1.00),bark)'
-        }[profile];
-        const strength=profile==='stone'?'0.0':profile==='pine'?'.53':profile==='broad'?'.23':'.14';
-        shader.fragmentShader='uniform float treeNight;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-          #include <map_fragment>
-          vec3 pigment=sqrt(max(diffuseColor.rgb,vec3(0.0)));
-          float bark=smoothstep(.0,.10,pigment.r-pigment.g);
-          float tone=dot(pigment,vec3(.27,.62,.11));
-          vec3 paint=pigment*${grade};
-          vec3 foliage=mix(vec3(.215,.32,.245),vec3(.80,.86,.43),smoothstep(.14,.91,tone));
-          vec3 timber=mix(vec3(.32,.239,.183),vec3(.83,.65,.40),smoothstep(.14,.92,tone));
-          paint=mix(paint,mix(foliage,timber,bark),${strength});
-          paint=mix(paint,vec3(dot(paint,vec3(.27,.62,.11))),.11);
-          paint=paint*.86+vec3(.093,.093,.083);
-          diffuseColor.rgb=paint*paint;
-        `).replace('#include <fog_fragment>',`
-          vec3 duskTint=mix(vec3(1.),vec3(.39,.50,.74),treeNight);
-          vec3 basePaint=paint*duskTint;
-          float sceneLight=dot(gl_FragColor.rgb,vec3(.27,.62,.11));
-          float paperLight=dot(basePaint,vec3(.27,.62,.11));
-          float relief=clamp((sceneLight+.10)/(paperLight+.10),.84,1.17);
-          gl_FragColor.rgb=mix(gl_FragColor.rgb,basePaint*relief,.78);
-          #include <fog_fragment>
-        `);
-      }
+  shader.uniforms.treeNight=islandTreeNight;
+  const palette={
+    pine:  'mix(mix(vec3(.145,.26,.205),vec3(.77,.835,.43),v),timber,bark)',
+    broad: 'mix(mix(vec3(.17,.31,.22),vec3(.83,.87,.43),v),timber,bark)',
+    palm:  'mix(mix(vec3(.16,.33,.22),vec3(.85,.89,.425),v),timber,bark)',
+    stone: 'mix(vec3(.275,.245,.235),vec3(.985,.915,.77),v)+chroma*.75',
+    plant: 'mix(vec3(.135,.27,.185),vec3(.88,.89,.53),v)',
+    bloom: 'mix(vec3(.345,.152,.225),vec3(1.,.961,.91),v)+chroma*.82',
+    wood:  'mix(vec3(.27,.156,.115),vec3(1.,.875,.61),v)+chroma*.37',
+    mill:  'mix(vec3(.27,.17,.13),vec3(1.,.952,.822),v)+chroma*.87',
+    lamp:  'mix(vec3(.29,.16,.10),vec3(1.,.89,.61),v)+chroma*.44',
+    slate: 'mix(mix(vec3(.12,.145,.21),vec3(.68,.728,.75),v),timber,bark)',
+    boat:  'mix(timber,mix(vec3(.47,.39,.33),vec3(1.,.966,.83),v),smoothstep(.53,.75,y))',
+    animal:'mix(vec3(.18,.10,.095),vec3(1.,.927,.807),v)+chroma*.77',
+    hero:  'mix(vec3(.19,.102,.125),vec3(1.,.944,.864),v)+chroma*.9',
+    house: 'mix(vec3(.225,.143,.137),vec3(1.,.93,.80),v)+chroma*.90',
+    fabric:'mix(vec3(.245,.127,.151),vec3(1.,.96,.81),v)+chroma*.94',
+    prop:  'mix(vec3(.18,.12,.132),vec3(1.,.94,.86),v)+chroma*.86'
+  };
+  const leaves=['pine','palm','broad','plant','bloom'].includes(profile);
+  const fixed=['hero','animal','house','fabric','prop'].includes(profile);
+  const wash=profile==='hero'?'.24':leaves?'.32':profile==='animal'?'.47':'.51';
+  const ink=profile==='hero'?'.22':leaves?'.17':'.39';
+  const gain=fixed?'.065':profile==='slate'?'.16':profile==='bloom'?'.060':leaves?'.065':'.135';
+  shader.fragmentShader='uniform float treeNight;\n'+shader.fragmentShader
+    .replace('#include <map_fragment>',`
+      vec3 swatch=diffuseColor.rgb;
+      #ifdef USE_MAP
+        vec4 originalTexel=texture2D(map,vUv);
+        swatch=sqrt(max(swatch,vec3(0.)))*originalTexel.rgb;
+        diffuseColor*=mapTexelToLinear(originalTexel);
+      #endif
+    `)
+    .replace('#include <fog_fragment>',`
+      #if defined(USE_COLOR) && !defined(USE_MAP)
+        swatch*=vColor.rgb;
+      #endif
+      const vec3 weights=vec3(.278,.61,.112);
+      float y=dot(swatch,weights);
+      vec3 chroma=swatch-vec3(y);
+      float v=smoothstep(.065,.905,y);
+      float bark=smoothstep(.005,.086,swatch.r-swatch.g);
+      vec3 timber=mix(vec3(.257,.134,.091),vec3(.985,.812,.535),v);
+      vec3 wash=${palette[profile]};
+      vec3 paper=mix(swatch,wash,${wash});
+      ${profile==='pine'?'paper=mix(paper,mix(paper,vec3(y*.98,y*.88,y*.825),.4)*.81,smoothstep(.142,.32,swatch.r-swatch.g));':''}
+      ${profile==='plant'?'paper=mix(swatch*1.045,paper,smoothstep(.0,.105,swatch.g-swatch.r));':''}
+      ${profile==='wood'?`
+        float grain=smoothstep(.024,.116,swatch.r-swatch.g);
+        paper+=vec3(.046,.038,.024)*smoothstep(.24,.49,y);
+        paper=mix(paper,swatch*1.05,max(smoothstep(.14,.295,swatch.r-swatch.g),1.-grain));
+        paper+=vec3(-.019,.015,.017)*(1.-grain);`:''}
+      ${profile==='bloom'?'paper=mix(swatch*1.02,paper,smoothstep(-.025,.068,swatch.b-swatch.g+.027));':''}
+      ${profile==='bloom'?'paper=mix(paper,mix(paper,vec3(.98,.842,.794),.28),smoothstep(.16,.29,swatch.r-swatch.g)*smoothstep(.46,.70,swatch.g));':''}
+      paper+=vec3(1.,.895,.79)*${gain}*(1.-abs(2.*y-1.));
+      // Broad, feathered shade bands. Internal lines follow texture changes
+      // and creases. Fade the fine strokes on distant, subpixel detail.
+      float sceneY=dot(gl_FragColor.rgb,weights);
+      float exposure=(sceneY+.085)/(y+.085);
+      float stepLight=.88+.106*smoothstep(.44,.84,exposure)+.083*smoothstep(1.02,1.37,exposure);
+      float facing=abs(dot(normal,normalize(vViewPosition)));
+      float rim=1.-smoothstep(.055,.31,facing);
+      float edge=smoothstep(.09,.40,fwidth(y))+.46*smoothstep(.28,1.05,length(fwidth(normal)));
+      float mark=min(1.,rim+.76*edge)*(1.-smoothstep(10.,36.,length(vViewPosition)));
+      vec3 dye=mix(paper*stepLight,paper*vec3(.45,.33,.37)+vec3(.048,.027,.02),${ink}*mark);
+      vec3 dusk=mix(vec3(1.),vec3(.49,.593,.836),treeNight);
+      vec3 painted=dye*dusk;
+      ${profile==='slate'?'painted+=vec3(.042,.052,.096)*treeNight;':''}
+      ${profile==='lamp'?`
+        float glow=smoothstep(.53,.865,y);
+        painted=mix(painted,vec3(1.,.901,.66)+.41*(swatch-.68),glow*.96);`:''}
+      gl_FragColor.rgb=clamp(mix(gl_FragColor.rgb,painted,${profile==='hero'?'.73':'.855'}),0.,1.);
+      #include <fog_fragment>
+    `);
+}
 function pineTone(shader){tuneTree(shader,'pine')}
 function broadTone(shader){tuneTree(shader,'broad')}
 function palmTone(shader){tuneTree(shader,'palm')}
+function bloomTone(shader){tuneTree(shader,'bloom')}
+function woodTone(shader){tuneTree(shader,'wood')}
+function millTone(shader){tuneTree(shader,'mill')}
+function lampTone(shader){tuneTree(shader,'lamp')}
+function animalTone(shader){tuneTree(shader,'animal')}
+function heroTone(shader){tuneTree(shader,'hero')}
+function houseTone(shader){tuneTree(shader,'house')}
+function fabricTone(shader){tuneTree(shader,'fabric')}
+function boatTone(shader){tuneTree(shader,'boat')}
+function slateTone(shader){tuneTree(shader,'slate')}
 function fitPineBase(tree,group,unit,base,h,offset){
         // Share crown data; deform only the per-instance position stream.
         const original=tree.geometry, geo=new THREE.BufferGeometry();

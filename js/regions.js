@@ -206,7 +206,8 @@ root.position.copy(cGroup.position);
 },()=>{crystalClusters.length=0});
 
         // Brass Stargazing Telescope next to Scholar
-        const brassMat = new THREE.MeshStandardMaterial({ color: 0xe6b85c, roughness: 0.3, metalness: 0.72 });
+        const brassMat = new THREE.MeshStandardMaterial({ color: 0xe6b85c, roughness: 0.89, metalness: 0.10 });
+        brassMat.onBeforeCompile=propTone;
         const scopeG = new THREE.Group();
         scopeG.position.set(-4.5, 0, 4.2);
         scopeG.rotation.y = 0.6;

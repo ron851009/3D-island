@@ -464,12 +464,9 @@ function initGlbProtagonist() {
                 mats.forEach((m) => {
                   if (!m) return;
                   if (m.map) {
-                    m.map.encoding = THREE.LinearEncoding;
                     m.map.anisotropy = 4;
                     m.map.needsUpdate = true;
                   }
-                  m.roughness = Math.max(0.74, typeof m.roughness === 'number' ? m.roughness : 0.78);
-                  m.metalness = Math.min(0.10, typeof m.metalness === 'number' ? m.metalness : 0.06);
                   m.emissive = new THREE.Color(0x3a261c);
                   m.emissiveIntensity = 0.15;
                   m.needsUpdate = true;
@@ -536,12 +533,9 @@ function styleGhibliLandmark(root, emissiveHex, emissiveInt) {
             mats.forEach((m) => {
               if (!m) return;
               if (m.map) {
-                m.map.encoding = THREE.LinearEncoding;
                 m.map.anisotropy = 4;
                 m.map.needsUpdate = true;
               }
-              m.roughness = Math.max(0.75, typeof m.roughness === 'number' ? m.roughness : 0.80);
-              m.metalness = Math.min(0.12, typeof m.metalness === 'number' ? m.metalness : 0.08);
               m.emissive = new THREE.Color(emissiveHex);
               m.emissiveIntensity = emissiveInt;
               m.needsUpdate = true;

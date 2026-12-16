@@ -592,7 +592,8 @@ const skyBalloons = [];
         window.__trainCurve = trainCurve;
 
         const trackWoodMat = new THREE.MeshStandardMaterial({ color: 0x7c4f2d, map: woodGrainTex, roughness: 0.86 });
-        const railSteelMat = new THREE.MeshStandardMaterial({ color: 0xcbd2d9, metalness: 0.6, roughness: 0.35 });
+        const railSteelMat = new THREE.MeshStandardMaterial({ color: 0xcbd2d9, metalness: 0.10, roughness: 0.89 });
+        railSteelMat.onBeforeCompile=propTone;
         const trLampMat = new THREE.MeshBasicMaterial({ color: 0xffe999 });
         const trackSamples = 150;
         // Keep the continuous rails. Ties and piles use two draws per nearby section.
@@ -653,10 +654,14 @@ const skyBalloons = [];
         window.__trainStations = trainStations;
 
         const trainEngine = new THREE.Group();
-        const trRedMat = new THREE.MeshStandardMaterial({ color: 0xd94b4b, roughness: 0.48 });
-        const trCreamMat = new THREE.MeshStandardMaterial({ color: 0xfff3de, roughness: 0.55 });
-        const trBrassMat = new THREE.MeshStandardMaterial({ color: 0xffc857, metalness: 0.65, roughness: 0.28 });
-        const trDarkMat = new THREE.MeshStandardMaterial({ color: 0x2c303a, roughness: 0.7 });
+        const trRedMat = new THREE.MeshStandardMaterial({ color: 0xd94b4b, roughness: 0.89 });
+        trRedMat.onBeforeCompile=propTone;
+        const trCreamMat = new THREE.MeshStandardMaterial({ color: 0xfff3de, roughness: 0.89 });
+        trCreamMat.onBeforeCompile=propTone;
+        const trBrassMat = new THREE.MeshStandardMaterial({ color: 0xffc857, metalness: 0.10, roughness: 0.89 });
+        trBrassMat.onBeforeCompile=propTone;
+        const trDarkMat = new THREE.MeshStandardMaterial({ color: 0x2c303a, roughness: 0.89 });
+        trDarkMat.onBeforeCompile=propTone;
         {
           const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.45, 3.8), trDarkMat);
           chassis.position.y = 0.48;

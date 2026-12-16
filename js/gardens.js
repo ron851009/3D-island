@@ -90,7 +90,7 @@ terrainMat.onBeforeCompile=sh=>{
  sh.fragmentShader='varying vec2 vt;uniform sampler2D groveMap;uniform sampler2D track;uniform float vista;uniform float night;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n vec2 p=texture2D(track,vt).rg; float edge=max(abs(vt.x-.5),abs(vt.y-.5)); vec3 pathCol=mix(vec3(.52,.29,.145),vec3(.30,.37,.48),night)*(.74+p.g*.48); diffuseColor.rgb=mix(diffuseColor.rgb,pathCol,vista*p.r*(1.-smoothstep(.39,.5,edge))); diffuseColor.rgb*=texture2D(groveMap,(vt*32.+vec2(176.,172.))/vec2(384.,256.)).r;');
 };
 const gardens69=[],beds69=[];
-function plantTone69(sh){tuneTree(sh,'stone')}
+function plantTone69(sh){tuneTree(sh,'plant')}
 function seedGardens69(){
  let seed=69038;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);

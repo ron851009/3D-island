@@ -65,7 +65,6 @@ function mountHarbor(kind){
     group.remove(...old);
     old.length=0;
     group.add(registerVistaOccluder(m,false,.24));
-    m.material.onBeforeCompile=plantTone69;
     for(const ix of teaPosts){
       const post=colliders[ix];
       post.r=.34;
@@ -130,13 +129,49 @@ function mountHarbor(kind){
 // Static trees keep their original groups, yaw, collisions and petal emitters.
 const islandTrees=[];
 let sakuraSource=null;
+// Assign the brush at import once. Instances and occluders copy this callback.
+function islandBrush(file){
+  const key=file.replace(/\.glb$/,'');
+  if(key.startsWith('sakura-')||key==='lotus')return bloomTone;
+  if(key.startsWith('cypress-')||key.startsWith('pine-'))return pineTone;
+  if(key.startsWith('mill-')||key==='village-well')return millTone;
+  if(key.endsWith('-lamp'))return lampTone;
+  if(key==='village-arch'||key.startsWith('rock-'))return stoneTone;
+  if(key.startsWith('village-')||key==='tea-set'||key==='pier')return woodTone;
+  if(key.startsWith('palm-'))return palmTone;
+  if(key.startsWith('leaf-'))return broadTone;
+  if(key.startsWith('plant-'))return plantTone69;
+  if(key==='pavilion')return slateTone;
+  if(key==='sailboat')return boatTone;
+  if(key==='balloon')return fabricTone;
+  if(key==='protagonist')return heroTone;
+  if(['lighthouse','cottage','ferris'].includes(key))return houseTone;
+  if(key==='cat'||/^(小白兔|小綿羊|海豚|海鷗|海龜|狐狸|鹿)_/.test(key))return animalTone;
+  return null;
+}
+function prepareIslandArt(file,asset){
+  const tone=islandBrush(file);
+  if(!tone||!asset?.scene)return;
+  asset.scene.traverse(o=>{
+    if(!o.isMesh)return;
+    for(const m of [].concat(o.material)){
+      if(!m?.isMeshStandardMaterial)continue;
+      if(m.map)m.map.encoding=THREE.sRGBEncoding;
+      m.roughness=1;
+      m.metalness=0;
+      m.normalMap=m.roughnessMap=m.metalnessMap=null;
+      m.onBeforeCompile=tone;
+    }
+  });
+}
+function propTone(shader){tuneTree(shader,'prop')}
 function featureMesh(src,name,height){
   const mesh=src.clone();
   mesh.name=name;
   mesh.material=src.material.clone();
   mesh.material.metalness=0;
   mesh.material.roughness=1;
-  mesh.material.onBeforeCompile=plantTone69;
+  mesh.material.onBeforeCompile=src.material.onBeforeCompile;
   mesh.castShadow=mesh.receiveShadow=true;
   const b=src.geometry.boundingBox;
   mesh.scale.setScalar(height/(b.max.y-b.min.y));
@@ -166,7 +201,6 @@ function mountIslandTrees(kind,src){
     }
     group.clear();
     group.add(registerVistaOccluder(tree,true,.18));
-    tree.material.onBeforeCompile=plantTone69;
     batchFar(key,tree);
   }
   if(kind==='sakura-a'){
@@ -190,7 +224,6 @@ function mountMill(tower,rotor,pivot,h,base){
     if(old!==pivot&&old!==wmFoundation)parent.remove(old);
   }
   parent.add(registerVistaOccluder(body,false,.22));
-  body.material.onBeforeCompile=plantTone69;
   pivot.clear();
   pivot.position.copy(axis);
   pivot.add(sails);
@@ -232,7 +265,7 @@ function fitBuildBench(group){
   model.traverse(m=>{
     if(!m.isMesh)return;
     m.material=m.material.clone();
-    m.material.onBeforeCompile=plantTone69;
+    m.material.onBeforeCompile=woodTone;
   });
   group.clear();
   group.add(model);
@@ -305,7 +338,6 @@ function loadVillageFixtures(){
           m.castShadow=m.receiveShadow=true;
           registerVistaOccluder(m,false,.22);
           m.material.metalness=0;m.material.roughness=1;
-          m.material.onBeforeCompile=plantTone69;
         });
         parent.add(mount);
         for(const child of old)parent.remove(child);
@@ -337,8 +369,12 @@ function pumpModels(){
     const finish=fn=>value=>{
       try{if(fn)fn(value)}finally{runningLoads--;pumpModels()}
     };
-    const ready=finish(onLoad),failed=finish(onError);
-    loader.load('./'+filename,ready,onProgress,()=>loader.load('./models/'+filename,ready,onProgress,failed));
+    const ready=finish(asset=>{
+      prepareIslandArt(filename,asset);
+      onLoad?.(asset);
+    }),failed=finish(onError);
+    const url=/^(cypress-b|sakura-[abc])\.glb$/.test(filename)?filename+'?v=61031':filename;
+    loader.load('./'+url,ready,onProgress,()=>loader.load('./models/'+url,ready,onProgress,failed));
   }
 }
 function startModels(){

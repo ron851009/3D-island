@@ -211,9 +211,26 @@ const jellyfishList = [];
         const topDisk = new THREE.Mesh(new THREE.CylinderGeometry(13.8, 12.2, 1.4, 24), skyGrassMat);
         topDisk.position.y = -0.7;
         topDisk.receiveShadow = true;
-        const underCone = new THREE.Mesh(new THREE.ConeGeometry(12.0, 11.5, 10), skyRockMat);
-        underCone.rotation.x = Math.PI;
-        underCone.position.y = -7.0;
+        // Preserve the original walkable disk. Only the cliffs below it are sculpted.
+        const skyCliff=new THREE.LatheGeometry([
+          [0,-12.65],[1.63,-12.36],[2.28,-10.32],[4.69,-9.93],[5.22,-8.09],
+          [7.79,-7.47],[8.8,-5.08],[10.65,-4.63],[11.78,-2.1],[12.05,-1.2]
+        ].map(p=>new THREE.Vector2(...p)),32);
+        {
+          const p=skyCliff.attributes.position, tones=[];
+          for(let i=0;i<p.count;i++){
+            const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
+            const angle=Math.atan2(x,z), taper=Math.min(1,(-y-1.2)*.52);
+            const ledge=1+taper*(.084*Math.cos(5*angle+y*.19)+.061*Math.sin(9*angle));
+            p.setXYZ(i,x*ledge+.12*(y+1.2),y+taper*Math.sin(4*angle+y*.4)*.44,z*ledge);
+            const l=1+.034*y+.07*Math.cos(3*angle+y);
+            tones.push(l,l,.95*l+.12);
+          }
+          skyCliff.computeVertexNormals();
+          skyRockMat.vertexColors=true;
+          skyCliff.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));
+        }
+        const underCone = new THREE.Mesh(skyCliff, skyRockMat);
         skyG.add(topDisk, underCone);
 
 detailZone(SKY_ISLAND_X,SKY_ISLAND_Z,root=>{
@@ -229,7 +246,8 @@ root.position.copy(skyG.position);const cloud=skyCloudMat.clone();
 });
 
         // Golden Sky Harp Monument at center
-        const skyGoldMat = new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.68, roughness: 0.25, emissive: 0x664400, emissiveIntensity: 0.3 });
+        const skyGoldMat = new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.10, roughness: 0.89, emissive: 0x664400, emissiveIntensity: 0.3 });
+        skyGoldMat.onBeforeCompile=propTone;
         const harpArch = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.22, 8, 22, Math.PI), skyGoldMat);
         harpArch.position.set(0, 0.8, -5.2);
         skyG.add(harpArch);

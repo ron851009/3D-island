@@ -338,7 +338,8 @@ function createBuildMesh(type) {
           g.add(seatPivot);
           g.userData.swingPivot = seatPivot;
         } else if (type === 'telescope') {
-          const brass = new THREE.MeshStandardMaterial({ color: 0xe6b85c, metalness: 0.45, roughness: 0.32 });
+          const brass = new THREE.MeshStandardMaterial({ color: 0xe6b85c, metalness: 0.10, roughness: 0.89 });
+          brass.onBeforeCompile=propTone;
           const lens = new THREE.MeshStandardMaterial({ color: 0x8be9fd, emissive: 0x4bc8f0, emissiveIntensity: 0.55, roughness: 0.15 });
           for (let i = 0; i < 3; i++) {
             const a = (i / 3) * Math.PI * 2;
@@ -454,7 +455,8 @@ function createBuildMesh(type) {
           g.add(hearth, chimney, mantel, fireHole, flame);
           g.userData.fireplaceFlame = flame;
         } else if (type === 'gramophone') {
-          const brass = new THREE.MeshStandardMaterial({ color: 0xf0c25b, metalness: 0.48, roughness: 0.3 });
+          const brass = new THREE.MeshStandardMaterial({ color: 0xf0c25b, metalness: 0.10, roughness: 0.89 });
+          brass.onBeforeCompile=propTone;
           const cab = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.96, 0.76), bldWood);
           cab.position.y = 0.48;
           const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 16), new THREE.MeshStandardMaterial({ color: 0x222026, roughness: 0.35 }));
@@ -497,7 +499,8 @@ function createBuildMesh(type) {
             g.add(stem, leaf);
           }
         } else if (type === 'floorlamp') {
-          const brass = new THREE.MeshStandardMaterial({ color: 0xe6b85c, metalness: 0.45, roughness: 0.35 });
+          const brass = new THREE.MeshStandardMaterial({ color: 0xe6b85c, metalness: 0.10, roughness: 0.89 });
+          brass.onBeforeCompile=propTone;
           const shadeMat = new THREE.MeshStandardMaterial({ color: 0xfff0cc, emissive: 0xffb84d, emissiveIntensity: 0.85, roughness: 0.4 });
           const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.08, 12), brass);
           base.position.y = 0.04;

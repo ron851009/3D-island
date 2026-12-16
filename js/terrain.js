@@ -356,6 +356,7 @@ const TOTAL_SHARDS = SHARD_LOCATIONS.length;
 function registerVistaOccluder(obj, isTree, minOpacity) {
         if (!obj || !obj.material) return obj;
         const cloned = obj.material.clone();
+        cloned.onBeforeCompile = obj.material.onBeforeCompile;
         obj.material = cloned;
         obj.userData._vOrigOpacity = typeof cloned.opacity === 'number' ? cloned.opacity : 1.0;
         obj.userData._vOrigTransparent = !!cloned.transparent;

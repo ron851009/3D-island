@@ -511,84 +511,136 @@ const vAwningCream = new THREE.MeshStandardMaterial({ color: 0xfff3de, roughness
         scene.add(rg);
       }
 const npcs = [];
-const npcSkinMat = new THREE.MeshStandardMaterial({ color: 0xf4cfb0, roughness: 0.72 });
-const npcEyeMat = new THREE.MeshBasicMaterial({ color: 0x221715 });
-const npcBlushMat = new THREE.MeshStandardMaterial({ color: 0xf08c92, roughness: 0.8 });
+// Merge the stitched details into five animated parts per villager.
+const villageCloth614 = new THREE.MeshStandardMaterial({vertexColors:true, roughness:.98, metalness:0});
+const villageShapes614 = [new THREE.SphereGeometry(1,6,4),new THREE.SphereGeometry(1,9,6),new THREE.SphereGeometry(1,14,9)];
+function villagePart614(name,draw) {
+  const pos=[], normals=[], colors=[], indices=[];
+  const matrix=new THREE.Matrix4(), normalMatrix=new THREE.Matrix3(), point=new THREE.Vector3();
+  function add(geo,color,x,y,z,w=1,h=1,d=1,roll=0,yaw=0,pitch=0) {
+    const tint=new THREE.Color(color),base=pos.length/3;
+    matrix.makeRotationFromEuler(new THREE.Euler(pitch,yaw,roll)).scale(point.set(w,h,d)).setPosition(x,y,z);
+    normalMatrix.getNormalMatrix(matrix);
+    for(const idx of geo.index.array)indices.push(base+idx);
+    for(let i=0;i<geo.attributes.position.count;i++){
+      point.fromBufferAttribute(geo.attributes.position,i).applyMatrix4(matrix);
+      pos.push(point.x,point.y,point.z);
+      point.fromBufferAttribute(geo.attributes.normal,i).applyNormalMatrix(normalMatrix);
+      normals.push(point.x,point.y,point.z);
+      const k=.94+.08*point.y;
+      colors.push(tint.r*k,tint.g*k,tint.b*k);
+    }
+  }
+  const oval=(c,x,y,z,w,h,d,roll=0,yaw=0,pitch=0)=>add(villageShapes614[Math.max(w,d)>.24?2:Math.max(w,h,d)>.11?1:0],c,x,y,z,w,h,d,roll,yaw,pitch);
+  const turned=(c,profile,depth=1,x=0,z=0)=>add(new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),16),c,x,0,z,1,1,depth);
+  draw(oval,turned,add);
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  g.setIndex(indices);
+  const mesh=new THREE.Mesh(g,villageCloth614);
+  mesh.name='villager-'+name;
+  mesh.castShadow=true;
+  return mesh;
+}
 function createVillagerNPC(spec) {
         const ng = new THREE.Group();
         const ny = spec.id==='teahost' ? getWalkableHeight(spec.x,spec.z) : getTerrainHeight(spec.x, spec.z);
         ng.position.set(spec.x, ny, spec.z);
         ng.rotation.y = spec.yaw;
-
-        const coatMat = new THREE.MeshStandardMaterial({ color: spec.coatHex, roughness: 0.78 });
-        const skirtMat = new THREE.MeshStandardMaterial({ color: spec.lowerHex, roughness: 0.80 });
-        const hatMat = new THREE.MeshStandardMaterial({ color: spec.hatHex, roughness: 0.78 });
-
-        const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.40, 0.56, 10), skirtMat);
-        lower.position.y = 0.52;
-        lower.castShadow = true;
-        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 0.52, 10), coatMat);
-        torso.position.y = 1.04;
-        torso.castShadow = true;
-        [[-0.12, 0.14], [0.12, 0.14]].forEach(([bx]) => {
-          const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.09, 0.24, 7), vWoodMat);
-          boot.position.set(bx, 0.12, 0);
-          ng.add(boot);
+        const {id,coatHex:coat,lowerHex:lowerColor,hatHex:hat,hairHex:hair}=spec;
+        const trim={grandpa:0xc45942,grandma:0x98a46c,captain:0xe29a51,painter:0xe87d80,scholar:0x70a9ac,teahost:0xa64957}[id]||0xb75f48;
+        const skin=0xffcfad,cream=0xffedcd,gold=0xe8b366,boot=0x714533,ink=0x28171c;
+        const lower=villagePart614('lower',(oval,turned)=>{
+          for(const s of [-1,1]){
+            const x=s*.132;
+            turned(lowerColor,[[.073,.21],[.085,.284],[.11,.321],[.109,.435],[.132,.61],[.125,.675]],1.04,x);
+            turned(boot,[[.09,.052],[.104,.13],[.09,.225],[.107,.28],[.07,.294]],1.04,x);
+            oval(boot,x,.09,.046,.109,.087,.165,0,s*.09);
+            oval(0x442e2c,x,.035,.05,.11,.035,.164);
+            turned(0x976043,[[.101,.23],[.111,.25],[.11,.282],[.09,.288]],1.04,x);
+          }
+          if(!spec.beard){
+            turned(lowerColor,[[.12,.342],[.345,.342],[.361,.36],[.32,.529],[.236,.797]],.785);
+            turned(trim,[[.347,.387],[.356,.39],[.35,.409],[.34,.413]],.785);
+          }
         });
-
-        const headG = new THREE.Group();
-        headG.position.y = 1.50;
-        const nHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), npcSkinMat);
-        nHead.castShadow = true;
-        headG.add(nHead);
-        [-1, 1].forEach((side) => {
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 7, 7), npcEyeMat);
-          eye.position.set(side * 0.095, 0.02, 0.255);
-          const blush = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), npcBlushMat);
-          blush.scale.set(1.2, 0.65, 0.45);
-          blush.position.set(side * 0.145, -0.05, 0.235);
-          headG.add(eye, blush);
+        const torso=villagePart614('coat',(oval,turned)=>{
+          turned(coat,[[.12,.626],[.284,.62],[.315,.65],[.315,.70],[.259,.969],[.257,1.118],[.23,1.196],[.14,1.251],[.09,1.255]],.808);
+          turned(trim,[[.309,.656],[.321,.664],[.321,.69],[.31,.698]],.809);
+          oval(skin,0,1.267,0,.121,.147,.119);
+          oval(cream,0,1.225,0,.232,.08,.214);
+          oval(trim,0,1.208,.005,.235,.065,.226);
+          for (const s of [-1,1]){
+            oval(cream,s*.096,1.135,.182,.058,.128,.033,-s*.78,s*.33);
+            oval(new THREE.Color(coat).multiplyScalar(.74),s*.189,.805,.183,.072,.02,.014,-s*.4,s*.63);
+          }
+          oval(trim,.119,1.096,.212,.046,.147,.031,.33);
+          oval(gold,.085,1.193,.221,.034,.033,.019);
+          for(const [y,z] of [[1.015,.211],[.887,.229],[.762,.247]])oval(gold,0,y,z,.021,.021,.014);
         });
-        const hairBack = new THREE.Mesh(
-          new THREE.SphereGeometry(0.30, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.62),
-          new THREE.MeshStandardMaterial({ color: spec.hairHex, roughness: 0.85 })
-        );
-        hairBack.rotation.x = -0.35;
-        hairBack.position.set(0, 0.04, -0.03);
-        headG.add(hairBack);
-
-        if (spec.hatType === 'cap') {
-          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.16, 10), hatMat);
-          cap.position.y = 0.22;
-          const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.20), hatMat);
-          visor.position.set(0, 0.16, 0.24);
-          headG.add(cap, visor);
-        } else if (spec.hatType === 'straw') {
-          const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.04, 12), hatMat);
-          brim.position.y = 0.18;
-          const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.18, 10), hatMat);
-          crown.position.y = 0.28;
-          headG.add(brim, crown);
-        } else if (spec.hatType === 'beret') {
-          const beret = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), hatMat);
-          beret.scale.set(1.15, 0.45, 1.15);
-          beret.position.set(-0.04, 0.24, -0.02);
-          beret.rotation.z = 0.22;
-          headG.add(beret);
+        function makeSleeve(s) {
+          return villagePart614(s<0?'left':'right',oval=>{
+            oval(coat,s*.286,.994,.015,.103,.269,.113,s*.245,0,-.175);
+            oval(trim,s*.331,.806,.051,.089,.061,.101,s*.245,0,-.19);
+            oval(cream,s*.34,.773,.057,.076,.039,.081,s*.245,0,-.19);
+            oval(skin,s*.352,.714,.067,.062,.085,.069,s*.135);
+            oval(skin,s*.323,.72,.119,.032,.05,.032,-s*.34);
+          });
         }
-        if (spec.beard) {
-          const beard = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.28, 7), new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.9 }));
-          beard.rotation.x = Math.PI;
-          beard.position.set(0, -0.18, 0.20);
-          headG.add(beard);
-        }
+        const lArm=makeSleeve(-1),rArm=makeSleeve(1);
+        const headG=new THREE.Group();
+        headG.position.y=1.50;
+        headG.add(villagePart614('portrait',(oval,turned,add)=>{
+          oval(skin,0,-.005,.01,.263,.252,.241);
+          oval(hair,0,.033,-.071,.289,.28,.233);
+          oval(hair,-.09,.137,.157,.162,.074,.087,.32,.2);
+          oval(hair,.142,.138,.14,.131,.076,.088,-.5,-.34);
+          for(const s of [-1,1]){
+            oval(skin,s*.252,-.035,.003,.042,.062,.048);
+            oval(hair,s*.237,.043,.085,.045,.122,.065,s*.12);
+            oval(ink,s*.093,.001,.236,.029,.042,.016,0,s*.35);
+            oval(0xfffaf0,s*.093-.007,.015,.25,.01,.012,.009);
+            oval(0xf39d8e,s*.145,-.055,.205,.04,.019,.007,0,s*.57,.19);
+            oval(0x56352c,s*.094,.066,.227,.035,.009,.01,-s*.18,s*.34);
+          }
+          oval(0xe7a483,0,-.049,.25,.022,.018,.016);
+          if(spec.beard){
+            oval(hair,0,-.17,.145,.177,.137,.098);
+            for(const s of [-1,1]){
+              oval(hair,s*.158,-.139,.128,.066,.119,.067,-s*.6);
+              oval(0xfff7e6,s*.057,-.082,.235,.078,.035,.03,-s*.31);
+            }
+          }
+          add(new THREE.TorusGeometry(.043,.008,5,10,Math.PI),0x954240,0,spec.beard?-.113:-.094,.237,1,.53,1,Math.PI);
+          if(id==='scholar'||id==='grandma'){
+            for(const s of [-1,1])add(new THREE.TorusGeometry(.065,.008,5,16),0x75533b,s*.094,0,.255,1,1,1,0,s*.29);
+            oval(0x75533b,0,.003,.273,.033,.008,.009);
+          }
+          if(spec.hatType==='cap'){
+            oval(hat,0,.213,-.025,.313,.14,.292);
+            turned(lowerColor,[[.236,.126],[.304,.127],[.311,.195],[.281,.201]],1,0,-.003);
+            oval(lowerColor,0,.144,.217,.251,.025,.169);
+            oval(gold,0,.226,.269,.046,.049,.015);
+          }else if(spec.hatType==='beret'){
+            oval(hat,-.03,.222,-.011,.331,.146,.324,.14);
+            oval(hat,-.062,.369,-.025,.023,.039,.023,.12);
+            oval(gold,.169,.24,.244,.029,.031,.019);
+          }else{
+            const brim=id==='teahost'?.377:.445;
+            oval(hat,0,.154,-.012,brim,.041,brim);
+            turned(hat,[[.295,.163],[.268,.25],[.246,.319],[.19,.353],[0,.365]],1,0,-.012);
+            turned(trim,[[.286,.18],[.299,.185],[.292,.24],[.269,.244]],1,0,-.012);
+            for(let i=0;i<5;i++){
+              const a=i*Math.PI*.4;
+              oval(cream,.186+.041*Math.cos(a),.236+.041*Math.sin(a),.215,.029,.03,.019);
+            }
+            oval(gold,.186,.236,.234,.026,.027,.018);
+            oval(hair,0,-.094,-.255,.132,.118,.108);
+          }
+        }));
 
-        const lArm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.06, 0.42, 7), coatMat);
-        lArm.position.set(-0.33, 1.04, 0);
-        lArm.rotation.z = 0.14;
-        const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.06, 0.42, 7), coatMat);
-        rArm.position.set(0.33, 1.04, 0);
-        rArm.rotation.z = -0.14;
 
         if (spec.id === 'grandpa') {
           const gLantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), new THREE.MeshBasicMaterial({ color: 0xffe08a }));
@@ -773,7 +825,8 @@ createVillagerNPC({
         cookG.position.set(cx, cy, cz);
         const stoneM = new THREE.MeshStandardMaterial({ color: 0x7c808d, roughness: 0.9 });
         const woodM = new THREE.MeshStandardMaterial({ color: 0x6f4329, map: woodGrainTex, roughness: 0.88 });
-        const ironM = new THREE.MeshStandardMaterial({ color: 0x2c2f38, metalness: 0.55, roughness: 0.48 });
+        const ironM = new THREE.MeshStandardMaterial({ color: 0x2c2f38, metalness: 0.10, roughness: 0.89 });
+        ironM.onBeforeCompile=propTone;
         const emberM = new THREE.MeshBasicMaterial({ color: 0xff6b2b });
         const flameM = new THREE.MeshBasicMaterial({ color: 0xffb732 });
         const soupM = new THREE.MeshBasicMaterial({ color: 0xffd166 });
@@ -818,7 +871,8 @@ createVillagerNPC({
         pg.position.set(px, py, pz);
         pg.rotation.y = -0.65;
         const pWhite = new THREE.MeshStandardMaterial({ color: 0xfff8ee, roughness: 0.32 });
-        const pGold = new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.5, roughness: 0.3 });
+        const pGold = new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.10, roughness: 0.89 });
+        pGold.onBeforeCompile=propTone;
         const pKeyMat = new THREE.MeshStandardMaterial({ color: 0x26202a, roughness: 0.5 });
 
         const deck = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.5, 0.52, 16), new THREE.MeshStandardMaterial({ color: 0xb68152, map: woodGrainTex, roughness: 0.86 }));
