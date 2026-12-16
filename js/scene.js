@@ -7,6 +7,9 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 const scene = new THREE.Scene();
+// Keep the root at identity without forcing every static child dirty each frame.
+// Dynamic objects and scene.autoUpdate retain their normal Three.js behavior.
+fixedLocal(scene);
 scene.fog = new THREE.FogExp2(0xf0b294, 0.00185);
 let highQuality = window.innerWidth >= 768;
 // The host has already rotated and sized the game viewport.
@@ -112,6 +115,28 @@ const skyMat = new THREE.ShaderMaterial({
           void main() {
             vec3 dir = normalize(vWorldPos-cameraPosition*vista);
             float h = clamp(dir.y, 0.0, 1.0);
+            // Each lighting mode produces its own complete sky.
+            if (vista > 0.5) {
+              float d = distance(dir, normalize(uSunDir));
+              float night = duskV;
+              vec3 top = mix(vec3(.36,.34,.66),vec3(.017,.035,.119),night);
+              vec3 low = mix(vec3(1.,.77,.56),vec3(.22,.29,.49),night);
+              vec3 mid = mix(vec3(.98,.51,.55),vec3(.058,.111,.275),night);
+              vec3 col = mix(mix(low,mid,smoothstep(.01,.32,h)),top,smoothstep(.25,.71,h));
+              // Below this height the cloud coverage factor is exactly zero.
+              if (h > .015) {
+                vec2 st = dir.xz / (h+.22) + vec2(uTime*.007,0.);
+                float wisps = fbm(st*vec2(1.9,5.7)+fbm(st*3.)*.31);
+                float cover = smoothstep(.49,.67,wisps)*smoothstep(.015,.15,h);
+                col = mix(col,mix(vec3(1.,.71,.52),vec3(.07,.094,.215),night),cover*.71);
+              }
+              float halo = mix(exp(-d*7.2)*.68+exp(-d*22.)*.44, exp(-d*9.5)*.45+exp(-d*26.)*.32, night);
+              col += mix(vec3(.25,.195,.095),vec3(.13,.25,.58),night)*halo;
+              col = mix(col,mix(vec3(1.,.98,.86),vec3(.90,.96,1.),night),1.-smoothstep(.028,.0325,d));
+              gl_FragColor = vec4(col, 1.0);
+              return;
+            }
+
             vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.26, h));
             col = mix(col, uTopColor, smoothstep(0.20, 0.82, h));
 
@@ -139,23 +164,7 @@ const skyMat = new THREE.ShaderMaterial({
               vec3 cCol = mix(uCloudShadow, uCloudLight, lit);
               col = mix(col, cCol, cloud * 0.72);
             }
-
-            if(vista>0.5){
- float d=distance(dir,normalize(uSunDir));
- float night=duskV;
- vec3 top=mix(vec3(.36,.34,.66),vec3(.017,.035,.119),night);
- vec3 low=mix(vec3(1.,.77,.56),vec3(.22,.29,.49),night);
- vec3 mid=mix(vec3(.98,.51,.55),vec3(.058,.111,.275),night);
- col=mix(mix(low,mid,smoothstep(.01,.32,h)),top,smoothstep(.25,.71,h));
- vec2 st=dir.xz/(h+.22)+vec2(uTime*.007,0.);
- float wisps=fbm(st*vec2(1.9,5.7)+fbm(st*3.)*.31);
- float cover=smoothstep(.49,.67,wisps)*smoothstep(.015,.15,h);
- col=mix(col,mix(vec3(1.,.71,.52),vec3(.07,.094,.215),night),cover*.71);
- float halo=mix(exp(-d*7.2)*.68+exp(-d*22.)*.44, exp(-d*9.5)*.45+exp(-d*26.)*.32, night);
- col+=mix(vec3(.25,.195,.095),vec3(.13,.25,.58),night)*halo;
- col=mix(col,mix(vec3(1.,.98,.86),vec3(.90,.96,1.),night),1.-smoothstep(.028,.0325,d));
-}
-gl_FragColor = vec4(col, 1.0);
+            gl_FragColor = vec4(col, 1.0);
           }
         `
       });
@@ -240,6 +249,7 @@ for (let i = 0; i < 24; i++) {
         const subPeak = new THREE.Mesh(makeRidgedPeakGeo(mr * 0.72, mh * 0.68, i * 2.7 + 1.1), mountainMat);
         subPeak.position.set(Math.cos(ang + 1.5) * mr * 0.58, mh * 0.30, Math.sin(ang + 1.5) * mr * 0.58);
         mg.add(mainPeak, subPeak);
+        mg.traverse(fixedLocal);
         scene.add(mg);
       }
 const starGeo = new THREE.BufferGeometry();
@@ -540,19 +550,23 @@ const oceanMat = new THREE.ShaderMaterial({
             waterCol += vec3(0.14, 0.24, 0.28) * crest * (1.0 - uNightMix * 0.55);
 
             float shoreBand = 1.0 - smoothstep(0.0, 1.45, depth);
-            float surfWave1 = sin(depth * 11.0 - uTime * 2.6 + n1 * 4.2);
-            float surfWave2 = sin(depth * 6.5 - uTime * 1.9 + n2 * 3.8);
-            float outerSurf = smoothstep(0.55, 0.92, surfWave1 * 0.5 + 0.5) * smoothstep(0.08, 0.55, shoreBand) * smoothstep(0.95, 0.45, shoreBand);
-            float innerFoam = smoothstep(0.52, 0.92, shoreBand + surfWave2 * 0.16 * shoreBand);
-            float foam = clamp(max(outerSurf * 0.72, innerFoam * 0.95), 0.0, 1.0);
-            vec3 foamCol = mix(vec3(1.0, 0.97, 0.92), vec3(0.62, 0.74, 0.88), uNightMix);
-            waterCol = mix(waterCol, foamCol, foam * 0.88);
+            // At or below .08 both foam masks vanish, even at a wave peak.
+            if (shoreBand > 0.08) {
+              float surfWave1 = sin(depth * 11.0 - uTime * 2.6 + n1 * 4.2);
+              float surfWave2 = sin(depth * 6.5 - uTime * 1.9 + n2 * 3.8);
+              float outerSurf = smoothstep(0.55, 0.92, surfWave1 * 0.5 + 0.5) * smoothstep(0.08, 0.55, shoreBand) * smoothstep(0.95, 0.45, shoreBand);
+              float innerFoam = smoothstep(0.52, 0.92, shoreBand + surfWave2 * 0.16 * shoreBand);
+              float foam = clamp(max(outerSurf * 0.72, innerFoam * 0.95), 0.0, 1.0);
+              vec3 foamCol = mix(vec3(1.0, 0.97, 0.92), vec3(0.62, 0.74, 0.88), uNightMix);
+              waterCol = mix(waterCol, foamCol, foam * 0.88);
+            }
 
             vec3 viewDir = normalize(cameraPosition - vWorldPos);
             vec3 fakeNorm = normalize(vec3((n1 - 0.5) * 0.32 + (n3 - 0.5) * 0.18, 1.0, (n2 - 0.5) * 0.32 + (n3 - 0.5) * 0.18));
             vec3 halfVec = normalize(normalize(uSunDir) + viewDir);
-            float broadGlint = pow(max(dot(fakeNorm, halfVec), 0.0), 22.0) * 0.42;
-            float crispSparkle = pow(max(dot(fakeNorm, halfVec), 0.0), 110.0) * 1.35;
+            float highlight = max(dot(fakeNorm, halfVec), 0.0);
+            float broadGlint = pow(highlight, 22.0) * 0.42;
+            float crispSparkle = pow(highlight, 110.0) * 1.35;
             float spec = broadGlint + crispSparkle;
             float sparkle = smoothstep(0.30, 0.75, spec + crest * 0.28 * spec);
             waterCol = mix(waterCol, uReflectColor, clamp(spec * 0.85 + sparkle * 0.52, 0.0, 0.92));

@@ -49,7 +49,7 @@ function updateCompass() {
         if (buffChipEl) {
           if (state.activeBuff && state.activeBuff.until > Date.now()) {
             const remSec = Math.ceil((state.activeBuff.until - Date.now()) / 1000);
-            buffChipEl.textContent = `${state.activeBuff.label} • ${remSec}s`;
+            hudText(buffChipEl,`${state.activeBuff.label} • ${remSec}s`);
             buffChipEl.classList.add('show');
           } else {
             if (state.activeBuff) state.activeBuff = null;
@@ -57,7 +57,7 @@ function updateCompass() {
           }
         }
 
-        compassDistEl.textContent = `${targetLabel} • ${Math.round(bestDist)} m`;
+        hudText(compassDistEl,`${targetLabel} • ${Math.round(bestDist)} m`);
       }
 const skySunset = {
         top: new THREE.Color(0x4b5699),

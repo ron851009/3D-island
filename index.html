@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.10.8 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.10.9 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
@@ -19,34 +19,34 @@
 <script defer src="./js/three.min.js?v=e88777b710dc"></script>
 <script defer src="./js/GLTFLoader.js?v=a28027492ae4"></script>
 
-<script defer src="./js/assets.js?v=b1f4fa773c28"></script>
+<script defer src="./js/assets.js?v=dd95fd334518"></script>
 <script defer src="./js/storage.js?v=9dd8ad51a3f4"></script>
 <script defer src="./js/audio.js?v=6be87257c1c4"></script>
 <script defer src="./js/terrain.js?v=8a9d64c3cd46"></script>
-<script defer src="./js/scene.js?v=12d31902f034"></script>
+<script defer src="./js/scene.js?v=d02e358b3e3d"></script>
 <script defer src="./js/village.js?v=9fc6da806540"></script>
-<script defer src="./js/forest.js?v=5a745f6d4f41"></script>
-<script defer src="./js/coast.js?v=97c2ea2cc80b"></script>
+<script defer src="./js/forest.js?v=8f55ade15edd"></script>
+<script defer src="./js/coast.js?v=4e1a68e1f08a"></script>
 <script defer src="./js/effects.js?v=442f37947a5d"></script>
-<script defer src="./js/islands.js?v=a9946eccd355"></script>
-<script defer src="./js/regions.js?v=d40f9d78093e"></script>
+<script defer src="./js/islands.js?v=c40ca25f08b7"></script>
+<script defer src="./js/regions.js?v=f85c106ede24"></script>
 <script defer src="./js/ocean.js?v=cef9ec265761"></script>
-<script defer src="./js/rides.js?v=8327b7823ad0"></script>
+<script defer src="./js/rides.js?v=10710c01ded9"></script>
 <script defer src="./js/character.js?v=a37b9eb768d1"></script>
 <script defer src="./js/state.js?v=f8abddb8995f"></script>
-<script defer src="./js/input.js?v=a953b9372cfc"></script>
+<script defer src="./js/input.js?v=a6a9cb63772c"></script>
 <script defer src="./js/journal.js?v=d5c4eb2b528b"></script>
 <script defer src="./js/housing.js?v=5ac185372dcb"></script>
-<script defer src="./js/ui.js?v=c6b976e32b8f"></script>
+<script defer src="./js/ui.js?v=40d2c3db2537"></script>
 <script defer src="./js/map.js?v=5f03d7249e04"></script>
-<script defer src="./js/sky.js?v=f0de31078637"></script>
-<script defer src="./js/gardens.js?v=26cf3a030cdd"></script>
+<script defer src="./js/sky.js?v=40f20020433d"></script>
+<script defer src="./js/gardens.js?v=d7e16fa29823"></script>
 <script defer src="./js/animals.js?v=cdc0d6b8fdd6"></script>
-<script defer src="./js/loop.js?v=78547101e8a3"></script>
+<script defer src="./js/loop.js?v=2a4c009fe7c0"></script>
 <script defer src="./js/physics.js?v=940a910cec8a"></script>
 <script defer src="./js/camera.js?v=e99d1a9cafdb"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=9267b9299261"></script>
+<script defer src="./js/perf.js?v=e87df419e9a8"></script>
 <script defer src="./js/debug.js?v=c1db7ebae3ba"></script>
 </head>
 <body>
@@ -386,8 +386,8 @@
     <button id="perf-readout" type="button" aria-label="開啟效能報表">
       <strong id="perf-fps">— FPS</strong><span id="perf-ms">等待取樣</span>
     </button>
-    <button id="perf-a" type="button" aria-pressed="true">A 原版</button>
-    <button id="perf-b" type="button" aria-pressed="false">B 輕盈</button>
+    <button id="perf-a" type="button" aria-pressed="false">A 原版</button>
+    <button id="perf-b" type="button" aria-pressed="true">B 輕盈</button>
   </aside>
   <dialog id="perf-panel" aria-labelledby="perf-title">
     <header>
@@ -398,10 +398,10 @@
     <section id="perf-scroll" tabindex="0">
       <div class="perf-guide">
       <div class="perf-modes" role="group" aria-label="操作手感">
-        <button type="button" id="perf-mode-a" aria-pressed="true">A　原版</button>
-        <button type="button" id="perf-mode-b" aria-pressed="false">B　輕盈</button>
+        <button type="button" id="perf-mode-a" aria-pressed="false">A　原版</button>
+        <button type="button" id="perf-mode-b" aria-pressed="true">B　輕盈</button>
       </div>
-      <p>在同一處，各用 20 秒左右轉視角、起步和急停。點 A／B 切換，點 FPS 看結果。</p>
+      <p>預設使用 B 輕盈。點 A／B 切換，點 FPS 看結果。想觀察長時間表現，請維持同一模式玩 10 分鐘。</p>
       <p class="perf-note">B 加快戶外鏡頭跟隨及陸地起停、轉身。兩組速度上限與畫質相同。</p>
       <p id="perf-env"></p>
       </div>
@@ -411,8 +411,8 @@
         <tbody id="perf-rows"></tbody>
       </table>
       <p class="perf-note">轉向落差是戶外橫滑時，鏡頭追隨角度與手指目標的差距。請用相近的滑動速度比較。</p>
-      <p class="perf-note">每組保留最近 7,200 幀。1% Low 需滿 100 幀。P95 表示 95% 的樣本耗時在這個值以內。分項為每幀平均，包含在更新時間內。</p>
-      <p class="perf-note">觸控計時從該幀第一筆搖桿或鏡頭滑動事件到送出繪圖，未包含螢幕顯示時間。GPU 採非同步抽樣。資料只留在本頁，重新整理會回到 A。</p>
+      <p class="perf-note">主表每組保留最近 7,200 幀。「複製摘要」另含每組最近 20 段趨勢，每段約 60 秒。1% Low 需滿 100 幀。P95 表示 95% 的樣本耗時在這個值以內。更新分項為每幀平均。各項 P95 不能直接相加。</p>
+      <p class="perf-note">觸控計時從該幀第一筆搖桿或鏡頭滑動事件到送出繪圖，未包含螢幕顯示時間。GPU 採非同步抽樣。資料只留在本頁，重新整理會回到 B。</p>
       <textarea id="perf-text" readonly hidden aria-label="長按選取並複製監測摘要"></textarea>
       </div>
     </section>

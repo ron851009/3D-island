@@ -827,6 +827,26 @@ const crabs = [];
 const crabMat = new THREE.MeshStandardMaterial({ color: 0xe64833, roughness: 0.55 });
 const crabBellyMat = new THREE.MeshStandardMaterial({ color: 0xf6a87a, roughness: 0.7 });
 const crabSpots = [[15, 22], [19, 21], [23, 15], [12, 26], [28, 12]];
+// Each crab keeps its own two moving instance buffers. All eight joints
+// keep their original pivot, phase, angles and two independent cylinders.
+const crabLimbGeometry=[
+  new THREE.CylinderGeometry(.018,.016,.18,4),
+  new THREE.CylinderGeometry(.015,.01,.18,4)
+];
+// Includes every rotation of both segments around all eight local pivots.
+for(const geo of crabLimbGeometry)geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(),.8);
+const crabJoint=new THREE.Matrix4(),crabPart=new THREE.Matrix4();
+function poseCrabLegs(cr,phase){
+  for(let i=0;i<cr.legs.length;i++){
+    const leg=cr.legs[i];
+    crabJoint.makeRotationY(Math.sin(phase+leg.idx*1.4+cr.phase)*.28);
+    crabJoint.setPosition(leg.side*.24,.14,.08-leg.idx*.085);
+    for(let j=0;j<2;j++){
+      cr.limbs[j].setMatrixAt(i,crabPart.multiplyMatrices(crabJoint,leg.parts[j]));
+    }
+  }
+  for(const batch of cr.limbs)batch.instanceMatrix.needsUpdate=true;
+}
 crabSpots.forEach(([cx, cz]) => {
         const cg = new THREE.Group();
         const shell = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), crabMat);
@@ -859,23 +879,22 @@ crabSpots.forEach(([cx, cz]) => {
         const clawL = makeClaw(-1);
         const clawR = makeClaw(1);
 
-        // 8 bent walking legs
-        const crabLegs = [];
-        [-1, 1].forEach((side) => {
-          for (let j = 0; j < 4; j++) {
-            const lg = new THREE.Group();
-            lg.position.set(side * 0.24, 0.14, 0.08 - j * 0.085);
-            const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.016, 0.18, 4), crabMat);
-            seg1.rotation.z = side * 1.1;
-            seg1.position.set(side * 0.08, 0.01, 0);
-            const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.01, 0.18, 4), crabMat);
-            seg2.rotation.z = side * 0.3;
-            seg2.position.set(side * 0.17, -0.08, 0);
-            lg.add(seg1, seg2);
-            cg.add(lg);
-            crabLegs.push({ mesh: lg, side, idx: j });
-          }
+        const limbs=crabLimbGeometry.map(geo=>{
+          const batch=new THREE.InstancedMesh(geo,crabMat,8);
+          batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          batch.frustumCulled=true;
+          fixedLocal(batch);
+          cg.add(batch);
+          return batch;
         });
+        const crabLegs=[];
+        for(const side of [-1,1]){
+          const parts=[
+            new THREE.Matrix4().makeRotationZ(side*1.1).setPosition(side*.08,.01,0),
+            new THREE.Matrix4().makeRotationZ(side*.3).setPosition(side*.17,-.08,0)
+          ];
+          for(let idx=0;idx<4;idx++)crabLegs.push({side,idx,parts});
+        }
 
         cg.add(shell, under, clawL, clawR);
         const cy = Math.max(WATER_LEVEL + 0.05, getTerrainHeight(cx, cz));
@@ -885,7 +904,7 @@ crabSpots.forEach(([cx, cz]) => {
           group: cg,
           clawL,
           clawR,
-          legs: crabLegs,
+          legs: crabLegs, limbs,
           x: cx,
           z: cz,
           homeX: cx,

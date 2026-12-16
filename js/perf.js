@@ -1,22 +1,66 @@
 'use strict';
-// Session only. A is the unaltered control path even with monitoring enabled.
-let islandLightFeel = false;
+// Session only. B is the default. A keeps the original controls for comparison.
+let islandLightFeel = true;
 const islandPerf = (() => {
   const byId = id => document.getElementById('perf-' + id);
   const live = byId('live'), panel = byId('panel'), status = byId('status');
   const emotes = document.getElementById('emote-popover');
   const limit = 7200;
-  const keys = ['gap','touch','orbit','update','submit','collision','occlusion','models','sectors','calls','triangles','gpu'];
+  const keys = ['gap','touch','queue','toRender','orbit','update','submit','collision','occlusion','models','sectors','calls','triangles','gpu'];
   const frame = {};
-  let groups = {}, mode = 'A', running = false, showing = false, probe = null;
+  let groups = {}, mode = 'B', running = false, showing = false, probe = null;
   let turning = false, previous = null, touchAt = null, startAt, renderAt, recent = 0, count = 0;
-  let settings = null, gpuAvailable = false, notice = '';
+  let receivedAt, settings = null, gpuAvailable = false, notice = '';
 
   // Bounded, lazy allocation. No sorting, layout reads or table writes while playing.
   function group() {
-    const data = { n: 0, cursor: 0, duration: 0 };
+    const data = { n: 0, cursor: 0, duration: 0, total: 0, segments: [] };
     for (const k of keys) data[k] = new Float32Array(limit);
     return data;
+  }
+  // Count active time per mode, independent of the 7,200-frame detail window.
+  // Keep each frame whole, including any hitch at the boundary. A bounded
+  // histogram lets long sessions retain a touch P95 without sorting in play.
+  function addSegmentFrame(g) {
+    const history = g.segments;
+    let s = history[history.length - 1];
+    if (!s || s.ms >= 60000 - 1e-6) {
+      s = { id: s ? s.id + 1 : 1, ms: 0, n: 0, slow: 0, calls: 0, triangles: 0,
+        touches: 0, delays: new Uint32Array(502) };
+      if (history.length === 20) history.shift();
+      history.push(s);
+    }
+    g.total += frame.gap;
+    s.ms += frame.gap;
+    s.n++;
+    if (frame.gap > 33.3) s.slow++;
+    s.calls += frame.calls;
+    s.triangles += frame.triangles;
+    if (Number.isFinite(frame.touch)) {
+      s.touches++;
+      s.delays[Math.min(501, Math.ceil(frame.touch))]++;
+    }
+  }
+  function segmentReport() {
+    const lines = [];
+    for (const name of ['A','B']) {
+      const g = groups[name];
+      if (!g?.n) continue;
+      lines.push(name + ' 累計取樣 ' + (g.total / 1000).toFixed(1) + ' 秒');
+      for (const s of g.segments) {
+        let p95 = '—', rank = Math.ceil(s.touches * .95);
+        for (let i = 0; rank > 0 && i < s.delays.length; i++) {
+          rank -= s.delays[i];
+          if (rank <= 0) p95 = i === 501 ? '>500' : String(i);
+        }
+        lines.push([name + s.id, (s.ms / 1000).toFixed(1), (1000 * s.n / s.ms).toFixed(1),
+          (100 * s.slow / s.n).toFixed(1) + '%', s.touches, p95,
+          Math.round(s.calls / s.n), Math.round(s.triangles / s.n)].join(' ｜ '));
+      }
+    }
+    if (lines.length) lines.unshift('各組最近 20 段，每段約 60 秒，不含暫停，末段可不足 60 秒。',
+      '段次 ｜ 秒 ｜ FPS ｜ 超過 33.3 ms ｜ 觸控幀 ｜ 觸控→送繪 P95 ms（無條件進位） ｜ 每幀繪製 ｜ 每幀三角形');
+    return lines;
   }
   function environment() {
     const gl = renderer.getContext();
@@ -72,7 +116,11 @@ const islandPerf = (() => {
     if (touchAt !== null || !Number.isFinite(stamp) || stamp <= 0) return;
     // Safari versions may use epoch timestamps. Ignore clocks we cannot translate.
     const t = stamp > 1e12 ? stamp - performance.timeOrigin : stamp;
-    if (t >= 0 && t <= performance.now()) touchAt = t;
+    const now = performance.now();
+    if (t >= 0 && t <= now) {
+      touchAt = t;
+      receivedAt = now;
+    }
   }
   function beginFrame(now) {
     if (!running || showing) return null;
@@ -94,7 +142,7 @@ const islandPerf = (() => {
       turning = false;
       touchAt = null;
       byId('fps').textContent = '— FPS';
-      byId('ms').textContent = Math.floor(groups[mode].duration / 1000) + ' 秒 · 取樣中';
+      byId('ms').textContent = Math.floor(groups[mode].total / 1000) + ' 秒 · 取樣中';
       live.hidden = false;
       return null;
     }
@@ -114,6 +162,8 @@ const islandPerf = (() => {
     probe.end();
     frame.submit = submitted - renderAt;
     frame.touch = touchAt === null ? NaN : submitted - touchAt;
+    frame.queue = touchAt === null ? NaN : receivedAt - touchAt;
+    frame.toRender = touchAt === null ? NaN : renderAt - receivedAt;
     touchAt = null;
     // Measure only the smoothing gap while dragging, before any wall correction.
     frame.orbit = turning && !state.inHouse && !state.sittingSpot && !state.ferrisRiding &&
@@ -125,22 +175,25 @@ const islandPerf = (() => {
     frame.gpu = probe.ms ?? NaN;
     gpuAvailable = probe.supported;
     const g = groups[mode], i = g.cursor;
-    g.duration += frame.gap - g.gap[i];
+    addSegmentFrame(g);
+    const expired = g.gap[i];
     for (const key of keys) g[key][i] = frame[key];
+    g.duration += g.gap[i] - expired;
     g.cursor = (i + 1) % limit;
     g.n = Math.min(limit, g.n + 1);
     recent += frame.gap;
     count++;
     if (recent >= 500) {
       byId('fps').textContent = (1000 * count / recent).toFixed(1) + ' FPS';
-      byId('ms').textContent = (recent / count).toFixed(1) + ' ms · ' + Math.floor(g.duration / 1000) + ' 秒';
+      byId('ms').textContent = (recent / count).toFixed(1) + ' ms · ' + Math.floor(g.total / 1000) + ' 秒';
       recent = count = 0;
     }
   }
 
   // Calculate percentiles only on demand. The slowest 1% use mean frame time.
   const labels = ['取樣秒數','幀數','平均 FPS','1% Low FPS','平均幀時 ms','幀時 P95 ms','超過 33.3 ms',
-    '觸控幀數','觸控→送繪 P50 ms','觸控→送繪 P95 ms','轉向落差 P50 °','更新合計 ms','↳ 主角移動碰撞','↳ 鏡頭與遮擋',
+    '觸控幀數','觸控→送繪 P50 ms','觸控→送繪 P95 ms','觸控→接收 P95 ms','接收→繪圖前 P95 ms',
+    '轉向落差 P50 °','更新合計 ms','↳ 主角移動碰撞','↳ 鏡頭與遮擋',
     '↳ 角色與動物','↳ 場景分區與細節','繪圖提交 ms','GPU 抽樣 ms','GPU 樣本數','每幀繪製次數','每幀三角形'];
   function stats(g) {
     if (!g?.n) return labels.map(() => '—');
@@ -153,7 +206,8 @@ const islandPerf = (() => {
     return [(g.duration / 1000).toFixed(1), n, (1000 / mean(gaps)).toFixed(1),
       n >= 100 ? (1000 / mean(gaps.subarray(-Math.ceil(n / 100)))).toFixed(1) : '—',
       avg('gap',1), pct(gaps,.95), (100 * gaps.filter(x => x > 33.3).length / n).toFixed(1) + '%',
-      touches.length, pct(touches,.5), pct(touches,.95), pct(sorted('orbit'),.5), avg('update'), avg('collision'), avg('occlusion'),
+      touches.length, pct(touches,.5), pct(touches,.95), pct(sorted('queue'),.95), pct(sorted('toRender'),.95),
+      pct(sorted('orbit'),.5), avg('update'), avg('collision'), avg('occlusion'),
       avg('models'), avg('sectors'), avg('submit'), gpu.length ? mean(gpu).toFixed(2) : gpuAvailable ? '待取樣' : '不支援',
       gpu.length, avg('calls',0), avg('triangles',0)];
   }
@@ -169,9 +223,10 @@ const islandPerf = (() => {
     byId('env').textContent = config.env;
     byId('rows').innerHTML = labels.map((label,i) =>
       '<tr><th scope="row">' + label + '</th><td>' + a[i] + '</td><td>' + b[i] + '</td></tr>').join('');
-    byId('text').value = ['夕陽燈塔島 V6.10.8 · A 原版 / B 輕盈', config.env,
+    byId('text').value = ['夕陽燈塔島 V6.10.9 · A 原版 / B 輕盈', config.env,
       '天色 ' + config.sky + ' · 天氣 ' + config.weather, ...labels.map((label,i) => label + '  ' + a[i] + ' / ' + b[i]),
-      '觸控僅計每幀第一筆遊戲滑動至繪圖提交，不含螢幕顯示。轉向落差為戶外橫滑時的平滑角差，受滑動速度影響。更新分項單位 ms。'].join('\n');
+      '主表各組保留最近 7,200 幀。觸控僅計每幀第一筆遊戲滑動至繪圖提交，不含螢幕顯示。接收指遊戲處理滑動的時間。P95 各自計算，不能相加。',
+      '轉向落差為戶外橫滑時的平滑角差，受滑動速度影響。更新分項單位 ms。', ...segmentReport()].join('\n');
     byId('text').hidden = true;
     byId('copy').disabled = !hasData;
     byId('clear').disabled = !hasData && !settings;
@@ -236,6 +291,7 @@ const islandPerf = (() => {
     a:() => setMode('A'), b:() => setMode('B'),
     'mode-a':() => setMode('A'), 'mode-b':() => setMode('B') };
   for (const id in actions) byId(id).addEventListener('click', actions[id]);
+  setMode(mode);
   panel.addEventListener('cancel', e => { e.preventDefault(); closePanel(); });
   panel.addEventListener('keydown', e => e.stopPropagation());
   document.addEventListener('visibilitychange', pause);

@@ -144,6 +144,8 @@ detailZone(wfX,wfZ,root=>{
             bloom.setMatrixAt(bloom.count++,matrix.makeTranslation(fx,fy+.48,fz));
           }
         }
+        boundFixedInstances(stems);
+        boundFixedInstances(...blooms);
 });
       }
 const crystalClusters = [];

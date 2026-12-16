@@ -177,6 +177,21 @@ function seedGardens69(){
     skirt.instanceMatrix=mesh.instanceMatrix;skirt.frustumCulled=false;skirt.count=0;
     mesh.add(skirt);
    }
+   // Both layers use the same instance matrix. Keep even the outermost
+   // leaves in the view test and never separate a flower from its base.
+   const bounds=new THREE.Box3();
+   mesh.traverse(o=>{
+    fixedLocal(o);
+    o.geometry.computeBoundingBox();
+    bounds.union(o.geometry.boundingBox);
+   });
+   const sphere=bounds.getBoundingSphere(new THREE.Sphere());
+   for(const p of sites){
+    p.bound=sphere.clone().applyMatrix4(p.matrix);
+    p.bound.radius+=.5;
+    p.selected=p.drawn=false;
+   }
+   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
    return {mesh,sites,flower,x:Infinity,z:Infinity};
   });
  }
@@ -188,9 +203,25 @@ function updateGardens69(x,z,high,indoors){
   if(g.high!==high||Math.hypot(g.x-x,g.z-z)>1.3){
    g.x=x;g.z=z;g.high=high;
    const range=(g.flower?26:39)*(high?1:.7);
+   for(const p of g.sites)p.selected=(x-p.x)**2+(z-p.z)**2<range*range;
+  }
+ }
+}
+// Called after the final camera pose is known, also during cinematics.
+function cullGardenInstances(){
+ for(const g of gardens69){
+  const mesh=g.mesh;
+  let changed=false;
+  for(const p of g.sites){
+   const draw=p.selected && (mesh.castShadow || sceneryView.intersectsSphere(p.bound));
+   if(p.drawn!==draw){p.drawn=draw;changed=true}
+  }
+  if(changed){
    let n=0;
-   for(const p of g.sites)if((x-p.x)**2+(z-p.z)**2<range*range)mesh.setMatrixAt(n++,p.matrix);
-   mesh.count=n;if(mesh.children.length)mesh.children[0].count=n;mesh.instanceMatrix.needsUpdate=true;
+   for(const p of g.sites)if(p.drawn)mesh.setMatrixAt(n++,p.matrix);
+   mesh.count=n;
+   if(mesh.children.length)mesh.children[0].count=n;
+   if(n)mesh.instanceMatrix.needsUpdate=true;
   }
   mesh.visible=mesh.count>0;
  }

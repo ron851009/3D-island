@@ -660,7 +660,6 @@ function fitPoolStones(root,kind){
   const mesh=new THREE.InstancedMesh(src.geometry.clone(),src.material.clone(),old.length);
   mesh.material.onBeforeCompile=stoneTone;
   mesh.castShadow=mesh.receiveShadow=true;
-  mesh.frustumCulled=false;
   mesh.name='pool-rock-'+kind;
   const tmp=new THREE.Object3D();
   old.forEach((o,i)=>{
@@ -672,6 +671,7 @@ function fitPoolStones(root,kind){
     root.remove(o);
     o.traverse(m=>m.geometry?.dispose());
   });
+  boundFixedInstances(mesh);
   root.add(mesh);
 }
 

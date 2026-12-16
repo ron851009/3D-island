@@ -1,4 +1,5 @@
 'use strict';
+let lastWishMarkup;
 function updateWishTracker() {
         if (!wishListEl || !wishProgressEl) return;
         let doneCount = 0;
@@ -15,8 +16,11 @@ function updateWishTracker() {
           }
           html += `<div class="wish-row${isDone ? ' done' : ''}"><span>${isDone ? '✅' : '⬜'}</span><span>${w.label}</span></div>`;
         });
-        wishProgressEl.textContent = `${doneCount}/${DAILY_WISHES.length}`;
-        wishListEl.innerHTML = html;
+        if (lastWishMarkup !== html) {
+          wishProgressEl.textContent = `${doneCount}/${DAILY_WISHES.length}`;
+          wishListEl.innerHTML = html;
+          lastWishMarkup = html;
+        }
         if (newlyDoneLabel) {
           audio.playShardCollect(4);
           awardShellCoins(30);

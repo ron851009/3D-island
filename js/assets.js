@@ -726,18 +726,70 @@ function streamScenery(x,z,preload=false){
     else if(!preload)gardenDemand(g,false);
   }
 }
+// Lock only local transforms known to be fixed. Moving parents still propagate.
+function fixedLocal(obj){
+  obj.updateMatrix();
+  obj.matrixAutoUpdate=false;
+}
+
+// r128 tests geometry.boundingSphere in both the camera and shadow passes.
+// Use only on fixed instances with private geometry. If several batches share
+// the geometry, include ALL of them in the same local-space bound.
+function boundFixedInstances(...batches){
+  const geo=batches[0].geometry, bounds=new THREE.Box3();
+  const part=new THREE.Box3(), matrix=new THREE.Matrix4();
+  geo.computeBoundingBox();
+  for(const mesh of batches){
+    for(let i=0;i<mesh.count;i++){
+      mesh.getMatrixAt(i,matrix);
+      bounds.union(part.copy(geo.boundingBox).applyMatrix4(matrix));
+    }
+  }
+  if(bounds.isEmpty())return;
+  geo.boundingSphere=bounds.expandByScalar(.05).getBoundingSphere(new THREE.Sphere());
+  for(const mesh of batches){
+    mesh.frustumCulled=true;
+    fixedLocal(mesh);
+  }
+}
+
+// These batches receive light but never cast into the shadow map. Their
+// source objects and independent sightline tests stay live off camera.
+const sceneryView=new THREE.Frustum(),sceneryClip=new THREE.Matrix4();
+function updateSceneryView(){
+  camera.updateMatrixWorld();
+  sceneryView.setFromProjectionMatrix(sceneryClip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+}
+function updateFarVisibility(group){
+  const batch=group.batch;
+  if(!batch)return;
+  batch.visible=batch.castShadow;
+  for(let i=0;!batch.visible && i<batch.count;i++){
+    batch.visible=sceneryView.intersectsSphere(group.bounds[i]);
+  }
+}
+
 // Partition repeated models so distant sectors can drop their GPU instance buffers.
 // Source meshes share immutable geometry/maps and retain their original raycast anchors.
 function batchFar(key,mesh){
+  fixedLocal(mesh);
+  if(mesh.parent?.parent===scene)fixedLocal(mesh.parent);
   mesh.updateWorldMatrix(true,false);
   const e=mesh.matrixWorld.elements;
   key=sectorAt(e[12],e[14]).id+'/'+key;
-  if(!farGroups.has(key))farGroups.set(key,{items:[],batch:null});
+  if(!farGroups.has(key))farGroups.set(key,{items:[],batch:null,bounds:[]});
   farGroups.get(key).items.push(mesh);
 }
 function updateDetails(){
-  if(state.inHouse)return;
+  if(state.inHouse){
+    // Keep outdoor distance levels frozen, but use the indoor camera for visibility.
+    updateSceneryView();
+    for(const group of farGroups.values())updateFarVisibility(group);
+    return;
+  }
   streamScenery(state.pos.x,state.pos.z);
+  updateSceneryView();
+  cullGardenInstances();
   const {x,z}=camera.position;
   const far=(Math.min(innerWidth,innerHeight)<600?145:205)+(state.gliding||state.balloonRiding?65:0);
   for(const group of farGroups.values()){
@@ -752,7 +804,10 @@ function updateDetails(){
       obj.visible=level===0;
       if(level===1)count++;
     }
-    if(!changed)continue;
+    if(!changed){
+      updateFarVisibility(group);
+      continue;
+    }
     if(!count){
       if(group.batch){
         scene.remove(group.batch);
@@ -775,13 +830,24 @@ function updateDetails(){
       const batch=group.batch=new THREE.InstancedMesh(first.geometry,mat,items.length);
       batch.receiveShadow=first.receiveShadow;
       batch.frustumCulled=false;
+      fixedLocal(batch);
+      if(!batch.geometry.boundingSphere)batch.geometry.computeBoundingSphere();
       batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       scene.add(batch);
     }
     const b=group.batch;
     b.count=0;
-    for(const obj of items)if(obj.userData.zoneLevel===1)b.setMatrixAt(b.count++,obj.matrixWorld);
+    for(const obj of items)if(obj.userData.zoneLevel===1){
+      const i=b.count++;
+      b.setMatrixAt(i,obj.matrixWorld);
+      // The shared geometry may differ slightly from the individually
+      // fitted base. Test the actual submitted shape, with an edge margin.
+      const bound=group.bounds[i]||(group.bounds[i]=new THREE.Sphere());
+      bound.copy(b.geometry.boundingSphere).applyMatrix4(obj.matrixWorld);
+      bound.radius+=.5;
+    }
     b.instanceMatrix.needsUpdate=true;
+    updateFarVisibility(group);
   }
 }
 function regionalTick(actor,d,time){

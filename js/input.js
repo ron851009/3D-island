@@ -6,15 +6,27 @@ let joyTouchId = null;
 let joyCenter = { x: 0, y: 0 };
 let joyStartT = 0;
 let joyMoved = false;
-function getJoyMax() {
-        return Math.max(38, Math.round((joyZone.clientWidth || 116) * 0.36));
+let joyMax = 0;
+let joyKnobDirty = false;
+// Only a live joystick drag needs to suppress native touch handling.
+// Keep the window listener passive for camera gestures and scrolling UI.
+function preventJoystickDefault(e) {
+        if (!e.cancelable) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === joyTouchId) {
+            e.preventDefault();
+            return;
+          }
+        }
       }
-function showFloatingJoystick(cx, cy) {
+function showFloatingJoystick(cx, cy, width, height) {
         const pad = 64;
-        const x = Math.max(pad, Math.min(window.innerWidth - pad, cx));
-        const y = Math.max(pad, Math.min(window.innerHeight - pad, cy));
+        const x = Math.max(pad, Math.min(width - pad, cx));
+        const y = Math.max(pad, Math.min(height - pad, cy));
         joyCenter.x = x;
         joyCenter.y = y;
+        joyMax = 0;
+        canvas.addEventListener('touchmove', preventJoystickDefault, { passive: false });
         joyZone.style.left = `${x.toFixed(1)}px`;
         joyZone.style.top = `${y.toFixed(1)}px`;
         joyZone.classList.remove('intro-hint');
@@ -22,15 +34,19 @@ function showFloatingJoystick(cx, cy) {
         joyKnob.style.transform = 'translate(0px, 0px)';
       }
 function hideFloatingJoystick() {
+        canvas.removeEventListener('touchmove', preventJoystickDefault);
         joyTouchId = null;
         joyMoved = false;
+        joyKnobDirty = false;
         input.joyX = 0;
         input.joyY = 0;
         joyKnob.style.transform = 'translate(0px, 0px)';
         joyZone.classList.remove('active');
       }
 function updateJoystick(clientX, clientY) {
-        const joyMax = getJoyMax();
+        // Read once per gesture, after the first touch has revealed the controls.
+        // Viewport changes cancel the active gesture in handleViewportChange.
+        if (!joyMax) joyMax = Math.max(38, Math.round((joyZone.clientWidth || 116) * 0.36));
         const dx = clientX - joyCenter.x;
         const dy = clientY - joyCenter.y;
         const dist = Math.hypot(dx, dy);
@@ -39,32 +55,35 @@ function updateJoystick(clientX, clientY) {
         const angle = Math.atan2(dy, dx);
         const nx = dist > 6 ? (Math.cos(angle) * clamped) / joyMax : 0;
         const ny = dist > 6 ? (Math.sin(angle) * clamped) / joyMax : 0;
+        if (input.joyX === nx && input.joyY === ny) return;
         input.joyX = nx;
         input.joyY = ny;
-        joyKnob.style.transform = `translate(${nx * joyMax}px, ${ny * joyMax}px)`;
+        joyKnobDirty = true;
+      }
+// Input is immediate. Only the cosmetic transform is coalesced before rendering.
+function flushJoystickKnob() {
+        if (!joyKnobDirty) return;
+        joyKnobDirty = false;
+        joyKnob.style.transform = `translate(${input.joyX * joyMax}px, ${input.joyY * joyMax}px)`;
       }
 window.addEventListener('touchmove', (e) => {
+        if (joyTouchId === null && camTouchId === null) return;
         for (let i = 0; i < e.changedTouches.length; i++) {
           const t = e.changedTouches[i];
           if (t.identifier === joyTouchId) {
-            if (e.cancelable) e.preventDefault();
-            updateJoystick(t.clientX, t.clientY);
             if (typeof islandPerf !== 'undefined') islandPerf.touch(e.timeStamp);
+            updateJoystick(t.clientX, t.clientY);
           } else if (t.identifier === camTouchId) {
             const dx = t.clientX - lastCamTouch.x;
+            if (typeof islandPerf !== 'undefined') islandPerf.touch(e.timeStamp, dx !== 0);
             const dy = t.clientY - lastCamTouch.y;
             lastCamTouch.x = t.clientX;
             lastCamTouch.y = t.clientY;
-            // Normalized camera sensitivity (consistent feel across phones & large tablets!)
-            const refDim = Math.max(320, Math.min(window.innerWidth, window.innerHeight));
-            const sensX = 2.6 / refDim;
-            const sensY = 2.0 / refDim;
-            state.camYaw -= dx * sensX;
-            if (typeof islandPerf !== 'undefined') islandPerf.touch(e.timeStamp, dx !== 0);
-            state.camPitch = Math.max(-0.18, Math.min(1.28, state.camPitch + dy * sensY));
+            state.camYaw -= dx * lastCamTouch.sensX;
+            state.camPitch = Math.max(-0.18, Math.min(1.28, state.camPitch + dy * lastCamTouch.sensY));
           }
         }
-      }, { passive: false });
+      }, { passive: true, capture: true });
 window.addEventListener('touchend', (e) => {
         for (let i = 0; i < e.changedTouches.length; i++) {
           const t = e.changedTouches[i];
@@ -92,23 +111,27 @@ window.addEventListener('touchcancel', () => {
         hideFloatingJoystick();
       });
 let camTouchId = null;
-const lastCamTouch = { x: 0, y: 0 };
+const lastCamTouch = { x: 0, y: 0, sensX: 0, sensY: 0 };
 const tapStart = { x: 0, y: 0, t: 0 };
 canvas.addEventListener('touchstart', (e) => {
         if (!state.started) return;
         audio.init();
+        const width = window.innerWidth, height = window.innerHeight;
         for (let i = 0; i < e.changedTouches.length; i++) {
           const t = e.changedTouches[i];
-          const inLeftMoveZone = (t.clientX < window.innerWidth * 0.46) && (t.clientY > window.innerHeight * 0.34);
+          const inLeftMoveZone = (t.clientX < width * 0.46) && (t.clientY > height * 0.34);
           if ((!currentView() || state.sailing) && inLeftMoveZone && joyTouchId === null) {
             joyTouchId = t.identifier;
             joyStartT = performance.now();
             joyMoved = false;
-            showFloatingJoystick(t.clientX, t.clientY);
+            showFloatingJoystick(t.clientX, t.clientY, width, height);
           } else if (camTouchId === null) {
             camTouchId = t.identifier;
             lastCamTouch.x = t.clientX;
             lastCamTouch.y = t.clientY;
+            const refDim = Math.max(320, Math.min(width, height));
+            lastCamTouch.sensX = 2.6 / refDim;
+            lastCamTouch.sensY = 2.0 / refDim;
             tapStart.x = t.clientX;
             tapStart.y = t.clientY;
             tapStart.t = performance.now();

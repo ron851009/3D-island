@@ -57,7 +57,7 @@ function updateView(){
         }
         if(!mode)return;
         if(mode==='flight'){
-          flightLabel.textContent=balloonState.targetY>30?'🎈 升空中':'🎈 降落中';
+          hudText(flightLabel,balloonState.targetY>30?'🎈 升空中':'🎈 降落中');
         }
         const now=performance.now();
         if(state.fishingPhase!=='idle'||(mode==='boat' && (input.joyX||input.joyY))||joyTouchId!==null||mouseDragging||camTouchId!==null||
@@ -67,6 +67,10 @@ function updateView(){
         classes.toggle('quiet',now-lastViewInput>=3000);
         classes.toggle('immersed',now-lastViewInput>=5000);
       }
+// Keep the HUD responsive without replacing identical text nodes each frame.
+function hudText(element,value){
+  if(element.textContent!==value)element.textContent=value;
+}
 function animate(now) {
         animId = requestAnimationFrame(animate);
         // Use the raw rAF timestamp, independent of the physics timestep cap.
@@ -208,6 +212,7 @@ function animate(now) {
 
         if (state.started) {
           // Combine keyboard & touch joystick input
+          flushJoystickKnob();
           let moveX = input.joyX;
           let moveY = input.joyY;
           if (input.keys['KeyW'] || input.keys['ArrowUp']) moveY -= 1;
@@ -247,28 +252,28 @@ function animate(now) {
 
           gliderGroup.visible = state.gliding;
           if (inUpdraft && (state.gliding || !state.grounded)) {
-            statusChipEl.textContent = '🌀 乘著上升氣流';
+            hudText(statusChipEl,'🌀 乘著上升氣流');
             statusChipEl.classList.add('show');
           } else if (state.gliding) {
-            statusChipEl.textContent = '🪂 滑翔中';
+            hudText(statusChipEl,'🪂 滑翔中');
             statusChipEl.classList.add('show');
           } else if (state.trainRiding) {
-            statusChipEl.textContent = '🚂 夕陽環島觀光小火車漫遊中';
+            hudText(statusChipEl,'🚂 夕陽環島觀光小火車漫遊中');
             statusChipEl.classList.add('show');
           } else if (state.ferrisRiding) {
-            statusChipEl.textContent = '🎡 夕陽摩天輪 · 第 ' + (state.ferrisGondolaIdx+1) + ' 車廂';
+            hudText(statusChipEl,'🎡 夕陽摩天輪 · 第 ' + (state.ferrisGondolaIdx+1) + ' 車廂');
             statusChipEl.classList.add('show');
           } else if (state.balloonRiding) {
-            statusChipEl.textContent = balloonState.targetY > 30 ? '🎈 熱氣球升空前往雲端浮空島' : '🎈 熱氣球緩緩降落回村莊';
+            hudText(statusChipEl,balloonState.targetY > 30 ? '🎈 熱氣球升空前往雲端浮空島' : '🎈 熱氣球緩緩降落回村莊');
             statusChipEl.classList.add('show');
           } else if (state.sailing) {
-            statusChipEl.textContent = '⛵ 乘風航行中';
+            hudText(statusChipEl,'⛵ 乘風航行中');
             statusChipEl.classList.add('show');
           } else if (state.sittingSpot || state.emote==='sit') {
-            statusChipEl.textContent = restText(currentView())[0];
+            hudText(statusChipEl,restText(currentView())[0]);
             statusChipEl.classList.add('show');
           } else if (state.inWater) {
-            statusChipEl.textContent = '🌊 游泳中';
+            hudText(statusChipEl,'🌊 游泳中');
             statusChipEl.classList.add('show');
           } else {
             statusChipEl.classList.remove('show');
@@ -369,7 +374,6 @@ function animate(now) {
 
           // V23.1: Lockstep Vehicle Cabin & Seat Physics (Zero Drift, Zero Collider Shove!)
           if (state.trainRiding && window.__trainCarriage) {
-            window.__trainCarriage.updateMatrixWorld(true);
             const wp = new THREE.Vector3();
             (window.__trainCarriage.userData.seatAnchor || window.__trainCarriage).getWorldPosition(wp);
             state.pos.copy(wp);
@@ -379,7 +383,6 @@ function animate(now) {
             state.gliding = false;
             state.inWater = false;
           } else if (state.ferrisRiding) {
-            ferrisGroup.updateMatrixWorld(true);
             const wp = new THREE.Vector3();
             ferrisGondolas[state.ferrisGondolaIdx].userData.seatAnchor.getWorldPosition(wp);
             state.pos.copy(wp);
@@ -394,7 +397,6 @@ function animate(now) {
             balloonState.y += step;
             positionBalloon(balloonState.y);
             hotAirBalloon.rotation.y = Math.sin(elapsed * 0.45) * 0.1;
-            hotAirBalloon.updateMatrixWorld(true);
             const wp = new THREE.Vector3();
             (hotAirBalloon.userData.seatAnchor || hotAirBalloon).getWorldPosition(wp);
             state.pos.copy(wp);
@@ -443,7 +445,6 @@ function animate(now) {
             boatGroup.position.set(boatState.x, 0.14 + Math.sin(elapsed * 1.6) * 0.11, boatState.z);
             boatGroup.rotation.y = boatState.yaw;
             boatGroup.rotation.z = Math.sin(elapsed * 1.4) * 0.08;
-            boatGroup.updateMatrixWorld(true);
             const wp = new THREE.Vector3();
             boatSeatAnchor.getWorldPosition(wp);
             state.pos.copy(wp);
@@ -1070,12 +1071,12 @@ function animate(now) {
             }
           }
           if (!toastActive && state.whisperTimer > 0 && !document.body.classList.contains('photo-mode')) {
-            loreTitleEl.textContent = state.whisperTitle;
-            loreTextEl.textContent = state.whisperText;
+            hudText(loreTitleEl,state.whisperTitle);
+            hudText(loreTextEl,state.whisperText);
             loreBannerEl.classList.add('show');
           } else if (!toastActive && activeLore && !document.body.classList.contains('photo-mode')) {
-            loreTitleEl.textContent = activeLore.title;
-            loreTextEl.textContent = activeLore.text;
+            hudText(loreTitleEl,activeLore.title);
+            hudText(loreTextEl,activeLore.text);
             loreBannerEl.classList.add('show');
           } else {
             loreBannerEl.classList.remove('show');
@@ -1196,7 +1197,7 @@ function animate(now) {
           } else {
             if (glideChallenge.active) {
               glideChallenge.timer += dt;
-              glideTimeTextEl.textContent = `${glideChallenge.timer.toFixed(1)}s`;
+              hudText(glideTimeTextEl,`${glideChallenge.timer.toFixed(1)}s`);
               if (state.grounded && glideChallenge.timer > 2.0) {
                 glideChallenge.active = false;
                 glideChallenge.resetTimer = 1.5;
@@ -1358,7 +1359,8 @@ function animate(now) {
         playerShadow.material.opacity = Math.max(0.12, 0.72 - altAboveGround * 0.045);
 
         // Update Smooth Continuous Silk Red Scarf Ribbon (anchored to actual neck collar in world space!)
-        playerGroup.updateMatrixWorld(true);
+        // r128 getWorldPosition updates the anchor and its ancestors.
+        // The rest of the character tree updates once at render time.
         const neckPos = new THREE.Vector3();
         if (glbProtagonist.ready && (glbProtagonist.bones.neck || glbProtagonist.bones.spine2)) {
           (glbProtagonist.bones.neck || glbProtagonist.bones.spine2).getWorldPosition(neckPos);
@@ -1630,9 +1632,7 @@ function animate(now) {
           cr.clawR.rotation.x = alert || cr.happyTimer > 0 ? -0.65 - wave : -wave * 0.5;
           // Scuttling 8-leg alternating crawl
           const scuttleRate = alert ? 20 : 10;
-          cr.legs.forEach((l) => {
-            l.mesh.rotation.y = Math.sin(elapsed * scuttleRate + l.idx * 1.4 + cr.phase) * 0.28;
-          });
+          poseCrabLegs(cr,elapsed*scuttleRate);
         });
 
         // V11: Animate Swirling Blossom Petals over West Ruins Plaza
@@ -2317,32 +2317,32 @@ function animate(now) {
         let showPetBtn = false;
 
         if (uiAllowed && state.trainRiding) {
-          petBtn.textContent = '🚂 下車';
+          hudText(petBtn,'🚂 下車');
           showPetBtn = true;
         } else if (uiAllowed && state.ferrisRiding) {
-          petBtn.textContent = '🎡 離開摩天輪';
+          hudText(petBtn,'🎡 離開摩天輪');
           showPetBtn = true;
         } else if (uiAllowed && state.balloonRiding) {
           showPetBtn = false;
         } else if (uiAllowed && (state.sittingSpot || (state.emote==='sit' && !state.sailing))) {
-          petBtn.textContent = restText(currentView())[1];
+          hudText(petBtn,restText(currentView())[1]);
           showPetBtn = true;
         } else if (uiAllowed && state.sailing) {
-          petBtn.textContent = '⚓ 下船';
+          hudText(petBtn,'⚓ 下船');
           showPetBtn = true;
         } else if (state.nearestInteract) {
           const interaction=state.nearestInteract;
           if(interaction.type==='rest' && interaction.spot){
             const name=interaction.spot.name||'';
             const action=restText(name)[1];
-            petBtn.textContent=name.includes('沙發')?'🛋️ 坐上沙發':
-              action==='站起來' && name.includes('長椅')?'🪑 坐上長椅':interaction.label;
-          }else petBtn.textContent=interaction.label;
+            hudText(petBtn,name.includes('沙發')?'🛋️ 坐上沙發':
+              action==='站起來' && name.includes('長椅')?'🪑 坐上長椅':interaction.label);
+          }else hudText(petBtn,interaction.label);
           showPetBtn = true;
         } else if (state.nearestAnimal) {
           const na = state.nearestAnimal;
           const feedable = ['rabbit', 'fox', 'deer', 'cat'].includes(na.species) && cropSnacks > 0 && !na.obj.snackFollowing;
-          petBtn.textContent = feedable ? `🌻 餵食點心結伴（剩 ${cropSnacks}）` : na.label;
+          hudText(petBtn,feedable ? `🌻 餵食點心結伴（剩 ${cropSnacks}）` : na.label);
           showPetBtn = true;
         }
 
@@ -2352,13 +2352,13 @@ function animate(now) {
         if (showFishBtn) {
           fishBtn.style.display = 'inline-block';
           if (state.fishingPhase === 'biting') {
-            fishBtn.textContent = '🐟 咬鉤了！點擊收線！';
+            hudText(fishBtn,'🐟 咬鉤了！點擊收線！');
             fishBtn.classList.add('biting');
           } else if (state.fishingPhase === 'waiting') {
-            fishBtn.textContent = '🎣 等待上鉤…（點擊收竿）';
+            hudText(fishBtn,'🎣 等待上鉤…（點擊收竿）');
             fishBtn.classList.remove('biting');
           } else {
-            fishBtn.textContent = '🎣 拋竿釣魚';
+            hudText(fishBtn,'🎣 拋竿釣魚');
             fishBtn.classList.remove('biting');
           }
         } else {
@@ -2390,12 +2390,12 @@ function animate(now) {
           }
           if (bldLocLabelEl) {
             if (selectedBuildEntry && buildMoveMode) {
-              bldLocLabelEl.textContent = `✋ 移動「${getBuildItemName(selectedBuildEntry.type)}」— 請直接點擊新的地板／草地`;
+              hudText(bldLocLabelEl,`✋ 移動「${getBuildItemName(selectedBuildEntry.type)}」— 請直接點擊新的地板／草地`);
             } else if (selectedBuildEntry) {
-              bldLocLabelEl.textContent = `🎯 已選取「${getBuildItemName(selectedBuildEntry.type)}」— 可點移動、旋轉或刪除`;
+              hudText(bldLocLabelEl,`🎯 已選取「${getBuildItemName(selectedBuildEntry.type)}」— 可點移動、旋轉或刪除`);
             } else {
               const area = getCurrentIslandName();
-              bldLocLabelEl.textContent = why57||`✨ 直接點擊「${area}」地面即可放置・點已放家具可移動或刪除`;
+              hudText(bldLocLabelEl,why57||`✨ 直接點擊「${area}」地面即可放置・點已放家具可移動或刪除`);
             }
           }
         } else if (buildPreviewGroup.visible) {

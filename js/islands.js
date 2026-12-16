@@ -138,16 +138,20 @@ archG.traverse(o=>{if(o.isMesh) registerVistaOccluder(o,false,.18)});
 ruinsGroup.add(archG);
 colliders.push({type:'box',x:RUINS_X+10.6,z:RUINS_Z-.4,rot:archG.rotation.y,hx:3.3,hz:.725,
   minY:RUINS_Y+5.525,maxY:RUINS_Y+6.56,tag:'ruins-lintel'});
-[[-6.8, 8.2, 0.5], [5.8, -8.5, 1.2], [-9.4, -5.2, 2.1]].forEach(([fx, fz, rot]) => {
-        const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.48, 2.2, 10), ruinsDarkStoneMat);
-        drum.rotation.z = Math.PI / 2;
-        drum.rotation.y = rot;
-        drum.position.set(fx, 0.42, fz);
-        drum.castShadow = true;
-        drum.receiveShadow = true;
-        ruinsGroup.add(drum);
-        colliders.push({type:'box',x:RUINS_X+fx,z:RUINS_Z+fz,rot,hx:1.1,hz:.48,minY:RUINS_Y-.08,maxY:RUINS_Y+.9,tag:'ruins-drum'});
-      });
+{
+  const spots=[[-6.8,8.2,.5],[5.8,-8.5,1.2],[-9.4,-5.2,2.1]];
+  const drums=new THREE.InstancedMesh(new THREE.CylinderGeometry(.45,.48,2.2,10),ruinsDarkStoneMat,spots.length);
+  drums.castShadow=drums.receiveShadow=true;
+  const matrix=new THREE.Matrix4();
+  spots.forEach(([fx,fz,rot],i)=>{
+    matrix.makeRotationFromEuler(new THREE.Euler(0,rot,Math.PI/2));
+    drums.setMatrixAt(i,matrix.setPosition(fx,.42,fz));
+    colliders.push({type:'box',x:RUINS_X+fx,z:RUINS_Z+fz,rot,hx:1.1,hz:.48,
+      minY:RUINS_Y-.08,maxY:RUINS_Y+.9,tag:'ruins-drum'});
+  });
+  boundFixedInstances(drums);
+  ruinsGroup.add(drums);
+}
 const lanternFlameMat = new THREE.MeshBasicMaterial({ color: 0xffe094 });
 [[12.8, -3.2], [12.8, 2.4], [-4.5, -9.2], [-4.5, 9.2]].forEach(([lx, lz]) => {
         const lg = new THREE.Group();
@@ -401,6 +405,11 @@ function rebuildPlotVisual(plot) {
           plot.cropGroup.add(readyHalo);
         }
       }
+// Only the immutable wooden rims share a draw. Each plot retains its own
+// soil, growth state, crops, colliders and interaction points.
+const farmFrames=new THREE.InstancedMesh(new THREE.BoxGeometry(2.05,.26,1.55),farmWoodMat,6);
+farmFrames.castShadow=farmFrames.receiveShadow=true;
+farmGroup.add(farmFrames);
 for (let i = 0; i < 6; i++) {
         const col = i % 2;
         const row = Math.floor(i / 2);
@@ -409,15 +418,12 @@ for (let i = 0; i < 6; i++) {
         const lz = (row - 1) * 2.9;
         const pg = new THREE.Group();
         pg.position.set(lx, 0, lz);
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.26, 1.55), farmWoodMat);
-        frame.position.y = 0.09;
-        frame.castShadow = true;
-        frame.receiveShadow = true;
+        farmFrames.setMatrixAt(i,new THREE.Matrix4().makeTranslation(lx,.09,lz));
         const soil = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.28, 1.35), drySoilMat);
         soil.position.y = 0.10;
         soil.receiveShadow = true;
         const cropGroup = new THREE.Group();
-        pg.add(frame, soil, cropGroup);
+        pg.add(soil, cropGroup);
         farmGroup.add(pg);
 
         const initStage = (savedFarm && Array.isArray(savedFarm.stages) && typeof savedFarm.stages[i] === 'number')
@@ -440,6 +446,7 @@ for (let i = 0; i < 6; i++) {
         colliders.push({type:'box',tag:'garden-bed',x:plot.x,z:plot.z,hx:1.025,hz:.775,
           minY:FARM_Y-.04,maxY:FARM_Y+.24});
       }
+boundFixedInstances(farmFrames);
 const gardenButterflies = [];
 const gardenBfWingGeo = new THREE.PlaneGeometry(0.18, 0.14);
 for (let bi = 0; bi < 6; bi++) {

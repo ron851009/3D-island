@@ -614,7 +614,6 @@ const skyBalloons = [];
             const wood=trackWoodMat.clone();
             const ties=new THREE.InstancedMesh(new THREE.BoxGeometry(2.15,.16,.42),wood,10);
             const piles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.22,1,6),wood,2);
-            ties.frustumCulled=piles.frustumCulled=false;
             const matrix=new THREE.Matrix4(),slope=new THREE.Euler();
             for(let j=0;j<10;j++){
               const t=(start+j)/trackSamples;
@@ -627,6 +626,8 @@ const skyBalloons = [];
                 piles.setMatrixAt(j/5,matrix.makeScale(1,h,1).setPosition(pt.x,pile.minY+h*.5,pt.z));
               }
             }
+            boundFixedInstances(ties);
+            boundFixedInstances(piles);
             root.add(ties,piles);
           });
         }
