@@ -5,6 +5,6 @@
   "start_url":"./",
   "scope":"./",
   "display":"fullscreen",
-  "orientation":"landscape",
+  "orientation":"any",
   "icons":[{"src":"./icon.png?v=698","sizes":"1024x1024","type":"image/png"}]
 }

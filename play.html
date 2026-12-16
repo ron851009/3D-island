@@ -6,14 +6,16 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.9.21 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.9.22 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
+<link rel="manifest" href="./island.webmanifest?v=622">
+<script defer src="./js/cache.js?v=8fe3ee5d59fa"></script>
 <link rel="stylesheet" href="./island.css?v=b30f10245cd3">
 <script defer src="./js/three.min.js?v=e88777b710dc"></script>
 <script defer src="./js/GLTFLoader.js?v=a28027492ae4"></script>
-<script>if(window.top!==window.self)window.frameElement?.dispatchEvent(new Event('islandready'))</script>
+
 <script defer src="./js/assets.js?v=f57191c23817"></script>
 <script defer src="./js/storage.js?v=9dd8ad51a3f4"></script>
 <script defer src="./js/audio.js?v=6be87257c1c4"></script>
@@ -53,7 +55,20 @@
       <div id="welcome-copy">
       <div class="badge">夕陽群島・雙倍本島寬闊大世界</div>
       <h1>夕陽燈塔島 <span id="gameVersion" style="display:inline-block;vertical-align:middle;font-size:14px;line-height:1.5;padding:0 7px;border:1px solid #ffd78680;border-radius:12px;-webkit-text-fill-color:#ffda90"></span></h1>
-      <script>document.getElementById('gameVersion').textContent=document.title.match(/V[0-9.]+/)[0]</script>
+      <script>
+        (()=>{
+          const badge=document.getElementById('gameVersion');
+          badge.textContent=document.title.match(/V[0-9.]+/)[0];
+          badge.title='查看畫面尺寸';
+          badge.style.cursor='pointer';
+          badge.addEventListener('click',()=>{
+            const box=document.getElementById('game-canvas').getBoundingClientRect();
+            alert([document.title.split(' —')[0], '螢幕 '+screen.width+' × '+screen.height,
+              '網頁 '+innerWidth+' × '+innerHeight,'遊戲 '+Math.round(box.width)+' × '+Math.round(box.height),
+              '遊戲上緣 '+Math.round(box.top)+' px'].join('\n'));
+          });
+        })();
+      </script>
       <p>踏上金色黃昏的 12 座療癒群島：搭乘海濱夕陽摩天輪、隨時按 🔨 親手佈置你的專屬海灣家園、搭熱氣球登雲端浮空島，或打開地圖一鍵暢遊溫泉與水母星光灣！</p>
       <div class="tips-grid">
         <div class="tip-item"><strong>🎡 摩天輪 & 🔨 自由佈置</strong>出生村莊就能搭摩天輪、親手擺放 8 種互動家具</div>
@@ -62,6 +77,7 @@
         <div class="tip-item"><strong>🎣 海釣 / 農園 / 音階琴</strong>釣魚撈漂流瓶、餵小動物結伴、踩出五聲音階</div>
       </div>
       </div>
+      <div style="flex:none;text-align:center;font-size:13px;line-height:1.4;color:#ffe4ab;margin:4px 0 8px">橫向遊玩體驗更好</div>
       <button id="start-btn" disabled class="primary-btn">開始探索小島</button>
     </div>
   </div>
