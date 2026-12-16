@@ -135,8 +135,7 @@ function renderJournal() {
               tpBtn.textContent = '✨ 快速傳送';
               tpBtn.addEventListener('click', () => {
                 audio.init();
-                const ty=st.fixedY!==undefined?st.fixedY-.35:Math.max(WATER_LEVEL+.55,getTerrainHeight(st.x,st.z)+.25);
-                teleportToSpot(st.name,st.x,st.z,ty);
+                teleportToSpot(st.name,st.x,st.z,st.fixedY,st.id);
                 journalModal.classList.remove('open');
               });
               card.appendChild(tpBtn);

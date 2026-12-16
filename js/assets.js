@@ -165,6 +165,10 @@ function nearMarineWall(x,z,yaw){
      !overTideChest(tide,boatState.x,boatState.z))return true;
   for(const b of marineWalls){
     if(Math.abs(x-b.x)>10||Math.abs(z-b.z)>10)continue;
+    if(b.r){
+      if(hullNearPoint(x,z,yaw,b.x,b.z,b.r+1.1))return true;
+      continue;
+    }
     for(let k=-1;k<=1;k++){
       const a=x-b.x+k*dx,d=z-b.z+k*dz;
       const u=Math.max(0,Math.abs(a*b.cos-d*b.sin)-b.hx);
@@ -297,6 +301,16 @@ function loadRoute(file,holders) {
 // Segmenting the guards keeps the space below the bridge and above its rails open.
 function buildCrossing(b) {
   const {ax,az,width,length,yaw,top}=b;
+  // Keep the two short approach treads in place when the GLB replaces the proxy.
+  const tread=new THREE.BoxGeometry(width,.42,landingDepth);
+  for(const end of [0,1]){
+    const s=end ? length+landingDepth/2 : -landingDepth/2;
+    const plank=new THREE.Mesh(tread,woodMat);
+    plank.position.set(ax+b.sin*s,top(end)-landingRise-.21,az+b.cos*s);
+    plank.rotation.y=yaw;
+    plank.receiveShadow=true;
+    scene.add(plank);
+  }
   const root=b.root=new THREE.Group();
   root.name='route-'+b.file.slice(0,-4);
   root.rotation.y=yaw;
@@ -312,6 +326,15 @@ function buildCrossing(b) {
     root.add(mesh);
   }
   const rope=b===crossings[0],sideX=rope?1.3:1.76;
+  // Stop a swimmer's head at the underside. The top of each thin guard
+  // stays below the lowest plank in reach, including on the uphill approach.
+  const slices=Math.ceil(length/1.6),dz=length/slices;
+  for(let i=0;i<slices;i++){
+    const lo=i*dz,hi=lo+dz,mid=(lo+hi)*.5;
+    const low=Math.min(top(i/slices),top((i+1)/slices));
+    colliders.push({type:'box',tag:'bridge-deck',rot:yaw,hx:width*.5,hz:dz*.5,
+      x:ax+b.sin*mid,z:az+b.cos*mid,minY:low-.46,maxY:low-.30});
+  }
   const from=rope ? .285 : b===crossings[1] ? 1.45 : .54;
   const segments=rope?12:10,span=(length-2*from)/segments;
   const post=new THREE.BoxGeometry(.16,1.31,.16),rail=new THREE.BoxGeometry(.11,.13,1);
@@ -332,7 +355,7 @@ function buildCrossing(b) {
       const rise=rope?1.72-.68*Math.sin(Math.PI*j/segments):1.18;
       colliders.push({type:'box',tag:'bridge-rail',rot:yaw,hx:rope ? .087 : .105,hz:span*.5,
         x:ax+b.cos*x+b.sin*mid,z:az+b.cos*mid-b.sin*x,
-        minY:Math.min(y,end)-.13,maxY:Math.max(y,end)+rise,solidCam:false});
+        minY:Math.min(y,end)-.44,maxY:Math.max(y,end)+rise,solidCam:false});
     }
     for(const z of [from,length-from]){
       const y=top(z/length);
@@ -741,6 +764,13 @@ function updateDetails(){
     }
     if(!group.batch){
       const first=items[0],mat=first.material.clone();
+      // A nearby tree can be fading while other trees enter this batch.
+      const u=first.userData;
+      if(u._vFade<1){
+        mat.opacity=u._vOrigOpacity;
+        mat.transparent=u._vOrigTransparent;
+        mat.depthWrite=u._vOrigDepthWrite;
+      }
       mat.onBeforeCompile=first.material.onBeforeCompile;
       const batch=group.batch=new THREE.InstancedMesh(first.geometry,mat,items.length);
       batch.receiveShadow=first.receiveShadow;

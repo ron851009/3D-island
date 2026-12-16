@@ -1,6 +1,7 @@
 'use strict';
 const ISLAND_RADIUS = 98;
 const WATER_LEVEL = 0.0;
+const cascadePool={x:-5.5,z:-56.4,y:20.4,r:4.5};
 function smoothstep(edge0, edge1, x) {
         const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
         return t * t * (3 - 2 * t);
@@ -101,25 +102,42 @@ function getTerrainHeight(x, z) {
         // Keep the triangulated hillside below the rear corner of the launch deck.
         const deckEdge=Math.max(Math.abs(x+10)-3.5, Math.abs(z+74)-3.6);
         if(deckEdge<1.1 && h>27.2)h-=(1-smoothstep(0,1.1,deckEdge))*(h-27.2);
+        // Leave a shallow landing on the uphill side of the three take-off steps.
+        if(z < -77.6 && z > -84 && Math.abs(x+10)<6){
+          const blend=(1-smoothstep(3.5,6,Math.abs(x+10)))*(1-smoothstep(81,84,-z));
+          h-=blend*Math.max(0,h-27.2-.52*(-z-77.6));
+        }
+
+        // Cover every terrain triangle below the shallow plunge pool. The
+        // northern edge rises into the spring, south of the take-off deck.
+        if(z>-65.3 && z<-36 && x>-26 && x<12){
+          const dx=Math.abs(x-cascadePool.x),dz=z-cascadePool.z;
+          const bank=Math.hypot(Math.max(0,dx-5.55),Math.max(0,dz-6));
+          const shore=cascadePool.y-.20+.24*smoothstep(2.6,5.6,Math.hypot(dx,dz));
+          const bed=shore+(3.55-1.9*smoothstep(2.4,6,dx))*smoothstep(4.25,7.6,-dz);
+          const apron=Math.max(h,bed-1.22*bank);
+          const target=bed+(apron-bed)*smoothstep(0,3.2,bank);
+          h+=(target-h)*smoothstep(-65.3,-64,z)*(1-smoothstep(12,14,bank));
+        }
 
         // V11 Step 2: C. West Blossom Ancient Ruins Peninsula (-76, 12) + Scenic Coastal Causeway
         h += bump(x, z, -76, 12, 30, 14.5);
         h += bump(x, z, -52, 5, 22, 7.8);
         const ruinsDist = Math.hypot(x + 76, z - 12);
-        if (ruinsDist < 14.5) {
-          const rb = 1 - smoothstep(10.8, 14.5, ruinsDist);
+        if (ruinsDist < 20) {
+          const rb = 1 - smoothstep(15.9, 20, ruinsDist);
           h = h * (1 - rb) + 10.2 * rb;
         }
 
         // V25: Spread level terraces on 2x Main Island for Farm (-26, 14) & Pasture (-46, 20)
         const farmDist = Math.hypot(x + 26.0, z - 14.0);
-        if (farmDist < 7.2) {
-          const fb = 1 - smoothstep(4.6, 7.2, farmDist);
+        if (farmDist < 10) {
+          const fb = 1 - smoothstep(7, 10, farmDist);
           h = h * (1 - fb) + 7.8 * fb;
         }
         const pastureDist = Math.hypot(x + 46.0, z - 20.0);
-        if (pastureDist < 7.8) {
-          const pb2 = 1 - smoothstep(5.0, 7.8, pastureDist);
+        if (pastureDist < 13) {
+          const pb2 = 1 - smoothstep(9.5, 13, pastureDist);
           h = h * (1 - pb2) + 6.2 * pb2;
         }
 
@@ -137,8 +155,8 @@ function getTerrainHeight(x, z) {
         h += bump(x, z, -148, 138, 42, 14.5);
         h += bump(x, z, -164, 154, 28, 22.0);
         const hsDist = Math.hypot(x + 148, z - 138);
-        if (hsDist < 12.0) {
-          const hb = 1 - smoothstep(8.0, 12.0, hsDist);
+        if (hsDist < 28.0) {
+          const hb = 1 - smoothstep(11.85, 28.0, hsDist);
           h = h * (1 - hb) + 8.4 * hb;
         }
 
@@ -154,8 +172,10 @@ function getTerrainHeight(x, z) {
         h += bump(x, z, 146, -138, 44, 15.5);
         h += bump(x, z, 160, -152, 26, 18.0);
         const crDist = Math.hypot(x - 146, z + 138);
-        if (crDist < 14.0) {
-          const cb = 1 - smoothstep(9.5, 14.0, crDist);
+        // Spread the rise to the back peak across several mesh cells. The
+        // old rim could climb over 12 metres in a single triangle.
+        if (crDist < 24.0) {
+          const cb = 1 - smoothstep(10.7, 24.0, crDist);
           h = h * (1 - cb) + 9.4 * cb;
         }
 
@@ -191,19 +211,42 @@ function getTerrainHeight(x, z) {
           h = h * (1 - hb2) + 6.0 * hb2;
         }
 
+        // Keep the rims of the pool and campfire on the same terrain triangles as their centres.
+        if(Math.abs(x-19)<9){
+          const pondDist=Math.hypot(x-19.5,z-25.5),campDist=Math.hypot(x-19,z-57);
+          if(pondDist<8) h+=(5.70-h)*(1-smoothstep(5.8,8,pondDist));
+          if(campDist<8.5) h+=(7.48-h)*(1-smoothstep(5.7,8.5,campDist))*smoothstep(50.5,53.8,z);
+        }
+        // Soften the exposed sides of two downhill foundations, clear of the pier.
+        if(Math.abs(z-25.5)<8 && Math.abs(x-27.5)<8){
+          const d=Math.hypot(x-27.5,z-25.5);
+          h+=Math.max(0,5.4-h)*(1-smoothstep(3.45,7.2,d))*(1-smoothstep(29,32.9,x));
+        }
+        if(Math.abs(z-46)<9 && Math.abs(x+14)<9){
+          const d=Math.hypot(x+14,z-46);
+          h+=Math.max(0,5.9-h)*(1-smoothstep(4,8.5,d));
+        }
         // Ocean floor cap
         return Math.max(-4.5, h);
       }
 const SKY_ISLAND_X = -48, SKY_ISLAND_Z = 44, SKY_ISLAND_Y = 44.0;
+const skyPads=Array.from({length:5},(_,i)=>({
+  x:SKY_ISLAND_X+Math.sin(-.9+i*.45)*7.2,z:SKY_ISLAND_Z+Math.cos(-.9+i*.45)*7.2-1.5
+}));
 const INTERIOR_X = -255.0, INTERIOR_Y = 6.2, INTERIOR_Z = 185.0;
 const INTERIOR_HALF_W = 6.9, INTERIOR_HALF_D = 5.9;
 let isInsideHouseFlag = false;
+let terrainMeshReady = false;
 // Run from the southeast shoreline to the anchored boat's port side.
 const harborPier = {
   x:46.5-9.7*Math.cos(.65), z:36.5-9.7*Math.sin(.65),
   yaw:Math.PI/2-.65, top:.86, halfLength:5.6, halfWidth:1.32
 };
+const springDeck = {x:-142.8,z:142.2,rot:-.68,hx:2.1,hz:1.4,top:8.73};
 const teaDeck = {x:-12,z:166,y:2.4,half:4.8,thickness:.45,centerY:.22};
+// Collision queries can run before rides.js mounts the wheel.
+const wheelBase={x:110,z:-44,yaw:-.35};
+wheelBase.y=getTerrainHeight(wheelBase.x,wheelBase.z);
 // The same centreline drives the planks, handrails, and walking surface.
 // Both long crossings reach 9 m inland from their former offshore starts.
 function makeCrossing(file,ax,az,bx,bz,width,a,b,arc,extension=0) {
@@ -213,6 +256,7 @@ function makeCrossing(file,ax,az,bx,bz,width,a,b,arc,extension=0) {
   return {file,ax,az,bx,bz,width,length,sin,cos,yaw:Math.atan2(dx,dz),
     top(t){return a+(b-a)*t+arc*Math.sin(Math.PI*t)}};
 }
+const landingDepth = .48, landingRise = .205;
 const crossings=[
   makeCrossing('rope-bridge.glb',11.5,31,18,49,2.9,7.50,5.52,-.55),
   makeCrossing('harbor-arch.glb',72,-24,91,-34,3.8,.74,4.96,2.48,9),
@@ -228,53 +272,66 @@ function underCrossing(x,z){
   }
   return false;
 }
-function getWalkableHeight(x, z, curY = 0, walking54=false) {
+function getWalkableHeight(x, z, curY = 0, walking54=false, stepUp=.48) {
         if (isInsideHouseFlag) return INTERIOR_Y;
-        let h = getTerrainHeight(x, z);
+        let h = treeGround(x, z);
+        if(Math.abs(x+76)<11.6 && Math.abs(z-12)<11.6){
+          const r=Math.hypot(x+76,z-12);
+          if(r<11.6)h=Math.max(h,r<2.2?10.63:r<7.2?10.35:10.26);
+        }
         const pier=harborPier, px=x-pier.x, pz=z-pier.z;
         const cPier=Math.cos(pier.yaw), sPier=Math.sin(pier.yaw);
         if(Math.abs(px*cPier-pz*sPier)<=pier.halfWidth &&
-           Math.abs(px*sPier+pz*cPier)<=pier.halfLength+.001)
+           Math.abs(px*sPier+pz*cPier)<=pier.halfLength+.001 &&
+           (!walking54 || curY>=pier.top-stepUp))
           h=Math.max(h,pier.top);
+        const bath=springDeck, bx=x-bath.x, bz=z-bath.z;
+        if(Math.abs(bx)<2.6 && Math.abs(bz)<2.6 && (!walking54 || curY>=bath.top-stepUp)){
+          const c=Math.cos(bath.rot),s=Math.sin(bath.rot);
+          if(Math.abs(bx*c-bz*s)<=bath.hx && Math.abs(bx*s+bz*c)<=bath.hz)
+            h=Math.max(h,bath.top);
+        }
         const d=teaDeck;
         if(Math.abs(x-d.x)<=d.half && Math.abs(z-d.z)<=d.half)
           h=Math.max(h,d.y+d.centerY+d.thickness/2);
-        if(Math.abs(x-142)<14 && Math.abs(z-134)<14)
-          h=treeGround(x,z);
         if (window.__v42Tide && window.__v42Tide.isLow) {
           const td = Math.hypot(x - window.__v42Tide.x, z - window.__v42Tide.z);
           if (td < window.__v42Tide.r) h = Math.max(h, 0.24);
         }
-        if (curY > 32.0 && Math.hypot(x - SKY_ISLAND_X, z - SKY_ISLAND_Z) < 14.3) {
-          if (SKY_ISLAND_Y > h) h = SKY_ISLAND_Y;
+        if(curY>32 && (!walking54 || curY>=SKY_ISLAND_Y-stepUp) &&
+           Math.hypot(x-SKY_ISLAND_X,z-SKY_ISLAND_Z)<13.7){
+          h=SKY_ISLAND_Y;
+          for(const p of skyPads)if((x-p.x)**2+(z-p.z)**2<.95**2){h+=.24;break}
         }
         for(const b of crossings){
           const dx=x-b.ax,dz=z-b.az;
           if(Math.abs(dx*b.cos-dz*b.sin)>b.width*.5)continue;
-          const t=(dx*b.sin+dz*b.cos)/b.length;
-          if(t<0||t>1)continue;
-          const by=b.top(t);
-          if(!walking54||curY>=by-.68||t<.03||t>.97)h=Math.max(h,by);
+          // End boards share the same step-up limit as the rest of the span.
+          // Approaching from below must never teleport the player onto a deck.
+          const s=dx*b.sin+dz*b.cos;
+          if(s < -landingDepth || s>b.length+landingDepth)continue;
+          const by=s<0 ? b.top(0)-landingRise :
+            s>b.length ? b.top(1)-landingRise : b.top(s/b.length);
+          if(!walking54 || curY>=by-stepUp)h=Math.max(h,by);
         }
         // A ramped approach behind the peak, open take-off to the south.
         if(Math.abs(x+10)<=3.4 && z>=-76.6 && z<=-65.4 &&
-           (!walking54||curY>=27.1))h=Math.max(h,28);
+           (!walking54||curY>=28-stepUp))h=Math.max(h,28);
         if(Math.abs(x+10)<1.6 && z>=-77.725 && z< -76.6)
           h=Math.max(h,27.4+.2*Math.floor((z+77.725)/.375));
         // 2.5. V5.3: Walkable Sunset Ferris Wheel Wooden Stairs & Platform Deck
-        if (typeof ferrisX !== 'undefined' && typeof ferrisY !== 'undefined') {
-          const fdx = x - ferrisX;
-          const fdz = z - ferrisZ;
-          const fCos = Math.cos(-0.35);
-          const fSin = Math.sin(-0.35);
+        if (Math.abs(x-wheelBase.x)<10 && Math.abs(z-wheelBase.z)<10) {
+          const fdx = x - wheelBase.x;
+          const fdz = z - wheelBase.z;
+          const fCos = Math.cos(wheelBase.yaw);
+          const fSin = Math.sin(wheelBase.yaw);
           const flx = fdx * fCos - fdz * fSin;
           const flz = fdx * fSin + fdz * fCos;
-          const deckTopY = ferrisY + 1.25;
+          const deckTopY = wheelBase.y + 1.25;
           if (Math.abs(flx) <= 7.55 && flz >= -4.95 && flz <= 3.35) {
             if (deckTopY > h) h = deckTopY;
           } else if (Math.abs(flx) <= 1.88 && flz > 3.35 && flz <= 5.25) {
-            const rampT = 1 - (flz - 3.35) / (5.25 - 3.35);
-            const stairY = ferrisY + Math.max(0, Math.min(1, rampT)) * 1.25;
+            const stairY = wheelBase.y + (6-Math.min(5,Math.floor((flz-3.35)*6/1.9)))*1.25/6;
             if (stairY > h) h = stairY;
           }
         }
@@ -336,23 +393,23 @@ const WINDMILL_POS = new THREE.Vector3(-50, getTerrainHeight(-50, -16), -16);
 const SHARD_LOCATIONS = [
         { name: '花海起點小徑', x: 0, z: 14, yOffset: 1.5 },
         { name: '海灣木棧道', x: 18, z: 18, yOffset: 1.8 },
-        { name: '花樹古遺跡日晷', x: -76, z: 12, yOffset: 2.3 },
+        { name: '花樹古遺跡日晷', x: -76, z: 15.25, yOffset: 1.75 },
         { name: '風車山丘', x: -29, z: -5, yOffset: 1.7 },
         { name: '松林北崖', x: -19, z: -33, yOffset: 1.7 },
         { name: '東岸礁岩高台', x: 36, z: 3, yOffset: 1.8 },
         { name: '燈塔半山腰', x: 15, z: -18, yOffset: 1.8 },
         { name: '珊瑚秘境沙灘', x: 26, z: 69, yOffset: 1.7 },
-        { name: '飛瀑水潭畔', x: -5, z: -57, yOffset: 1.8 },
+        { name: '飛瀑水潭畔', x: cascadePool.x, z: cascadePool.z+2.4, yOffset: 1.8 },
         { name: '北峰滑翔起飛台', x: -10, z: -69, yOffset: 2.2 },
         { name: '沉船秘境沙灘', x: 134, z: 27, yOffset: 1.7 },
         { name: '海蝕拱門礁頂', x: 150, z: 10, yOffset: 1.9 },
         { name: '溫泉火山秘境', x: -153, z: 143, yOffset: 1.9 },
         { name: '海上風車花田', x: -150, z: -134, yOffset: 1.9 },
-        { name: '星光水晶洞', x: 148, z: -142, yOffset: 2.0 },
+        { name: '星光水晶洞', x: 146, z: -142.3, yOffset: 1.85 },
         { name: '水上茶屋露台', x: -12, z: 171, yOffset: 2.0 },
         { name: '雙子礁洲高台', x: 84, z: 52, yOffset: 1.9 },
         { name: '海蝕崖頂眺望', x: 130, z: -5, yOffset: 1.9 },
-        { name: '雲端浮空島祭壇', x: -24, z: 36, yOffset: 2.2, absY: 46.2 },
+        { name: '雲端浮空島祭壇', x: SKY_ISLAND_X, z: SKY_ISLAND_Z-5.2, yOffset: 1.65, absY: SKY_ISLAND_Y+1.65 },
         { name: '發光水母灣礁石', x: 144, z: 136, yOffset: 1.9 }
       ];
 const TOTAL_SHARDS = SHARD_LOCATIONS.length;
@@ -371,10 +428,32 @@ function registerVistaOccluder(obj, isTree, minOpacity) {
         if (isTree) vistaTreeOccluders.push(obj);
         return obj;
       }
+// Keep diagonals close to contour lines on winding shore slopes. The
+// rendered index buffer and collision sampler share the same split.
+let slopeSplits;
+function fitShoreTriangles(geo,n){
+        const w=n+1,idx=geo.index.array,p=geo.attributes.position;
+        slopeSplits=new Uint8Array(p.count);
+        for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+          const k=j*w+i,x=p.getX(k),z=p.getZ(k);
+          if(!(Math.abs(x+88)<32&&Math.abs(z-86)<32 || Math.abs(x-108)<26&&Math.abs(z+42)<26 ||
+             Math.abs(x+76)<23&&Math.abs(z-12)<23 || Math.abs(x+148)<28&&Math.abs(z-138)<28 || Math.abs(x-146)<25&&Math.abs(z+138)<25))continue;
+          const short=Math.abs(p.getY(k)-p.getY(k+w+1)),long=Math.abs(p.getY(k+1)-p.getY(k+w));
+          if(long-short<.35)continue;
+          slopeSplits[k]=1;
+          idx.set([k,k+w,k+w+1,k,k+w+1,k+1],6*(j*n+i));
+        }
+      }
 function treeGround(x,z){
+        // The two triangles per cell, including their diagonal, match PlaneGeometry.
+        // Before vertex creation and outside the mesh use the procedural surface.
+        if(!terrainMeshReady || Math.abs(x)>=terrainSize*.5 || Math.abs(z)>=terrainSize*.5)
+          return getTerrainHeight(x,z);
         const n=terrainSegs,w=n+1,u=(x/terrainSize+.5)*n,v=(z/terrainSize+.5)*n;
-        const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,k=j*w+i;
+        const i=Math.min(n-1,Math.floor(u)),j=Math.min(n-1,Math.floor(v)),a=u-i,b=v-j,k=j*w+i;
         const y=d=>posAttr.getY(k+d);
+        if(slopeSplits && slopeSplits[k])return a<b?
+          y(0)*(1-b)+y(w)*(b-a)+y(w+1)*a:y(0)*(1-a)+y(1)*(a-b)+y(w+1)*b;
         return a+b<=1?y(0)*(1-a-b)+y(1)*a+y(w)*b:
           y(w+1)*(a+b-1)+y(1)*(1-b)+y(w)*(1-a);
       }

@@ -32,57 +32,142 @@ const vistaRayOrigin=new THREE.Vector3();
 const vistaRayTarget=new THREE.Vector3();
 const vistaRayDir=new THREE.Vector3();
 const vistaLighthouseTarget=new THREE.Vector3(22, getTerrainHeight(22,-44)+12.0, -44);
+// One decision per mesh across the two sightlines. Brief gaps in slats,
+// foliage or spokes must not alternate between fading out and fading in.
 const vistaHitSet=new Set();
+const vistaFading=new Set();
+const vistaSphere=new THREE.Sphere();
+const vistaHits=[];
+const vistaNearParts=[];
+const vistaLooseMaterials=new WeakMap();
+function vistaPart(o){
+ if(o.isMesh && !o.isInstancedMesh && o.material?.visible &&
+    o.material.opacity>0 && o.userData._vFade===undefined)vistaNearParts.push(o);
+}
+function vistaNearGroup(root,reach){
+ if(!root?.visible || !root.parent)return;
+ const p=root.position;
+ if((p.x-state.pos.x)**2+(p.z-state.pos.z)**2>reach*reach)return;
+ root.updateWorldMatrix(true,true);
+ root.traverseVisible(vistaPart);
+}
+function vistaMovingAndRoutes(reach){
+ // These groups can replace their children on GLB load. Look only at nearby
+ // live children. Single-piece bridge/deck meshes include the walking surface.
+ const {x,y,z}=state.pos;
+ for(const b of crossings){
+  const dx=x-b.ax,dz=z-b.az,t=(dx*b.sin+dz*b.cos)/b.length;
+  if(t>=-.035 && t<=1.035 && Math.abs(dx*b.cos-dz*b.sin)<b.width*.5+.45 &&
+     y>b.top(Math.max(0,Math.min(1,t)))-.68)continue;
+  vistaNearGroup(b.root,reach+b.length+1);
+ }
+ const p=harborPier,dx=x-p.x,dz=z-p.z,c=Math.cos(p.yaw),s=Math.sin(p.yaw);
+ if(y<p.top-.68 || Math.abs(dx*c-dz*s)>p.halfWidth+.45 || Math.abs(dx*s+dz*c)>p.halfLength+.45)
+  vistaNearGroup(pierGroup,reach+7);
+ if(y<27.1 || Math.abs(x-launchGroup.position.x)>3.85 || z<launchGroup.position.z-1.6 || z>launchGroup.position.z+11.65)
+  vistaNearGroup(launchGroup,reach+13);
+ if(!state.sailing)vistaNearGroup(boatGroup,reach+4);
+ if(!state.balloonRiding)vistaNearGroup(hotAirBalloon,reach+8);
+ if(!state.ferrisRiding)vistaNearGroup(ferrisGroup,reach+13);
+ if(!state.trainRiding){
+  vistaNearGroup(window.__trainEngine,reach+4);
+  vistaNearGroup(window.__trainCarriage,reach+4);
+ }
+ // Blade pivots are local to their towers, unlike the world-space roots above.
+ for(const pivot of [wmBlades,outerWindmillBlades]){
+  if(!pivot?.visible || !pivot.parent?.visible)continue;
+  const p=pivot.parent.position;
+  if((x-p.x)**2+(z-p.z)**2>(reach+9)**2)continue;
+  pivot.updateWorldMatrix(true,true);
+  pivot.traverseVisible(vistaPart);
+ }
+}
+function vistaTest(list){
+ const ray=vistaRaycaster.ray;
+ for(const obj of list){
+  if(vistaHitSet.has(obj))continue;
+  // Distant batched instances retain their invisible source raycast anchor.
+  if(!obj.visible && obj.userData.zoneLevel!==1)continue;
+  const g=obj.geometry;
+  if(!g.boundingSphere)g.computeBoundingSphere();
+  vistaSphere.copy(g.boundingSphere).applyMatrix4(obj.matrixWorld);
+  const r=vistaSphere.radius+(obj.isLine ? .95 : 0);
+  if(ray.origin.distanceToSquared(vistaSphere.center)>(vistaRaycaster.far+r)**2 ||
+     ray.distanceSqToPoint(vistaSphere.center)>r*r)continue;
+  let parent=obj.parent;
+  while(parent && parent.visible && parent!==scene)parent=parent.parent;
+  if(parent!==scene)continue;
+  vistaHits.length=0;
+  obj.raycast(vistaRaycaster,vistaHits);
+  if(vistaHits.length)vistaHitSet.add(obj);
+ }
+}
+function vistaSightline(target,landmark){
+ vistaRayDir.subVectors(target,vistaRayOrigin);
+ const d=vistaRayDir.length();
+ if(d<=(landmark?5:.5))return;
+ vistaRaycaster.near=landmark ? .5 : .1;
+ vistaRaycaster.far=d-(landmark?2:.07);
+ vistaRaycaster.set(vistaRayOrigin,vistaRayDir.divideScalar(d));
+ vistaTest(vistaOccluders);
+ if(!landmark)vistaTest(vistaNearParts);
+}
 function updateVistaOccluders(dt){
  vistaHitSet.clear();
- if(state.started&&!state.inHouse&&state.cinematicTimer<=0&&vistaOccluders.length>0){
+ vistaNearParts.length=0;
+ const enabled=state.started&&!state.inHouse&&state.cinematicTimer<=0;
+ if(enabled){
   vistaRayOrigin.copy(camera.position);
-  vistaRayTarget.set(state.pos.x, state.pos.y+1.85, state.pos.z);
-  vistaRayDir.subVectors(vistaRayTarget, vistaRayOrigin);
-  const distToPlayer=vistaRayDir.length();
-  if(distToPlayer>0.5){
-   vistaRayDir.divideScalar(distToPlayer);
-   vistaRaycaster.near=0.1;
-   vistaRaycaster.far=distToPlayer;
-   vistaRaycaster.set(vistaRayOrigin, vistaRayDir);
-   const hits=vistaRaycaster.intersectObjects(vistaOccluders, false);
-   // A second sightline catches objects hiding the torso but not the head.
-   vistaRayTarget.y-=0.96;
-   vistaRayDir.subVectors(vistaRayTarget,vistaRayOrigin);
-   vistaRaycaster.far=vistaRayDir.length();
-   vistaRaycaster.set(vistaRayOrigin,vistaRayDir.normalize());
-   vistaRaycaster.intersectObjects(vistaTreeOccluders,false,hits);
-   for(let i=0;i<hits.length;i++)vistaHitSet.add(hits[i].object);
-  }
-  if(Math.hypot(state.pos.x, state.pos.z-32)<18){
-   vistaRayDir.subVectors(vistaLighthouseTarget, vistaRayOrigin);
-   const distToLh=vistaRayDir.length();
-   if(distToLh>5){
-    vistaRayDir.divideScalar(distToLh);
-    vistaRaycaster.near=0.5;
-    vistaRaycaster.far=distToLh-2.0;
-    vistaRaycaster.set(vistaRayOrigin, vistaRayDir);
-    const lhHits=vistaRaycaster.intersectObjects(vistaOccluders, false);
-    for(let i=0;i<lhHits.length;i++)vistaHitSet.add(lhHits[i].object);
-   }
-  }
+  const seated=state.sittingSpot||state.ferrisRiding||state.trainRiding||state.sailing;
+  vistaRayTarget.copy(state.pos);
+  vistaRayTarget.y+=seated?1:1.49;
+  vistaMovingAndRoutes(vistaRayTarget.distanceTo(vistaRayOrigin)+1);
+  vistaSightline(vistaRayTarget,false);
+  vistaRayTarget.y-=seated ? .42 : .60;
+  vistaSightline(vistaRayTarget,false);
+  if(Math.hypot(state.pos.x,state.pos.z-32)<18)vistaSightline(vistaLighthouseTarget,true);
  }
- const step=Math.min(1, (dt||0.016)*8.0);
- for(let i=0;i<vistaOccluders.length;i++){
-  const obj=vistaOccluders[i];
-  if(obj.userData._vFade===1&&!vistaHitSet.has(obj))continue;
-  const mat=obj.material;
-  const targetFade=vistaHitSet.has(obj)?obj.userData._vMinOpacity:1.0;
-  obj.userData._vFade+=(targetFade-obj.userData._vFade)*step;
-  if(Math.abs(obj.userData._vFade-1.0)<0.015&&targetFade===1.0){
-   obj.userData._vFade=1.0;
-   mat.opacity=obj.userData._vOrigOpacity;
-   mat.transparent=obj.userData._vOrigTransparent;
-   mat.depthWrite=obj.userData._vOrigDepthWrite;
+ const delta=dt>0?dt:1/60;
+ const fadeOut=1-Math.exp(-10*delta),fadeIn=1-Math.exp(-6*delta);
+ for(const obj of vistaHitSet){
+  if(obj.userData._vFade===undefined && !vistaLooseMaterials.has(obj)){
+   // Train, boat, wheel and bridge parts can share a material. Keep its
+   // textures, shader and original settings intact for every other user.
+   const src=obj.material,mat=src.clone();
+   mat.onBeforeCompile=src.onBeforeCompile;
+   vistaLooseMaterials.set(obj,{src,mat,_vFade:1,_vOrigOpacity:src.opacity,_vMinOpacity:.22});
+   obj.material=mat;
+  }
+  vistaFading.add(obj);
+ }
+ for(const obj of vistaFading){
+  const loose=vistaLooseMaterials.get(obj),u=loose||obj.userData,mat=obj.material;
+  let blocked=vistaHitSet.has(obj);
+  // Restore the intact ride/deck on boarding, before the next render.
+  const protectedPart=loose&&!vistaNearParts.includes(obj);
+  if(blocked)u._vHold=u._vIsTree ? .37 : .18;
+  else if(enabled&&!protectedPart&&(u._vHold-=delta)>0){
+   blocked=true;
+   vistaHitSet.add(obj);
+  }
+  const target=blocked?u._vMinOpacity:1;
+  u._vFade+=(target-u._vFade)*(blocked?fadeOut:fadeIn);
+  if(protectedPart||!enabled||(!blocked&&u._vFade>.985)){
+   u._vFade=1;
+   if(loose){
+    obj.material=loose.src;
+    loose.mat.dispose();
+    vistaLooseMaterials.delete(obj);
+   }else{
+    mat.opacity=u._vOrigOpacity;
+    mat.transparent=u._vOrigTransparent;
+    mat.depthWrite=u._vOrigDepthWrite;
+   }
+   vistaFading.delete(obj);
   }else{
    mat.transparent=true;
    mat.depthWrite=false;
-   mat.opacity=obj.userData._vOrigOpacity*obj.userData._vFade;
+   mat.opacity=u._vOrigOpacity*u._vFade;
   }
  }
 }

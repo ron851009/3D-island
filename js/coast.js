@@ -85,15 +85,15 @@ function addPalmTree(px, pz, scale) {
         trackPalm(pg,px,pz,scale,px===33||px===15?'b':'a');
       }
 [[19, 64, 1.15], [29, 65, 1.05], [22, 74, 1.25], [33, 73, 1.0], [15, 70, 0.95]].forEach(([x, z, s]) => addPalmTree(x, z, s));
-const poolY = getTerrainHeight(-5.5, -56.5) + 0.22;
+const poolY = cascadePool.y;
 const waterfallUniforms = { uTime: { value: 0 } };
 function buildCurvedCascadeGeo(wTop, wBot, segsX, segsY, zPush) {
         const geo = new THREE.BufferGeometry();
         const verts = [];
         const uvs = [];
         const indices = [];
-        const topY = 27.6, botY = poolY - 0.35;
-        const topZ = -66.6 + zPush, botZ = -57.3 + zPush;
+        const topY = 24.75, botY = poolY - 0.25;
+        const topZ = -64.15 + zPush, botZ = cascadePool.z - .9 + zPush;
         for (let iy = 0; iy <= segsY; iy++) {
           const t = iy / segsY; // 0 = top crest, 1 = bottom plunge
           // Natural parabolic gravity arc: starts gently out from cliff lip, drops steeper into pool
@@ -103,7 +103,7 @@ function buildCurvedCascadeGeo(wTop, wBot, segsX, segsY, zPush) {
           for (let ix = 0; ix <= segsX; ix++) {
             const u = ix / segsX;
             const nx = (u - 0.5) * 2.0;
-            const x = -5.5 + nx * halfW;
+            const x = cascadePool.x + nx * halfW;
             // Subtle 3D cylindrical fullness + rock-split furrow
             const bulgeZ = (1.0 - nx * nx) * 0.55 + Math.sin(u * Math.PI * 3.0) * 0.12 * t;
             verts.push(x, y, z + bulgeZ);
@@ -133,6 +133,7 @@ const wfVertexShader = `
         }
       `;
 const wfNoiseChunk = `
+        uniform float uVisibility;
         float hash21(vec2 p) {
           p = fract(p * vec2(123.34, 456.21));
           p += dot(p, p + 45.32);
@@ -174,9 +175,9 @@ const waterfallMat = new THREE.ShaderMaterial({
             float foam = smoothstep(0.46, 0.82, n1 * 0.55 + n2 * 0.58 + drop * 0.16);
             // Organic feathered side edges (no straight rectangular box edge!)
             float edgeWarp = (n1 - 0.5) * 0.22;
-            float edgeFade = smoothstep(0.02, 0.24, vUv.x + edgeWarp) * smoothstep(0.98, 0.76, vUv.x + edgeWarp);
-            float topFade = smoothstep(1.0, 0.88, vUv.y);
-            float botFade = smoothstep(0.0, 0.14, vUv.y);
+            float edgeFade = smoothstep(0.02, 0.24, vUv.x + edgeWarp) * (1.0 - smoothstep(0.76, 0.98, vUv.x + edgeWarp));
+            float topFade = 1.0 - smoothstep(0.96, 1.0, vUv.y);
+            float botFade = smoothstep(0.0, 0.05, vUv.y);
             vec3 deepCol = vec3(0.18, 0.48, 0.58);
             vec3 midCol = vec3(0.46, 0.74, 0.80);
             vec3 sunsetFoam = vec3(0.99, 0.95, 0.90);
@@ -186,7 +187,7 @@ const waterfallMat = new THREE.ShaderMaterial({
             col += vec3(0.16, 0.08, 0.04) * (pow(1.0 - drop, 2.0) * 0.6 + pow(drop, 2.5) * 0.5);
             float alpha = edgeFade * topFade * botFade * (0.68 + foam * 0.24);
             if (alpha < 0.02) discard;
-            gl_FragColor = vec4(col, alpha);
+            gl_FragColor = vec4(col, alpha * uVisibility);
           }
         `
       });
@@ -206,17 +207,25 @@ const waterfallVeilMat = new THREE.ShaderMaterial({
             float drop = 1.0 - vUv.y;
             float n = wfFbm(vec2(vUv.x * 9.0, vUv.y * 3.6 + uTime * 1.45));
             float wisp = smoothstep(0.56, 0.86, n + drop * 0.12);
-            float edgeFade = smoothstep(0.05, 0.28, vUv.x) * smoothstep(0.95, 0.72, vUv.x);
-            float vFade = smoothstep(1.0, 0.82, vUv.y) * smoothstep(0.0, 0.18, vUv.y);
+            float edgeFade = smoothstep(0.05, 0.28, vUv.x) * (1.0 - smoothstep(0.72, 0.95, vUv.x));
+            float vFade = (1.0 - smoothstep(0.82, 1.0, vUv.y)) * smoothstep(0.0, 0.18, vUv.y);
             vec3 col = mix(vec3(0.95, 0.97, 0.99), vec3(1.0, 0.92, 0.84), 0.32);
             float alpha = wisp * edgeFade * vFade * 0.58;
             if (alpha < 0.02) discard;
-            gl_FragColor = vec4(col, alpha);
+            gl_FragColor = vec4(col, alpha * uVisibility);
           }
         `
       });
 const waterfallVeil = new THREE.Mesh(buildCurvedCascadeGeo(2.9, 5.1, 12, 16, 0.34), waterfallVeilMat);
 scene.add(waterfallVeil);
+// The camera can look through the cascade from either side. Keep both
+// sheets on the shared flow clock while fading each sightline independently.
+for(const sheet of [waterfallMesh,waterfallVeil]){
+  registerVistaOccluder(sheet,false,.18);
+  sheet.material.uniforms.uTime=waterfallUniforms.uTime;
+  sheet.material.uniforms.uVisibility={value:1};
+  sheet.onBeforeRender=()=>{sheet.material.uniforms.uVisibility.value=sheet.material.opacity};
+}
 const gorgeRockMat = new THREE.MeshStandardMaterial({
         color: 0x5c5856,
         map: terrainDetailTex,
@@ -228,12 +237,11 @@ const gorgeMossMat = new THREE.MeshStandardMaterial({ color: 0x6b9244, roughness
 const poolEdge=new THREE.Group();
 scene.add(poolEdge);
 const gorgeRocks = [
-        // Top spring lip rocks
-        [-7.4, 27.3, -66.5, 2.2, 1.5, 1.9], [-3.6, 27.2, -66.4, 2.1, 1.4, 1.8],
-        [-5.5, 27.9, -67.8, 2.8, 1.3, 1.8],
-        // Left & right cliff canyon cheeks flanking the cascade
-        [-8.1, 24.4, -63.4, 2.1, 2.4, 2.2], [-2.9, 24.2, -63.2, 2.0, 2.3, 2.1],
-        [-8.4, 20.8, -60.1, 2.3, 2.1, 2.2], [-2.6, 20.6, -60.0, 2.2, 2.0, 2.1],
+        // The spring emerges through the lip, clear of the launch frame.
+        [-7.65, 24.02, -63.7, 1.5, 1.55, 1.5], [-3.35, 24.15, -63.6, 1.55, 1.3, 1.55],
+        [-5.5, 23.85, -63.8, 1.64, 1.24, 1.5],
+        [-8.2, 22.15, -61.45, 1.64, 2.06, 1.68], [-2.8, 22.1, -61.4, 1.66, 1.88, 1.64],
+        [-8.75, 20.52, -59.2, 1.56, 1.85, 1.54], [-2.25, 20.49, -59.35, 1.7, 1.73, 1.63],
         // Plunge pool shoreline rocks
         [-9.2, poolY + 0.1, -56.6, 1.6, 1.0, 1.5], [-1.9, poolY + 0.05, -56.8, 1.5, 0.95, 1.4],
         [-7.8, poolY - 0.05, -53.3, 1.3, 0.75, 1.2], [-3.1, poolY - 0.05, -53.2, 1.4, 0.8, 1.2]
@@ -243,13 +251,14 @@ gorgeRocks.forEach(([rx, ry, rz, sx, sy, sz], idx) => {
         rg.position.set(rx, ry, rz);
         const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.0, 1), gorgeRockMat);
         rock.scale.set(sx, sy, sz);
-        rock.rotation.set(idx * 0.5, idx * 1.1, 0.2);
+        rock.rotation.y = idx * 1.1;
         rock.castShadow = true;
         rock.receiveShadow = true;
         rg.add(rock);
         const cap = new THREE.Mesh(new THREE.SphereGeometry(0.88, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.45), gorgeMossMat);
         cap.scale.set(sx * 0.98, sy * 0.62, sz * 0.98);
         cap.position.y = sy * 0.42;
+        cap.rotation.y = rock.rotation.y;
         cap.receiveShadow = true;
         rg.add(cap);
         if(idx>=7){
@@ -257,7 +266,13 @@ gorgeRocks.forEach(([rx, ry, rz, sx, sy, sz], idx) => {
           rg.userData.poolStone='d';
           rg.userData.extent=new THREE.Vector3(2*sx,1.9*sy,2*sz);
           poolEdge.add(rg);
-        }else scene.add(rg);
+        }else{
+          registerVistaOccluder(rock,false,.18);
+          registerVistaOccluder(cap,false,.18);
+          scene.add(rg);
+        }
+        colliders.push({tag:'gorge-rock',x:rx,z:rz,r:Math.max(sx,sz)*.97,
+          minY:ry-sy,maxY:ry+sy*.98,solidCam:false});
       });
 const splashPoolMat = new THREE.ShaderMaterial({
         uniforms: waterfallUniforms,
@@ -272,22 +287,22 @@ const splashPoolMat = new THREE.ShaderMaterial({
             vec2 p = (vUv - 0.5) * 2.0;
             float r = length(p);
             if (r > 1.0) discard;
-            // Impact center slightly toward the cliff (-Y in UV)
-            float imp = length(p - vec2(0.0, -0.22));
+            // Rotating the disk by -PI/2 maps positive UV.y toward the cliff.
+            float imp = length(p - vec2(0.0, 0.13));
             float ripple = sin(imp * 18.0 - uTime * 4.2) * 0.5 + 0.5;
             float n = wfFbm(p * 3.8 + vec2(0.0, uTime * 0.5));
-            float impactFoam = smoothstep(0.48, 0.08, imp + (n - 0.5) * 0.18);
-            float ringFoam = smoothstep(0.72, 0.96, ripple) * smoothstep(0.88, 0.18, imp) * 0.55;
-            float rimFade = smoothstep(1.0, 0.72, r + (n - 0.5) * 0.12);
+            float impactFoam = 1.0 - smoothstep(0.08, 0.48, imp + (n - 0.5) * 0.18);
+            float ringFoam = smoothstep(0.72, 0.96, ripple) * (1.0 - smoothstep(0.18, 0.88, imp)) * 0.55;
+            float rimFade = 1.0 - smoothstep(0.72, 1.0, r + (n - 0.5) * 0.12);
             vec3 poolCol = mix(vec3(0.14, 0.46, 0.55), vec3(0.36, 0.68, 0.74), 1.0 - r * 0.6);
             poolCol = mix(poolCol, vec3(0.99, 0.95, 0.90), clamp(impactFoam + ringFoam, 0.0, 1.0));
             gl_FragColor = vec4(poolCol, rimFade * 0.90);
           }
         `
       });
-const splashPool = new THREE.Mesh(new THREE.CircleGeometry(4.8, 28), splashPoolMat);
+const splashPool = new THREE.Mesh(new THREE.CircleGeometry(cascadePool.r, 28), splashPoolMat);
 splashPool.rotation.x = -Math.PI / 2;
-splashPool.position.set(-5.5, poolY, -56.4);
+splashPool.position.set(cascadePool.x, poolY, cascadePool.z);
 scene.add(splashPool);
 const launchGroup = new THREE.Group();
 launchGroup.position.set(-10,28,-76.6);
@@ -323,7 +338,7 @@ for(let i=0;i<3;i++){
 }
 // The braced timber frame ends below the deck and cannot block take-off.
 colliders.push({type:'box',tag:'launch-frame',x:-10,z:-71,
-  hx:3.24,hz:5.53,minY:18.6,maxY:27.04,solidCam:false});
+  hx:3.24,hz:5.53,minY:18.6,maxY:27.52,solidCam:false});
 scene.add(launchGroup);
 loadRoute('launch-deck.glb',[launchGroup]);
 const seagulls = [];
@@ -495,7 +510,7 @@ const rabbits = [];
 const rabbitMat = new THREE.MeshStandardMaterial({ color: 0xfff8ee, roughness: 0.85 });
 const rabbitPinkMat = new THREE.MeshStandardMaterial({ color: 0xffb3c1, roughness: 0.75 });
 const rabbitSpots = [
-        [-6, 20], [-10, 16], [4, 22], [-22, -6], [-18, 12], [9, 12]
+        [-6, 18.9], [-10, 16], [4, 22], [-22, -6], [-18, 12], [9, 12]
       ];
 rabbitSpots.forEach(([rx, rz]) => {
         const rg = new THREE.Group();

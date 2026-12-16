@@ -1,6 +1,5 @@
 'use strict';
-const ferrisX = 110, ferrisZ = -44;
-const ferrisY = getTerrainHeight(ferrisX, ferrisZ);
+const {x:ferrisX,z:ferrisZ,y:ferrisY}=wheelBase;
 const ferrisRadius = 9.2;
 const ferrisHubY = 13.33;
 const ferrisGroup = new THREE.Group();
@@ -8,7 +7,7 @@ const ferrisWheelPivot = new THREE.Group();
 const ferrisGondolas = [];
 {
         ferrisGroup.position.set(ferrisX, ferrisY, ferrisZ);
-        ferrisGroup.rotation.y = -0.35;
+        ferrisGroup.rotation.y = wheelBase.yaw;
         // r128 localToWorld reads matrixWorld before the first render.
         ferrisGroup.updateMatrixWorld(true);
 
@@ -152,6 +151,15 @@ const ferrisGondolas = [];
         buildCrossing(crossings[1]);
         buildCrossing(crossings[2]);
 
+          // Size each festive arch leg from the rendered ground up to a level crown.
+          function archLeg(group,x,top,r,mat){
+            const a=group.rotation.y,wx=group.position.x+x*Math.cos(a),wz=group.position.z-x*Math.sin(a);
+            const low=treeGround(wx,wz)-.16,high=group.position.y+top;
+            const leg=new THREE.Mesh(new THREE.CylinderGeometry(r*.8,r,high-low,8),mat);
+            leg.position.set(x,(low+high)*.5-group.position.y,0);
+            group.add(leg);
+            colliders.push({x:wx,z:wz,r,minY:low,maxY:high,tag:'festival-post'});
+          }
         // --- V24-2: Sunset Carnival Island (76, -34) — Entrance Arch & Market Stalls ---
         {
           const stallWood = new THREE.MeshStandardMaterial({ color: 0x9c6239, map: woodGrainTex, roughness: 0.84 });
@@ -160,12 +168,10 @@ const ferrisGondolas = [];
           const tealMat = new THREE.MeshStandardMaterial({ color: 0x4ecdc4, roughness: 0.65 });
 
           const archG = new THREE.Group();
-          archG.position.set(92.5, getTerrainHeight(92.5, -35), -35);
+          archG.position.set(97,treeGround(97,-37.5),-37.5);
           archG.rotation.y = Math.atan2(108 - 72, -42 - (-24));
           [-2.3, 2.3].forEach((sx) => {
-            const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 4.4, 8), stallWood);
-            pil.position.set(sx, 2.2, 0);
-            archG.add(pil);
+            archLeg(archG,sx,4.18,.24,stallWood);
           });
           const archBeam = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.16, 8, 20, Math.PI), fwGoldMat);
           archBeam.position.set(0, 4.1, 0);
@@ -178,7 +184,7 @@ const ferrisGondolas = [];
           }
           scene.add(archG);
 
-          [[100, -46, 0.4, coralMat], [104, -31, -0.8, tealMat]].forEach(([sx, sz, rotY, awnMat]) => {
+          [[97.5, -49, 0.4, coralMat], [104, -31, -0.8, tealMat]].forEach(([sx, sz, rotY, awnMat]) => {
             const sy = getTerrainHeight(sx, sz);
             const sg = new THREE.Group();
             sg.position.set(sx, sy, sz);
@@ -388,9 +394,10 @@ const ferrisGondolas = [];
             const px = -88 + Math.cos(a) * 20.5;
             const pz = 86 + Math.sin(a) * 20.5;
             if (Math.hypot(px - (-70), pz - 71) < 5.5) continue;
-            const py = getTerrainHeight(px, pz);
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.25, 6), fenceWhiteMat);
-            post.position.set(px, py + 0.62, pz);
+            const py = treeGround(px,pz);
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,1.39,6),fenceWhiteMat);
+            post.position.set(px,py+.555,pz);
+            colliders.push({x:px,z:pz,r:.12,minY:py-.14,maxY:py+1.45,tag:'home-lamp'});
             const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 6), homeLampMat);
             bulb.position.set(px, py + 1.32, pz);
             scene.add(post, bulb);
@@ -400,9 +407,7 @@ const ferrisGondolas = [];
           haG.position.set(-72.0, getTerrainHeight(-72.0, 72.5), 72.5);
           haG.rotation.y = Math.atan2(-88 - (-52), 86 - 56);
           [-2.0, 2.0].forEach((sx) => {
-            const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 3.6, 6), fenceWhiteMat);
-            p1.position.set(sx, 1.8, 0);
-            haG.add(p1);
+            archLeg(haG,sx,3.46,.14,fenceWhiteMat);
           });
           const haTop = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.14, 7, 18, Math.PI), new THREE.MeshStandardMaterial({ color: 0xff9ec7, roughness: 0.7 }));
           haTop.position.set(0, 3.4, 0);
@@ -415,14 +420,35 @@ const ferrisGondolas = [];
         const festBulbMat = new THREE.MeshBasicMaterial({ color: 0xffe28a });
         const pennantColors = [0xff6b8b, 0xffd166, 0x6be8ff, 0x80ed99, 0xc77dff];
         const stringSpans = [
-          [[-14.0, 40.0], [8.0, 32.0]],
-          [[-12.0, 26.0], [8.0, 32.0]],
-          [[-12.0, 26.0], [-22.0, 20.0]],
-          [[8.0, 32.0], [20.0, 24.0]]
+          [[-14,40],[8,32]],
+          [[-5,31],[8,32]],
+          [[-5,31],[-18,32]],
+          [[-18,32],[-22,22]],
+          [[8,32],[13.5,22.5]]
         ];
+        // Shared endpoints are a single post, with clearance under the lowest pennant.
+        const poles=new Map();
+        const stringKey=p=>p.join(',');
+        for(const [p,q] of stringSpans){
+          const a=treeGround(...p),b=treeGround(...q);
+          let height=4.4;
+          for(let i=1;i<16;i++){
+            const t=i/16;
+            const y=treeGround(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t);
+            height=Math.max(height,3.25+1.1*Math.sin(t*Math.PI)+y-a-(b-a)*t);
+          }
+          for(const r of [p,q])poles.set(stringKey(r),Math.max(height,poles.get(stringKey(r))||0));
+        }
+        for(const [key,h] of poles){
+          const [x,z]=key.split(',').map(Number),y=treeGround(x,z);
+          const post=registerVistaOccluder(new THREE.Mesh(new THREE.CylinderGeometry(.07,.11,h+.32,7),woodDarkMat),false,.14);
+          post.position.set(x,y+h/2-.08,z);
+          scene.add(post);
+          colliders.push({x,z,r:.11,minY:y-.24,maxY:y+h+.08,tag:'light-post'});
+        }
         stringSpans.forEach(([pA, pB]) => {
-          const yA = getTerrainHeight(pA[0], pA[1]) + 4.4;
-          const yB = getTerrainHeight(pB[0], pB[1]) + 4.4;
+          const yA=treeGround(...pA)+poles.get(stringKey(pA));
+          const yB=treeGround(...pB)+poles.get(stringKey(pB));
           const pts = [];
           for (let s = 0; s <= 8; s++) {
             const t = s / 8;
@@ -511,51 +537,72 @@ const skyBalloons = [];
         }
 
         // --- V24-4: Rideable Scenic Sunset Coastal Train (Elevated Wooden Trestle Loop + Hollow Panoramic Carriage) ---
-        // V25: Expanded 2x Main Island Coastal Viaduct Loop (zero crossing, strictly clears Balloon, Lighthouse, Windmill, Ferris Wheel!)
+        // Approach each station from the water side. The northern arc stays
+        // beyond the launch deck, the western arc outside the blossom grove.
         const trainWaypointsRaw = [
-          [8, 56],      // South Village Waterfront Station
-          [48, 60],     // Southeast Coral Bay trestle
-          [80, 22],     // East sea cliff viaduct
-          [94, -30],    // Sunset Carnival Island Station (Ferris Wheel!)
-          [82, -64],    // Northeast headland ocean vista
-          [44, -76],    // Lighthouse cliff ocean curve
-          [-18, -72],   // North bay sea viaduct
-          [-68, -44],   // Northwest coast curve
-          [-74, 14],    // Outer west coastline (38m west of Balloon!)
-          [-68, 74],    // Oceanview Home Terrace Station
-          [-48, 102],   // Sunset ocean vista curve
-          [-14, 72]     // Returning cleanly south of Balloon (38m south!) to Village Station
+          [8,55],[25,54],[48,64],[80,22],[94,-30],[82,-64],
+          [38,-92],[8,-114],[-30,-103],[-68,-44],[-102,14],
+          [-78,74],[-48,102],[-14,72]
         ];
-        // Build dense cleared spline points so NO segment ever dips into terrain
-        const rawCurve = new THREE.CatmullRomCurve3(
-          trainWaypointsRaw.map(([tx, tz]) => new THREE.Vector3(tx, 0, tz)),
-          true, 'catmullrom', 0.45
+        const rawCurve=new THREE.CatmullRomCurve3(
+          trainWaypointsRaw.map(([x,z])=>new THREE.Vector3(x,0,z)),true,'catmullrom',.45
         );
-        const denseCount = 48;
-        const densePts = [];
-        for (let i = 0; i < denseCount; i++) {
-          const p0 = rawCurve.getPointAt(i / denseCount);
-          const minSafeY = Math.max(5.0, getTerrainHeight(p0.x, p0.z) + 2.6);
-          densePts.push(new THREE.Vector3(p0.x, minSafeY, p0.z));
+        rawCurve.arcLengthDivisions=960;
+        // Sample the actual triangulated surface across the full tie width.
+        // Include navigable structures, sleeper depth and interpolation margin.
+        const denseCount=320,densePts=[];
+        for(let i=0;i<denseCount;i++){
+          const t=i/denseCount,p=rawCurve.getPointAt(t),dir=rawCurve.getTangentAt(t);
+          // Keep open water under the loop clear of the sailboat's mast.
+          p.y=WATER_LEVEL+7.15;
+          for(const a of [-1.12,0,1.12]){
+            const x=p.x+a*dir.z,z=p.z-a*dir.x;
+            p.y=Math.max(p.y,getWalkableHeight(x,z)+3.0);
+          }
+          densePts.push(p);
         }
-        // Smooth heights while preserving strict minimum clearance above ground
-        for (let pass = 0; pass < 3; pass++) {
-          const nextY = densePts.map((pt, i) => {
-            const prev = densePts[(i - 1 + denseCount) % denseCount].y;
-            const next = densePts[(i + 1) % denseCount].y;
-            const avg = (prev + pt.y * 2 + next) * 0.25;
-            return Math.max(avg, getTerrainHeight(pt.x, pt.z) + 2.2, 5.0);
-          });
-          for (let i = 0; i < denseCount; i++) densePts[i].y = nextY[i];
+        // Propagate high points in both directions around the closed line
+        // before smoothing. Never average a crest down into the hillside.
+        const grade=.27*rawCurve.getLength()/denseCount;
+        for(const dir of [1,-1]){
+          for(let i=0;i<denseCount*2;i++){
+            const k=(denseCount*2+i*dir)%denseCount;
+            const prev=densePts[(k-dir+denseCount)%denseCount];
+            densePts[k].y=Math.max(densePts[k].y,prev.y-grade);
+          }
         }
-        const trainCurve = new THREE.CatmullRomCurve3(densePts, true, 'catmullrom', 0.4);
-        window.__trainCurve = trainCurve;
+        // Round sharp changes in pitch over several wheelbases. Spread each
+        // crest across its neighbours before the two averaging passes.
+        const heights=densePts.map((p,i)=>{
+          let y=p.y;
+          for(let j=-5;j<=5;j++)y=Math.max(y,densePts[(i+j+denseCount)%denseCount].y-.08*j*j);
+          return y;
+        });
+        for(let pass=0;pass<2;pass++){
+          densePts.forEach((p,i)=>p.y=(heights[(i+denseCount-1)%denseCount]+
+            2*heights[i]+heights[(i+1)%denseCount])*.25);
+          densePts.forEach((p,i)=>heights[i]=p.y);
+        }
+        const trainCurve=new THREE.CatmullRomCurve3(densePts,true,'catmullrom',.5);
+        trainCurve.arcLengthDivisions=1280;
+        window.__trainCurve=trainCurve;
 
         const trackWoodMat = new THREE.MeshStandardMaterial({ color: 0x7c4f2d, map: woodGrainTex, roughness: 0.86 });
         const railSteelMat = new THREE.MeshStandardMaterial({ color: 0xcbd2d9, metalness: 0.10, roughness: 0.89 });
         railSteelMat.onBeforeCompile=propTone;
         const trLampMat = new THREE.MeshBasicMaterial({ color: 0xffe999 });
         const trackSamples = 150;
+        // The collision footprint survives detail streaming. Never register
+        // a second copy when the player returns to a previously unloaded span.
+        const trainPiles=[];
+        for(let i=0;i<trackSamples;i+=5){
+          const pt=trainCurve.getPointAt(i/trackSamples);
+          const pile={tag:'rail-pile',x:pt.x,z:pt.z,r:.22,
+            minY:treeGround(pt.x,pt.z)-.15,maxY:pt.y-.15};
+          trainPiles.push(pile);
+          colliders.push(pile);
+          if(pile.minY<WATER_LEVEL+1)marineWalls.push(pile);
+        }
         // Keep the continuous rails. Ties and piles use two draws per nearby section.
         for(let start=0;start<trackSamples;start+=10){
           const mid=trainCurve.getPointAt((start+5)/trackSamples);
@@ -564,44 +611,49 @@ const skyBalloons = [];
             const ties=new THREE.InstancedMesh(new THREE.BoxGeometry(2.15,.16,.42),wood,10);
             const piles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.22,1,6),wood,2);
             ties.frustumCulled=piles.frustumCulled=false;
-            const matrix=new THREE.Matrix4();
+            const matrix=new THREE.Matrix4(),slope=new THREE.Euler();
             for(let j=0;j<10;j++){
               const t=(start+j)/trackSamples;
               const pt=trainCurve.getPointAt(t),tan=trainCurve.getTangentAt(t);
-              matrix.makeRotationY(Math.atan2(tan.x,tan.z)).setPosition(pt.x,pt.y-.1,pt.z);
+              slope.set(-Math.asin(tan.y),Math.atan2(tan.x,tan.z),0,'YXZ');
+              matrix.makeRotationFromEuler(slope).setPosition(pt.x,pt.y-.18,pt.z);
               ties.setMatrixAt(j,matrix);
               if(j%5===0){
-                const ground=Math.max(-4,getTerrainHeight(pt.x,pt.z));
-                const h=Math.max(1.2,pt.y-ground);
-                piles.setMatrixAt(j/5,matrix.makeScale(1,h,1).setPosition(pt.x,ground+h*.5-.15,pt.z));
+                const pile=trainPiles[(start+j)/5],h=pile.maxY-pile.minY;
+                piles.setMatrixAt(j/5,matrix.makeScale(1,h,1).setPosition(pt.x,pile.minY+h*.5,pt.z));
               }
             }
             root.add(ties,piles);
           });
         }
-        [-0.72, 0.72].forEach((side) => {
+        // Match the wheel centres. Offset across the track horizontally even on grades.
+        [-.95,.95].forEach((side) => {
           const rPts = [];
-          for (let i = 0; i < 120; i++) {
-            const t = i / 120;
+          for (let i = 0; i < denseCount; i++) {
+            const t = i / denseCount;
             const pt = trainCurve.getPointAt(t);
             const tan = trainCurve.getTangentAt(t).normalize();
-            const nx = tan.z * side, nz = -tan.x * side;
-            rPts.push(new THREE.Vector3(pt.x + nx, pt.y + 0.04, pt.z + nz));
+            const k=side/Math.hypot(tan.x,tan.z);
+            const nx=tan.z*k,nz=-tan.x*k;
+            rPts.push(new THREE.Vector3(pt.x + nx, pt.y - .05, pt.z + nz));
           }
           const railCurve = new THREE.CatmullRomCurve3(rPts, true);
-          const railMesh = new THREE.Mesh(new THREE.TubeGeometry(railCurve, 180, 0.055, 5, true), railSteelMat);
+          railCurve.arcLengthDivisions=trainCurve.arcLengthDivisions;
+          const railMesh = new THREE.Mesh(new THREE.TubeGeometry(railCurve, 480, 0.055, 5, true), railSteelMat);
           scene.add(railMesh);
         });
 
         const trainStations = [
-          { name: '海灣村莊車站', x: 8, z: 52 },
-          { name: '海景私宅庭院站', x: -72, z: 76 },
-          { name: '夕陽嘉年華車站', x: 96, z: -34 }
+          { name: '海灣村莊車站', x: 15, z: 56, signZ: 1.2 },
+          { name: '海景私宅庭院站', x: -72, z: 76, signZ: -1.2 },
+          { name: '夕陽嘉年華車站', x: 96, z: -34, signX: 1.2 }
         ];
         trainStations.forEach((st) => {
-          const sy = getTerrainHeight(st.x, st.z);
+          // The arrival point is beside the pole and clear of its footprint.
+          const x=st.x+(st.signX||0),z=st.z+(st.signZ||0),sy=treeGround(x,z);
           const sg = new THREE.Group();
-          sg.position.set(st.x, sy, st.z);
+          sg.position.set(x,sy,z);
+          colliders.push({x,z,r:.1,minY:sy-.1,maxY:sy+2.86,tag:'station-post'});
           const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.8, 6), trackWoodMat);
           pole.position.y = 1.4;
           const board = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 0.12), new THREE.MeshStandardMaterial({ color: 0xd94b4b, roughness: 0.6 }));
@@ -734,6 +786,8 @@ const skyBalloons = [];
         logSeat.castShadow = true;
         fg.add(campfireFlame, campfireHalo, logSeat);
         scene.add(fg);
+        colliders.push({x:fx,z:fz,r:.95,minY:fy-.3,maxY:fy+1.15,tag:'beach-fire'},
+          {type:'box',x:fx,z:fz+2.05,hx:1.10,hz:.25,minY:fy-.22,maxY:fy+.50,tag:'beach-log'});
         restSpots.push({ name: '珊瑚沙灘營火', x: fx, y: fy + 0.42, z: fz + 2.05, facing: Math.PI, label: '🔥 圍著營火看夕陽' });
       }
 const turtles = [];
@@ -841,10 +895,10 @@ for (let i = 0; i < 2; i++) {
         dolphins.push({
           group: dg,
           tail: tailPivot,
-          cx: 45,
-          cz: 38,
-          radius: 8 + i * 1.4,
-          phase: i * .38,
+          cx: 40,
+          cz: 44,
+          radius: 3.9 + i * 1.1,
+          phase: i * .95,
           wasAbove: false
         });
       }
@@ -859,12 +913,12 @@ for (let i = 0; i < TOTAL_SHARDS; i++) {
       }
 const loreTablets = [
         {
-          x: -5.5, z: 21.5,
+          x: -4.5, z: 24.5,
           title: '花海石碑 • 夕陽的約定',
           text: '每當黃昏降臨，七道太陽餘暉會化作碎片散落小島。唯有走遍山海的旅人，能替燈塔重新點燃守夜之火。'
         },
         {
-          x: -25.5, z: -12.5,
+          x: -23, z: -11.7,
           title: '風車山丘 • 守望之風',
           text: '老風車在西岸轉動了數十年，據說順著海風從這裡張開滑翔翼，就能望見遠方帆船歸港的航道。'
         },
@@ -874,7 +928,7 @@ const loreTablets = [
           text: '當最後一塊碎片歸位，燈塔的光束將劃破夜空，為迷航於無盡海面上的船隻指引回家的方向。'
         },
         {
-          x: -65.5, z: 11.5,
+          x: -66.8, z: 11.5,
           title: '花樹古遺跡 • 黃昏日晷',
           text: '古島民在西岸花樹間立起日晷與石柱，每當粉紅花瓣隨晚風紛飛，石燈籠便會替旅人照亮通往落日的道路。'
         },
@@ -889,22 +943,22 @@ const loreTablets = [
           text: '西南外海的火山岩間湧出終年溫暖的碧綠泉水，據說遠航歸來的旅人泡進池中，便能聽見海底潮汐的脈動。'
         },
         {
-          x: -144, z: -124,
+          x: -147.2, z: -124.7,
           title: '風車花田島 • 四季花海',
           text: '西北高台的紅頂風車日夜迎著海風轉動，守護著一整片在夕陽下如地毯般鋪開的鬱金香與薰衣草花田。'
         },
         {
-          x: 139, z: -139,
+          x: 147.5, z: -133,
           title: '星光水晶洞 • 群星的回聲',
           text: '每當夜幕低垂，東北洞窟中的紫藍晶簇便會映出銀河倒影，與遠方巡游的大鯨彼此呼應。'
         },
         {
-          x: -17, z: 163,
+          x: -19.5, z: 163,
           title: '水上茶屋 • 浮燈之約',
           text: '點起一盞紙天燈送入黃昏微風，再啜飲一口桂花海風茶——這座南灣茶亭永遠替旅人留著位子。'
         },
         {
-          x: 137, z: 136,
+          x: 135, z: 137,
           title: '發光水母灣 • 潮汐幻境',
           text: '東南礁石的沉沒石門間，每逢晚風吹拂便會升起十二隻發光水母，像把海底星空搬到了海面之上。'
         }
@@ -912,15 +966,21 @@ const loreTablets = [
 const tabletMat = new THREE.MeshStandardMaterial({ color: 0x8e8999, roughness: 0.88, flatShading: true });
 const runeMat = new THREE.MeshBasicMaterial({ color: 0xffd57e });
 loreTablets.forEach((lt) => {
-        const ty = getTerrainHeight(lt.x, lt.z);
+        const {low,high}=plotLevels(lt.x,lt.z,.58,.31);
+        const ty=high;
         const tg = new THREE.Group();
         tg.position.set(lt.x, ty, lt.z);
-        const slab = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.45, 0.38), tabletMat);
-        slab.position.y = 0.35;
+        const footH=high-low+.34;
+        const foot=new THREE.Mesh(new THREE.BoxGeometry(1.16,footH,.62),vStoneMat);
+        foot.position.y=.16-footH/2;
+        const slab=new THREE.Mesh(new THREE.BoxGeometry(.95,1.45,.38),tabletMat);
+        slab.position.y=.85;
         slab.castShadow = true;
         const rune = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), runeMat);
         rune.position.set(0, 1.15, 0.2);
-        tg.add(slab, rune);
+        tg.add(foot,slab,rune);
+        colliders.push({type:'box',tag:'lore-tablet',x:lt.x,z:lt.z,hx:.58,hz:.31,
+          minY:low-.18,maxY:ty+1.575});
         scene.add(tg);
       });
 const shards = [];

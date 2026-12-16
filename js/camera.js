@@ -53,112 +53,90 @@ function intersectRayCylinder3D(ox, oy, oz, dx, dy, dz, c, pad) {
         return lo<=hi?lo:null;
       }
 let preferredCameraSide=1;
-function clampCameraAgainstObstacles(origin, camPos, skipFerris, trySide=true) {
-        const segX = camPos.x - origin.x;
-        const segY = camPos.y - origin.y;
-        const segZ = camPos.z - origin.z;
-        const segLen = Math.hypot(segX, segY, segZ);
-        if (segLen < 0.0001) return null;
-
-        const horizLen = Math.hypot(segX, segZ) || 1;
-        const rightX = -segZ / horizLen;
-        const rightZ = segX / horizLen;
-        const rayOffsets = [
-          [0, 0, 0],
-          [rightX * 0.34, 0, rightZ * 0.34],
-          [-rightX * 0.34, 0, -rightZ * 0.34],
-          [0, 0.24, 0],
-          [0, -0.22, 0]
-        ];
-
-        let bestT = 1.0;
-        let hitKind = null;
-        const pad = 0.20;
-
-        for (let i = 0; i < colliders.length; i++) {
-          const c = colliders[i];
-          if (!c.solidCam || c.tag==='lighthouse') continue;
-          if (skipFerris && c.tag === 'ferris') continue;
-          ensureColliderVerticalBounds(c);
-          const midX = origin.x + segX * 0.5;
-          const midZ = origin.z + segZ * 0.5;
-          const maxBound = (c.type === 'box' ? Math.hypot(c.hx, c.hz) : c.r) + segLen * 0.55 + 1.0;
-          if (Math.hypot(c.x - midX, c.z - midZ) > maxBound) continue;
-
-          for (let r = 0; r < rayOffsets.length; r++) {
-            const [oxOff, oyOff, ozOff] = rayOffsets[r];
-            const ox = origin.x + oxOff;
-            const oy = origin.y + oyOff;
-            const oz = origin.z + ozOff;
-            const tHit = (c.type === 'box')
-              ? intersectRayOBB3D(ox, oy, oz, segX, segY, segZ, c, pad)
-              : intersectRayCylinder3D(ox, oy, oz, segX, segY, segZ, c, pad);
-            if (r && tHit === 0) continue; // offset already inside: centre ray remains authoritative
-            if (tHit !== null && tHit >= 0.0 && tHit < bestT) {
-              bestT = tHit;
-              hitKind = c.tag || 'solid';
-            }
-          }
-        }
-
-        // Near the tower the boom follows the hillside, without quantized zoom steps.
-        if (!inLighthouseHills(origin)) for (let step = 2; step <= 6; step++) {
-          const t = step / 6;
-          if (t >= bestT) break;
-          const sx = origin.x + segX * t;
-          const sy = origin.y + segY * t;
-          const sz = origin.z + segZ * t;
-          const gY = getTerrainHeight(sx, sz) + 0.55;
-          if (sy < gY) {
-            bestT = t;
-            hitKind = 'terrain';
-            break;
-          }
-        }
-
-        if (bestT < 1.0) {
-          // V5.3: never extend past the hit to maintain a preferred zoom.
-          const hitDist=bestT*segLen;
-          const safeDist=Math.max(0,hitDist-0.09);
-          const safeT=safeDist/segLen;
-          const hitPt=new THREE.Vector3(origin.x+segX*bestT,origin.y+segY*bestT,origin.z+segZ*bestT);
-          camPos.set(origin.x+segX*safeT,origin.y+segY*safeT,origin.z+segZ*safeT);
-          // Preserve the pitch along a clipped ray. Check alternate shoulders before closing in.
-          if(trySide && horizLen*safeT<1.85 && !skipFerris){
-            const yaw=Math.atan2(segX,segZ);
-            const lift=Math.max(.45,Math.min(2.4,3*segY/horizLen));
-            const probe=new THREE.Vector3();
-            let best=horizLen*safeT;
-            const side=preferredCameraSide;
-            for(const offset of [55,-55,95,-95,135,-135,180]){
-              const a=yaw+side*offset*Math.PI/180;
-              probe.set(origin.x+3*Math.sin(a),origin.y+lift,origin.z+3*Math.cos(a));
-              clampCameraAgainstObstacles(origin,probe,false,false);
-              const reach=Math.hypot(probe.x-origin.x,probe.z-origin.z);
-              if(reach>best){
-                best=reach;
-                camPos.copy(probe);
-                preferredCameraSide=side*Math.sign(offset);
-                if(best>=2.35)break;
-              }
-            }
-          }
-          return { hit: true, hitPt, safeT, hitKind };
-        }
-        return { hit: false, hitPt: null, safeT: 1.0, hitKind: null };
-      }
-
 function inLighthouseHills(p){
   return Math.hypot(p.x-LIGHTHOUSE_POS.x,p.z-LIGHTHOUSE_POS.z)<35;
 }
-function clearHill(origin,end){
-  // Lift the boom just enough to see over the crest at a constant horizontal distance.
-  const dx=end.x-origin.x,dz=end.z-origin.z;
-  for(let i=2;i<=12;i++){
-    const t=i/12;
-    const floor=getTerrainHeight(origin.x+t*dx,origin.z+t*dz)+.85;
-    end.y=Math.max(end.y,origin.y+(floor-origin.y)/t);
+function cameraFloor(x,z){
+  const y=treeGround(x,z);
+  return Math.max(WATER_LEVEL,Number.isFinite(y)?y:getTerrainHeight(x,z));
+}
+// Reserve a soft margin at grazing angles. A miss by a few centimetres
+// should not send the camera all the way out behind a corner in one frame.
+function cameraLimit(o,dx,dy,dz,length,c){
+  const sn=Math.sin(c.rot||0),cs=Math.cos(c.rot||0),box=c.type==='box';
+  const x=cs*(o.x-c.x)-sn*(o.z-c.z),z=sn*(o.x-c.x)+cs*(o.z-c.z);
+  const vx=cs*dx-sn*dz,vz=sn*dx+cs*dz;
+  const pad=.21;
+  const gx=box?Math.abs(x)-c.hx-pad:Math.hypot(x,z)-c.r-pad;
+  const gz=box?Math.abs(z)-c.hz-pad:0;
+  const gy=Math.max(c.minY-o.y,o.y-c.maxY)-pad;
+  if(Math.max(gx,gz,gy)>length)return length;
+  // Distance to the entry faces. An outward-facing ray is free to
+  // extend, but the approach to a corner still narrows the available arc.
+  const hx=c.hx+pad,hz=c.hz+pad,lo=c.minY-pad,hi=c.maxY+pad;
+  const k=2.2;
+  let limit=length;
+  for(let d=0;d<limit;d+=.25){
+    const px=x+d*vx,py=o.y+d*dy,pz=z+d*vz;
+    const gapY=Math.max(lo-py,py-hi);
+    let gap;
+    if(box){
+      const gapX=Math.abs(px)-hx,gapZ=Math.abs(pz)-hz;
+      const toX=Math.min(Math.abs(px-hx)+k*Math.max(0,vx),Math.abs(px+hx)+k*Math.max(0,-vx));
+      const toZ=Math.min(Math.abs(pz-hz)+k*Math.max(0,vz),Math.abs(pz+hz)+k*Math.max(0,-vz));
+      const toY=Math.min(Math.abs(py-hi)+k*Math.max(0,dy),Math.abs(py-lo)+k*Math.max(0,-dy));
+      gap=Math.min(Math.max(toX,gapY,gapZ),Math.max(toY,gapX,gapZ),Math.max(toZ,gapX,gapY));
+    }else{
+      gap=Math.max(0,gapY,Math.hypot(px,pz)-c.r-pad);
+    }
+    limit=Math.min(limit,d+2.55*gap);
   }
+  return limit;
+}
+function clampCameraAgainstObstacles(origin, camPos, skipFerris, dt=1/30) {
+  const x=camPos.x-origin.x,z=camPos.z-origin.z;
+  const horizontal=Math.hypot(x,z)||.001;
+  const length=camPos.distanceTo(origin)||.001;
+  // Lift along the rendered terrain, keeping the same orbit radius. The
+  // old discrete zoom steps triggered opposing shoulder switches on slopes.
+  let lift=-Infinity;
+  for(let i=1;i<=12;i++){
+    const t=i/12;
+    lift=Math.max(lift,(cameraFloor(origin.x+x*t,origin.z+z*t)+.82-origin.y)/t);
+  }
+  const pitch=Math.atan2(lift,horizontal);
+  const lastPitch=state._safePitch??pitch;
+  state._safePitch=Math.max(pitch,lastPitch-dt*1.6);
+  // Dampen only the terrain floor. Manual pitch is already filtered by the orbit.
+  lift=Math.max(camPos.y-origin.y,horizontal*Math.tan(state._safePitch));
+  const norm=Math.hypot(horizontal,lift);
+  const dx=x/norm,dy=lift/norm,dz=z/norm;
+  let limit=length,hitKind=null;
+  const nearby=[];
+  for(const c of colliders){
+    if(!c.solidCam||c.tag==='lighthouse'||(skipFerris&&c.tag==='ferris'))continue;
+    const range=length+(c.type==='box'?c.hx+c.hz:c.r)+.3;
+    if(Math.abs(c.x-origin.x)>range||Math.abs(c.z-origin.z)>range)continue;
+    ensureColliderVerticalBounds(c);
+    nearby.push(c);
+    const bound=cameraLimit(origin,dx,dy,dz,length,c);
+    if(bound<limit){limit=bound;hitKind=c.tag||'solid'}
+  }
+  // Retract immediately for safety, release gradually without feeding the
+  // constrained position back into the orbit. Raise the view at close range.
+  const last=state._boomReach??length;
+  const reach=state._boomReach=Math.min(limit,last+(limit-last)*(1-Math.exp(-dt*5)),last+dt*8);
+  const rx=dx*Math.max(.005,reach),rz=dz*Math.max(.005,reach);
+  const ry=Math.max(dy*reach,2.62-.45*reach,cameraFloor(origin.x+rx,origin.z+rz)+.76-origin.y);
+  let scale=1;
+  for(const c of nearby){
+    const intersect=c.type==='box'?intersectRayOBB3D:intersectRayCylinder3D;
+    let t=intersect(origin.x,origin.y,origin.z,rx,ry,rz,c,.2);
+    if(t===0)t=intersect(origin.x,origin.y,origin.z,rx,ry,rz,c,0);
+    if(t!==null&&t>0&&t<scale){scale=t;hitKind=c.tag||'solid'}
+  }
+  camPos.set(origin.x+rx*scale,origin.y+ry*scale,origin.z+rz*scale);
+  return {hit:!!hitKind,hitKind,hitPt:hitKind?camPos.clone():null,safeT:scale*reach/length};
 }
 const towerMaterials=new Map();
 let towerFade=1;

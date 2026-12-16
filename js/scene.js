@@ -440,6 +440,8 @@ for (let i = 0; i < posAttr.count; i++) {
         col.offsetHSL(0, 0, tint);
         colors.push(col.r, col.g, col.b);
       }
+fitShoreTriangles(terrainGeo,terrainSegs);
+terrainMeshReady=true;
 terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
 terrainGeo.computeVertexNormals();
 const terrainMat = new THREE.MeshStandardMaterial({

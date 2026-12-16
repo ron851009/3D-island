@@ -256,7 +256,7 @@ function addCypress(tx, tz, s) {
         colliders.push({ x: tx, z: tz, r: 0.45 * s });
       }
 const pineSpots = [
-        [6.5, 19.5, 1.35], [-11, 13, 1.05], [-16, 6, 1.15], [14, 6, 1.0],
+        [4.65, 19.5, 1.15], [-11, 13, 1.05], [-17.5, 6.5, 1.1], [14, 6, 1.0],
         [-24, -22, 1.2], [-16, -28, 1.1], [22, -22, 1.05], [27, -7, 1.1],
         [-5, -18, 0.95], [-34, 4, 1.1], [19, -30, 0.95], [7, -30, 0.9]
       ];
@@ -333,7 +333,7 @@ function loadIslandPines(){
       }
 loadIslandPines();
 const cypressSpots = [
-        [17, 10, 1.1], [20, 8, 0.95], [23, 12, 1.05], [-17, 21, 1.0],
+        [17, 10, 1.1], [20, 8, 0.95], [23, 12, 1.05], [-16, 20, 1.0],
         [-13, 23, 0.85], [16, -25, 0.9], [2, -26, 0.95], [-26, -14, 1.05],
         [-32, -16, 0.9], [29, -17, 1.1], [32, -13, 0.9]
       ];
@@ -372,7 +372,7 @@ for (let patch = 0; patch < 260 && placed < flowerMax; patch++) {
           cx = Math.cos(a) * r;
           cz = Math.sin(a) * r;
         }
-        const cy = getTerrainHeight(cx, cz);
+        const cy = treeGround(cx, cz);
         if (cy < 1.75 || cy > 18.5) continue;
         const patchHex = richFlowerPalette[patch % richFlowerPalette.length];
         const perPatch = 5 + Math.floor(Math.random() * 6);
@@ -380,7 +380,7 @@ for (let patch = 0; patch < 260 && placed < flowerMax; patch++) {
           const fx = cx + (Math.random() - 0.5) * 3.0;
           const fz = cz + (Math.random() - 0.5) * 3.0;
           if (getPathDistance(fx, fz) < 1.75 || underCrossing(fx,fz)) continue; // Keep dirt trail clean
-          const fy = getTerrainHeight(fx, fz);
+          const fy = treeGround(fx, fz);
           if (fy < 1.8 || fy > 16.0) continue;
           const norm = getTerrainNormal(fx, fz);
           if (norm.y < 0.72) continue;
@@ -516,7 +516,7 @@ for (let i = 0; i < 12000 && grassPlaced < grassMax; i++) {
         if (getPathDistance(gx, gz) < 1.55 || underCrossing(gx,gz)) continue;
         if (Math.hypot(gx + 10.5, gz - 13.5) < 4.5) continue;
         if (Math.hypot(gx + 76, gz - 12) < 12.2) continue;
-        const gy = getTerrainHeight(gx, gz);
+        const gy = treeGround(gx, gz);
         if (gy < 1.65 || gy > 19.5) continue;
         const norm = getTerrainNormal(gx, gz);
         if (norm.y < 0.72) continue;
@@ -537,7 +537,7 @@ function addRopeFence(points) {
         const ropeGroup=new THREE.Group();
         scene.add(ropeGroup);
         points.forEach(([fx, fz]) => {
-          const fy = getTerrainHeight(fx, fz);
+          const fy = treeGround(fx, fz);
           const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 2.0, 6), fencePostMat);
           post.position.set(fx, fy + 0.1, fz);
           post.castShadow = true;
@@ -572,7 +572,7 @@ function addRopeFence(points) {
 addRopeFence([[6.2, 22.5], [7.8, 19.5], [9.2, 16.5]]);
 addRopeFence([[-4.8, 17.5], [-6.8, 14.5], [-8.8, 11.5]]);
 function addSignpost(sx, sz, rotY) {
-        const sy = getTerrainHeight(sx, sz);
+        const sy = treeGround(sx, sz);
         const sg = new THREE.Group();
         sg.position.set(sx, sy, sz);
         sg.rotation.y = rotY;
@@ -586,7 +586,8 @@ function addSignpost(sx, sz, rotY) {
         sg.add(pole, board1, board2);
         scene.add(sg);
         villageFixture('sign',sg,{height:2.18,y:-.09,angle:.78,pivotX:-.35,pivotZ:.30});
-        colliders.push({x:sx,z:sz,r:.14,h:2.1});
+        colliders.push({x:sx,z:sz,r:.15,h:2.1},
+          {type:'box',x:sx,z:sz,rot:rotY,hx:.75,hz:.16,minY:sy+1.04,maxY:sy+1.99});
       }
 addSignpost(5.8, 11.5, -0.3);
 addSignpost(14.5, -22.5, 0.5);
@@ -594,7 +595,7 @@ const lanternPosts = [],trailLanternLights = [];
 // One location list for both the wooden lamps and the three night lights.
 // The old trail also had five posts within 3 m of these lamps.
 const lanternSpots = [
-        [-3.7, 20,true], [3.5, 11], [7.8, -6,true], [10.8, -16], [8.5, -23.5],
+        [-3.85, 18.75,true], [3.5, 11], [7.8, -6,true], [10.8, -16], [8.5, -23.5],
         [-24.5, -8.5,true], [15.2, 15.8], [-11.5, 18.5],
         [-14.5,4], [-52,5.2]
       ];
@@ -613,7 +614,7 @@ const haloMat = new THREE.MeshBasicMaterial({
         blending: THREE.AdditiveBlending
       });
 lanternSpots.forEach(([lx, lz, lit]) => {
-        const ly = getTerrainHeight(lx, lz);
+        const ly = treeGround(lx, lz);
         if (ly < 0.5) return;
         const lg = new THREE.Group();
         lg.position.set(lx, ly, lz);
@@ -642,9 +643,9 @@ const rockMat = new THREE.MeshStandardMaterial({ color: 0x7b7882, map: terrainDe
 const mossCapGeo = new THREE.SphereGeometry(0.98, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.54);
 const mossCapMat = new THREE.MeshStandardMaterial({ color: 0x5d8d42, map: terrainDetailTex, roughness: 0.92 });
 const rockSpots = [
-        [24, 10, 2.1], [32, 16, 1.8], [-28, 18, 2.0], [-36, -2, 1.9],
-        [18, -32, 2.4], [4, -34, 2.0], [-14, -38, 2.2], [40, -6, 2.3],
-        [-8, 36, 1.6], [14, 26, 1.4], [22, -24, 1.8], [-34, -24, 2.0],
+        [26.8, 9, 1.9], [32, 16, 1.8], [-32, 20.8, 1.8], [-36, -2, 1.9],
+        [15, -33.7, 2.25], [4, -34, 2.0], [-14, -38, 2.2], [40, -6, 2.3],
+        [-8, 36, 1.6], [14, 26, 1.4], [26, -26, 1.7], [-34, -24, 2.0],
         [74,22,1.25],[62,23,1.65],[59,29,2.35]
       ];
 const stoneSites=[];
@@ -680,7 +681,7 @@ function clearOfRocks(x,z){
       }
 function stoneTone(shader){tuneTree(shader,'stone')}
 rockSpots.forEach(([rx, rz, rs], idx) => {
-        const ry = getTerrainHeight(rx, rz);
+        const ry = treeGround(rx, rz);
         const rg = new THREE.Group();
         // Sink boulder deeply into hillside so bottom never sticks out
         rg.position.set(rx, ry - rs * 0.22, rz);

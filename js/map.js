@@ -17,7 +17,7 @@ const MAP_LANDMARKS = [
         { id: 'village',     label: '小屋農莊',   name: '海灣小村落',       wx: 0,    wz: 22,   u: 0.51,  v: 0.45,  lu: 0.51,  lv: 0.545 },
         { id: 'ruins',       label: '花樹遺跡',   name: '西岸櫻花遺跡',     wx: -76,  wz: 12,   u: 0.31,  v: 0.58,  lu: 0.31,  lv: 0.655 },
         { id: 'carnival',    label: '夕陽嘉年華', name: '夕陽摩天輪嘉年華', wx: 102,  wz: -38,  u: 0.73,  v: 0.59,  lu: 0.73,  lv: 0.67  },
-        { id: 'train',       label: '海灣小火車', name: '海灣小火車車站',   wx: 8,    wz: 52,   u: 0.39,  v: 0.71,  lu: 0.39,  lv: 0.775 },
+        { id: 'train',       label: '海灣小火車', name: '海灣小火車車站',   wx: window.__trainStations[0].x, wz: window.__trainStations[0].z, u: 0.39, v: 0.71, lu: 0.39, lv: 0.775 },
         { id: 'shipwreck',   label: '沉船秘境',   name: '東岸沉船秘境',     wx: 140,  wz: 16,   u: 0.86,  v: 0.42,  lu: 0.86,  lv: 0.498 },
         { id: 'hotspring',   label: '溫泉島',     name: '露天溫泉火山島',   wx: -148, wz: 138,  u: 0.18,  v: 0.80,  lu: 0.18,  lv: 0.892 },
         { id: 'coral',       label: '珊瑚島',     name: '南海珊瑚離島',     wx: 24,   wz: 68,   u: 0.59,  v: 0.86,  lu: 0.59,  lv: 0.945 },

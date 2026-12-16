@@ -56,7 +56,7 @@ const altarHalo = new THREE.Sprite(new THREE.SpriteMaterial({
 altarHalo.position.set(0, 2.1, 0);
 altarHalo.scale.set(4.6, 4.6, 1);
 ruinsGroup.add(altarStep, altarPedestal, gnomon, sunRing, altarHalo);
-colliders.push({ x: RUINS_X, z: RUINS_Z, r: 1.5 });
+colliders.push({ x: RUINS_X, z: RUINS_Z, r: 1.5,minY:RUINS_Y-.1,maxY:RUINS_Y+3.2 });
 const colSpecs = [
         { ang: 0.55, h: 5.4, intact: true },
         { ang: 1.15, h: 5.4, intact: true },
@@ -97,7 +97,9 @@ colSpecs.forEach((cs) => {
           cg.add(mossCap);
         }
         ruinsGroup.add(cg);
-        colliders.push({ x: RUINS_X + cx, z: RUINS_Z + cz, r: 0.72 });
+        cg.traverse(o=>{if(o.isMesh) registerVistaOccluder(o,false,.18)});
+        colliders.push({type:'box',x:RUINS_X+cx,z:RUINS_Z+cz,hx:.725,hz:.725,
+          minY:RUINS_Y-.1,maxY:RUINS_Y+cs.h+(cs.intact?.82:.66),tag:'ruins-pillar'});
       });
 [[0, 1], [3, 4]].forEach(([iA, iB]) => {
         const a = colCoords[iA], b = colCoords[iB];
@@ -107,7 +109,10 @@ colSpecs.forEach((cs) => {
         lintel.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
         lintel.castShadow = true;
         lintel.receiveShadow = true;
-        ruinsGroup.add(lintel);
+        ruinsGroup.add(registerVistaOccluder(lintel,false,.18));
+        colliders.push({type:'box',x:RUINS_X+lintel.position.x,z:RUINS_Z+lintel.position.z,
+          hx:.575,hz:len/2,rot:lintel.rotation.y,minY:RUINS_Y+lintel.position.y-.31,
+          maxY:RUINS_Y+lintel.position.y+.31,tag:'ruins-lintel'});
       });
 const archG = new THREE.Group();
 archG.position.set(10.6, 0, -0.4);
@@ -120,7 +125,8 @@ archG.rotation.y = Math.PI * 0.48;
         archG.add(pillar);
         const worldX = RUINS_X + 10.6 + Math.cos(Math.PI * 0.48) * ax;
         const worldZ = RUINS_Z - 0.4 - Math.sin(Math.PI * 0.48) * ax;
-        colliders.push({ x: worldX, z: worldZ, r: 0.75 });
+        colliders.push({type:'box',x:worldX,z:worldZ,hx:.6,hz:.6,rot:archG.rotation.y,
+          minY:RUINS_Y-.08,maxY:RUINS_Y+5.6,tag:'ruins-pillar'});
       });
 const archBeam = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.85, 1.45), ruinsStoneMat);
 archBeam.position.set(0, 5.95, 0);
@@ -128,7 +134,10 @@ archBeam.castShadow = true;
 const archMoss = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.22, 1.15), ruinsMossMat);
 archMoss.position.set(-0.6, 6.45, 0);
 archG.add(archBeam, archMoss);
+archG.traverse(o=>{if(o.isMesh) registerVistaOccluder(o,false,.18)});
 ruinsGroup.add(archG);
+colliders.push({type:'box',x:RUINS_X+10.6,z:RUINS_Z-.4,rot:archG.rotation.y,hx:3.3,hz:.725,
+  minY:RUINS_Y+5.525,maxY:RUINS_Y+6.56,tag:'ruins-lintel'});
 [[-6.8, 8.2, 0.5], [5.8, -8.5, 1.2], [-9.4, -5.2, 2.1]].forEach(([fx, fz, rot]) => {
         const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.48, 2.2, 10), ruinsDarkStoneMat);
         drum.rotation.z = Math.PI / 2;
@@ -137,11 +146,13 @@ ruinsGroup.add(archG);
         drum.castShadow = true;
         drum.receiveShadow = true;
         ruinsGroup.add(drum);
+        colliders.push({type:'box',x:RUINS_X+fx,z:RUINS_Z+fz,rot,hx:1.1,hz:.48,minY:RUINS_Y-.08,maxY:RUINS_Y+.9,tag:'ruins-drum'});
       });
 const lanternFlameMat = new THREE.MeshBasicMaterial({ color: 0xffe094 });
 [[12.8, -3.2], [12.8, 2.4], [-4.5, -9.2], [-4.5, 9.2]].forEach(([lx, lz]) => {
         const lg = new THREE.Group();
-        const wy = getTerrainHeight(RUINS_X + lx, RUINS_Z + lz);
+        const wy = getWalkableHeight(RUINS_X + lx, RUINS_Z + lz);
+        colliders.push({x:RUINS_X+lx,z:RUINS_Z+lz,r:.51,minY:wy-.06,maxY:wy+2.33,tag:'ruins-lamp'});
         lg.position.set(RUINS_X + lx, wy, RUINS_Z + lz);
         const base = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.5, 0.4, 6), ruinsDarkStoneMat);
         base.position.y = 0.2;
@@ -158,6 +169,7 @@ const lanternFlameMat = new THREE.MeshBasicMaterial({ color: 0xffe094 });
         glow.position.y = 1.72;
         glow.scale.set(2.8, 2.8, 1);
         lg.add(base, post, fireBox, roof, glow);
+        for(const m of [base,post,fireBox,roof])registerVistaOccluder(m,false,.2);
         scene.add(lg);
       });
 const blossomBarkMat = new THREE.MeshStandardMaterial({
@@ -273,7 +285,7 @@ const catEyeMat = new THREE.MeshBasicMaterial({ color: 0x261c18 });
           cg.add(paw);
         });
         cg.add(body, chest, headG, tailG);
-        const cy = getTerrainHeight(cx, cz);
+        const cy = treeGround(cx, cz);
         cg.position.set(cx, cy, cz);
         scene.add(cg);
         cats.push({
@@ -392,8 +404,9 @@ function rebuildPlotVisual(plot) {
 for (let i = 0; i < 6; i++) {
         const col = i % 2;
         const row = Math.floor(i / 2);
-        const lx = (col - 0.5) * 2.75;
-        const lz = (row - 1) * 2.15;
+        // Leave a 1.35 m path between adjacent raised beds in both directions.
+        const lx = (col - 0.5) * 3.4;
+        const lz = (row - 1) * 2.9;
         const pg = new THREE.Group();
         pg.position.set(lx, 0, lz);
         const frame = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.26, 1.55), farmWoodMat);
@@ -424,6 +437,8 @@ for (let i = 0; i < 6; i++) {
         };
         rebuildPlotVisual(plot);
         farmPlots.push(plot);
+        colliders.push({type:'box',tag:'garden-bed',x:plot.x,z:plot.z,hx:1.025,hz:.775,
+          minY:FARM_Y-.04,maxY:FARM_Y+.24});
       }
 const gardenButterflies = [];
 const gardenBfWingGeo = new THREE.PlaneGeometry(0.18, 0.14);
@@ -437,22 +452,22 @@ for (let bi = 0; bi < 6; bi++) {
         scene.add(bg);
         gardenButterflies.push({ group: bg, wl, wr, mat: bMat, phase: bi * 1.15, r: 0.9 + (bi % 3) * 0.75 });
       }
-const AQUA_X = 19.5, AQUA_Z = 25.5, AQUA_Y = getTerrainHeight(AQUA_X, AQUA_Z);
+const AQUA_X = 19.5, AQUA_Z = 25.5, AQUA_Y = treeGround(AQUA_X, AQUA_Z);
 const aquaGroup = new THREE.Group();
 aquaGroup.position.set(AQUA_X, AQUA_Y, AQUA_Z);
 scene.add(aquaGroup);
-colliders.push({ x: AQUA_X, z: AQUA_Z, r: 2.55 });
+colliders.push({ x: AQUA_X, z: AQUA_Z, r: 2.62, minY:AQUA_Y-.55,maxY:AQUA_Y+.56 });
 const aquaStoneMat = new THREE.MeshStandardMaterial({ color: 0x9fa3a8, roughness: 0.85 });
 const aquaRim = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.32, 8, 22), aquaStoneMat);
 aquaRim.rotation.x = Math.PI / 2;
 aquaRim.position.y = 0.24;
 aquaRim.receiveShadow = true;
 const aquaBase = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.7, 0.9, 20), aquaStoneMat);
-aquaBase.position.y = -0.25;
+aquaBase.position.y = -0.445;
 aquaBase.receiveShadow = true;
 const aquaFloor = new THREE.Mesh(new THREE.CircleGeometry(2.22, 20), new THREE.MeshStandardMaterial({ color: 0xd9c29c, roughness: 0.95 }));
 aquaFloor.rotation.x = -Math.PI / 2;
-aquaFloor.position.y = 0.06;
+aquaFloor.position.y = 0.035;
 const aquaWaterMat = new THREE.MeshStandardMaterial({
         color: 0x45d6e8, emissive: 0x1688a8, emissiveIntensity: 0.28, transparent: true, opacity: 0.68, roughness: 0.18
       });
@@ -512,7 +527,7 @@ function syncAquariumSwimmers() {
         }
       }
 window.__bayAquarium = { x: AQUA_X, y: AQUA_Y, z: AQUA_Z, feedCd: 0, sync: syncAquariumSwimmers };
-const GIFT_X = 15.5, GIFT_Z = 27.5, GIFT_Y = getTerrainHeight(GIFT_X, GIFT_Z);
+const GIFT_X = 15.5, GIFT_Z = 27.5, GIFT_Y = treeGround(GIFT_X, GIFT_Z);
 const returnGiftGroup = new THREE.Group();
 returnGiftGroup.position.set(GIFT_X, GIFT_Y + 0.18, GIFT_Z);
 const rgBox = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.44, 0.54), new THREE.MeshStandardMaterial({ color: 0xf4a261, roughness: 0.55 }));
@@ -526,8 +541,9 @@ rgHalo.scale.set(2.1, 2.1, 1);
 returnGiftGroup.add(rgBox, rgRibbon, rgHalo);
 returnGiftGroup.visible = false;
 scene.add(returnGiftGroup);
+colliders.push({x:GIFT_X,z:GIFT_Z,r:.35,gate:returnGiftGroup,minY:GIFT_Y-.12,maxY:GIFT_Y+.46,tag:'gift'});
 window.__returnGift = { group: returnGiftGroup, x: GIFT_X, y: GIFT_Y, z: GIFT_Z, active: false };
-const TIDE_X = 39, TIDE_Z = 26;
+const TIDE_X = 46, TIDE_Z = 23.3;
 const tideSandbarGroup = new THREE.Group();
 tideSandbarGroup.position.set(TIDE_X, -0.45, TIDE_Z);
 const sandMound = new THREE.Mesh(
@@ -560,7 +576,7 @@ const v42UpdraftVisuals = [];
         { x: 12, z: -26, height: 30 },
         { x: 24, z: 10, height: 26 }
       ].forEach((u) => {
-        const baseY = getTerrainHeight(u.x, u.z);
+        const baseY = treeGround(u.x, u.z);
         const ug = new THREE.Group();
         ug.position.set(u.x, baseY, u.z);
         const rings = [];
@@ -586,7 +602,7 @@ const v42Shrines = [
         { id: 'windmill', name: '風車山丘共鳴石', x: -22, z: -16 },
         { id: 'cliff', name: '東海崖星光火盆', x: 26, z: -16 }
       ].map((sd) => {
-        const sy = getTerrainHeight(sd.x, sd.z);
+        const sy = treeGround(sd.x, sd.z);
         const sg = new THREE.Group();
         sg.position.set(sd.x, sy, sd.z);
         const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.92, 1.05, 8), new THREE.MeshStandardMaterial({ color: 0xb8b2a6, roughness: 0.85 }));
@@ -677,7 +693,7 @@ const v43Memories = [
         { id: 'grandma_mem', npc: '老奶奶', title: '黃金花籽的記憶', x: -30, z: 18, line: '「當年把最後一把向日葵種子灑在這裡，沒想到長成了旅人最愛的花田。」' },
         { id: 'painter_mem', npc: '海灣畫家', title: '晚霞畫筆的記憶', x: 22, z: 18, line: '「最難調出的顏色，其實是旅人圍巾在夕陽下飄起來的那一抹暖紅。」' }
       ].map((md) => {
-        const my = getTerrainHeight(md.x, md.z);
+        const my = treeGround(md.x, md.z);
         const done = savedMems.includes(md.id);
         const mg = new THREE.Group();
         mg.position.set(md.x, my, md.z);
@@ -722,7 +738,7 @@ function reliveMemory(mem) {
       }
 window.__v43Memories = { list: v43Memories, relive: reliveMemory };
 const scarecrow = new THREE.Group();
-scarecrow.position.set(2.8, 0, -2.6);
+scarecrow.position.set(4.8, 0, -2.2);
 const scPole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 2.3, 6), farmWoodMat);
 scPole.position.y = 1.15;
 const scArms = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.7, 6), farmWoodMat);
@@ -737,15 +753,20 @@ scHat.position.y = 2.28;
 scarecrow.add(scPole, scArms, scCoat, scHead, scHat);
 farmGroup.add(scarecrow);
 const waterBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.42, 0.92, 10), farmWoodMat);
-waterBarrel.position.set(-2.9, 0.44, -2.5);
+waterBarrel.position.set(-4.45, 0.46, -2.2);
 waterBarrel.castShadow = true;
 const barrelWater = new THREE.Mesh(
         new THREE.CircleGeometry(0.38, 12),
         new THREE.MeshStandardMaterial({ color: 0x4dbbd2, roughness: 0.15 })
       );
 barrelWater.rotation.x = -Math.PI / 2;
-barrelWater.position.set(-2.9, 0.91, -2.5);
+barrelWater.position.set(waterBarrel.position.x, 0.93, waterBarrel.position.z);
 farmGroup.add(waterBarrel, barrelWater);
+colliders.push({tag:'garden-barrel',x:FARM_X+waterBarrel.position.x,z:FARM_Z+waterBarrel.position.z,
+  r:.45,minY:FARM_Y-.04,maxY:FARM_Y+.92});
+const straw7={tag:'scarecrow',x:FARM_X+scarecrow.position.x,z:FARM_Z+scarecrow.position.z};
+colliders.push({...straw7,r:.42,minY:FARM_Y-.04,maxY:FARM_Y+2.45},
+  {...straw7,type:'box',hx:.85,hz:.05,minY:FARM_Y+1.60,maxY:FARM_Y+1.70});
 const PASTURE_X = -46.0, PASTURE_Z = 20.0, PASTURE_Y = 6.2;
 const pastureGroup = new THREE.Group();
 pastureGroup.position.set(PASTURE_X, PASTURE_Y, PASTURE_Z);
@@ -756,7 +777,9 @@ pastureFence.position.copy(pastureGroup.position);
 scene.add(pastureFence);
 const fenceR = 5.6;
 const fencePosts = 14;
-for (let i = 0; i < fencePosts; i++) {
+const pasturePanels7=[];
+// The east gate spans two panels. Leave its centre free in the fallback too.
+for (let i = 1; i < fencePosts; i++) {
         const ang1 = (i / fencePosts) * Math.PI * 2;
         const ang2 = ((i + 1) / fencePosts) * Math.PI * 2;
         const px1 = Math.cos(ang1) * fenceR, pz1 = Math.sin(ang1) * fenceR;
@@ -764,14 +787,14 @@ for (let i = 0; i < fencePosts; i++) {
         post.position.set(px1, 0.55, pz1);
         post.castShadow = true;
         pastureFence.add(post);
-        if (i !== 0 && i !== 13) {
+        if (i < fencePosts-1) {
           const px2 = Math.cos(ang2) * fenceR, pz2 = Math.sin(ang2) * fenceR;
           const rLen = Math.hypot(px2 - px1, pz2 - pz1);
           const x=(px1+px2)/2,z=(pz1+pz2)/2;
           const rot=Math.atan2(pz1-pz2,px2-px1);
-          villageFixture('fence',pastureFence,{width:rLen+.15,height:1.25,depth:.22,x,z,angle:rot});
-          colliders.push({type:'box',x:PASTURE_X+x,z:PASTURE_Z+z,hx:rLen/2,hz:.10,rot,
-            minY:PASTURE_Y-2,maxY:PASTURE_Y+2.7});
+          pasturePanels7.push({width:rLen+.15,height:1.25,depth:.22,x,z,angle:rot});
+          colliders.push({type:'box',x:PASTURE_X+x,z:PASTURE_Z+z,hx:rLen/2+.075,hz:.11,rot,
+            tag:'pasture-fence',minY:PASTURE_Y-.10,maxY:PASTURE_Y+1.15});
           [0.42, 0.84].forEach((ry) => {
             const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, rLen), farmWoodMat);
             rail.position.set((px1 + px2) * 0.5, ry, (pz1 + pz2) * 0.5);
@@ -780,8 +803,10 @@ for (let i = 0; i < fencePosts; i++) {
           });
         }
       }
+// Register after all fallback posts and rails exist, including the last two.
+for(const panel of pasturePanels7)villageFixture('fence',pastureFence,panel);
 const shelterG = new THREE.Group();
-shelterG.position.set(-2.6, 0, -2.0);
+shelterG.position.set(-2.1, 0, -2.1);
 shelterG.rotation.y = 0.55;
 const shelterBody = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.75, 2.0), farmWoodMat);
 shelterBody.position.y = 0.88;
@@ -796,12 +821,70 @@ shelterRoof.rotation.y = Math.PI / 4;
 shelterRoof.castShadow = true;
 shelterG.add(shelterBody, shelterRoof);
 pastureGroup.add(shelterG);
-colliders.push({ x: PASTURE_X - 2.6, z: PASTURE_Z - 2.0, r: 1.5 });
+const pastureShelter7={type:'box',tag:'pasture-shelter',
+  x:PASTURE_X+shelterG.position.x,z:PASTURE_Z+shelterG.position.z,
+  hx:1.30,hz:1,rot:shelterG.rotation.y,minY:PASTURE_Y-.06,maxY:PASTURE_Y+1.76,solidCam:true};
+colliders.push(pastureShelter7);
+// The eaves are only 5 cm above eye level. Reserve head clearance so
+// turning or jumping here never puts the camera pivot inside the roof.
+for(const [half,low,high] of [[1.56,1.55,2.05],[1.06,2.05,2.45],[.52,2.45,2.85]]){
+  colliders.push({...pastureShelter7,tag:'pasture-roof',hx:half,hz:half,
+    minY:PASTURE_Y+low,maxY:PASTURE_Y+high});
+}
 const haystack = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.15, 1.05, 10), wheatMat);
-haystack.position.set(1.8, 0.52, -2.8);
+haystack.position.set(2.05, 0.525, -2.6);
 haystack.castShadow = true;
 pastureGroup.add(haystack);
+const pastureHay7={tag:'pasture-hay',x:PASTURE_X+haystack.position.x,z:PASTURE_Z+haystack.position.z,
+  r:1.15,minY:PASTURE_Y-.06,maxY:PASTURE_Y+1.05};
+colliders.push(pastureHay7);
 const farmAnimals = [];
+function canGraze7(fa,x,z){
+  const r=fa.radius7;
+  if(Math.hypot(x-fa.homeX,z-fa.homeZ)>4.45 ||
+     overlapsFoot7(x,z,pastureShelter7,r+.08) || overlapsFoot7(x,z,pastureHay7,r+.08))return false;
+  for(const other of farmAnimals){
+    if(other!==fa && Math.hypot(x-other.x,z-other.z)<r+other.radius7+.10)return false;
+  }
+  return true;
+}
+function graze7(fa,dt,elapsed){
+  fa.happyTimer=Math.max(0,fa.happyTimer-dt);
+  fa.wanderTimer-=dt;
+  const dx=state.pos.x-fa.x,dz=state.pos.z-fa.z;
+  const d=Math.hypot(dx,dz),near=d<2 && Math.abs(state.pos.y-PASTURE_Y)<1.8;
+  const stop=fa.happyTimer>0 || (near && d>fa.radius7+.38);
+  if(stop){
+    fa.targetYaw7=Math.atan2(dx,dz);
+    fa.wanderTimer=0;
+  }else if(fa.wanderTimer<=0){
+    const home=Math.atan2(fa.homeX-fa.x,fa.homeZ-fa.z);
+    const start=near ? Math.atan2(-dx,-dz) :
+      Math.hypot(fa.x-fa.homeX,fa.z-fa.homeZ)>3.7 ? home : Math.random()*Math.PI*2;
+    // Check a short distance ahead. Turn in place when blocked, never push
+    // a neighbour away or teleport the animal back into the enclosure.
+    for(let i=0;i<12;i++){
+      const angle=start+Math.ceil(i/2)*(i%2?-1:1)*Math.PI/6;
+      if(canGraze7(fa,fa.x+.44*Math.sin(angle),fa.z+.44*Math.cos(angle))){
+        fa.targetYaw7=angle;
+        break;
+      }
+    }
+    fa.wanderTimer=2+Math.random()*2.6;
+  }
+  const turn=wrapAngle(fa.targetYaw7-fa.yaw);
+  fa.yaw+=Math.max(-3.2*dt,Math.min(3.2*dt,turn));
+  if(!stop && Math.abs(turn)<.7){
+    const step=(fa.species==='hen' ? .55 : .42)*dt;
+    const x=fa.x+Math.sin(fa.yaw)*step,z=fa.z+Math.cos(fa.yaw)*step;
+    if(canGraze7(fa,x,z)){fa.x=x;fa.z=z}
+    else fa.wanderTimer=0;
+  }
+  const hop=fa.happyTimer>0?Math.abs(Math.sin(fa.happyTimer*10))*Math.min(.35,(1.8-fa.happyTimer)*3.5):0;
+  fa.group.position.set(fa.x,PASTURE_Y+hop,fa.z);
+  fa.group.rotation.y=fa.yaw;
+  fa.headG.rotation.x=Math.sin(elapsed*(fa.species==='hen'?5.5:1.9)+fa.x)*.18;
+}
 const woolMat = new THREE.MeshStandardMaterial({ color: 0xfdf8ec, roughness: 0.92 });
 const sheepFaceMat = new THREE.MeshStandardMaterial({ color: 0x3b3330, roughness: 0.8 });
 const combMat = new THREE.MeshStandardMaterial({ color: 0xd93838, roughness: 0.6 });
@@ -850,7 +933,7 @@ const beakMat = new THREE.MeshStandardMaterial({ color: 0xf5a623, roughness: 0.6
           homeX: PASTURE_X,
           homeZ: PASTURE_Z,
           x: sx, z: sz,
-          yaw: idx * 2.4,
+          yaw: idx * 2.4, targetYaw7: idx * 2.4, radius7:.75,
           wanderTimer: 1.5 + idx * 1.4,
           happyTimer: 0
         });
@@ -876,7 +959,7 @@ const beakMat = new THREE.MeshStandardMaterial({ color: 0xf5a623, roughness: 0.6
         });
         headG.add(hSphere, comb, beak);
         hg.add(body, headG);
-        hg.position.set(-21.8, PASTURE_Y, 19.6);
+        hg.position.set(PASTURE_X+.2, PASTURE_Y, PASTURE_Z+2.55);
         scene.add(hg);
         farmAnimals.push({
           species: 'hen',
@@ -885,8 +968,8 @@ const beakMat = new THREE.MeshStandardMaterial({ color: 0xf5a623, roughness: 0.6
           headG,
           homeX: PASTURE_X,
           homeZ: PASTURE_Z,
-          x: -21.8, z: 19.6,
-          yaw: 1.2,
+          x: hg.position.x, z: hg.position.z,
+          yaw: 1.2, targetYaw7:1.2, radius7:.45,
           wanderTimer: 1.2,
           happyTimer: 0
         });

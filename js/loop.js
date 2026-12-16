@@ -221,7 +221,6 @@ function animate(now) {
           const isSprinting = false;
 
           // Check water & walkable height (supports Coral Bridge & North Launch Deck!)
-          const prevFoot54=state.pos.y;
           const groundY = getWalkableHeight(state.pos.x, state.pos.z, state.pos.y,true);
           state.inWater = state.pos.y <= WATER_LEVEL + 0.15 && groundY < WATER_LEVEL - 0.15;
 
@@ -299,13 +298,13 @@ function animate(now) {
             const ePos = window.__trainCurve.getPointAt(ts.t);
             const eTan = window.__trainCurve.getTangentAt(ts.t);
             window.__trainEngine.position.copy(ePos);
-            window.__trainEngine.rotation.y = Math.atan2(eTan.x, eTan.z);
+            window.__trainEngine.rotation.set(-Math.asin(eTan.y),Math.atan2(eTan.x,eTan.z),0,'YXZ');
 
             const cT = (ts.t - 0.0135 + 1) % 1;
             const cPos = window.__trainCurve.getPointAt(cT);
             const cTan = window.__trainCurve.getTangentAt(cT);
             window.__trainCarriage.position.copy(cPos);
-            window.__trainCarriage.rotation.y = Math.atan2(cTan.x, cTan.z);
+            window.__trainCarriage.rotation.set(-Math.asin(cTan.y),Math.atan2(cTan.x,cTan.z),0,'YXZ');
 
             ts.steamTimer -= dt;
             if (ts.steamTimer <= 0) {
@@ -315,6 +314,7 @@ function animate(now) {
             }
           }
 
+          let landed7;
           const isRidingOrSeated = !!(state.ferrisRiding || state.balloonRiding || state.sailing || state.sittingSpot || state.trainRiding);
           if (!isRidingOrSeated) {
             const buffActive = state.activeBuff && state.activeBuff.until > Date.now();
@@ -353,22 +353,7 @@ function animate(now) {
               state.vel.y -= 24.5 * dt;
             }
 
-            // V5.2: Sub-stepped anti-tunneling horizontal integration + 3D vertical-aware collision sliding
-            const moveY54=state.vel.y*dt;
-            const moveDx = state.vel.x * dt;
-            const moveDz = state.vel.z * dt;
-            const moveDist = Math.hypot(moveDx, moveDz);
-            const subSteps=Math.max(1,Math.ceil(Math.max(moveDist,Math.abs(moveY54))/.22));
-            const stepX = moveDx / subSteps;
-            const stepZ = moveDz / subSteps;
-            for (let s = 0; s < subSteps; s++) {
-              state.pos.y+=moveY54/subSteps;
-              state.pos.x += stepX;
-              state.pos.z += stepZ;
-              if(s+1<subSteps){
-                solve54(state.pos,state.vel,state.inHouse);
-              }
-            }
+            landed7=advancePlayer7(state.pos,state.vel,dt,state.inHouse);
           }
 
           // V23.1: Lockstep Vehicle Cabin & Seat Physics (Zero Drift, Zero Collider Shove!)
@@ -424,22 +409,16 @@ function animate(now) {
               }
             }
           } else if (state.sailing) {
+            let turn=0;
             if (moveDir.lengthSq() > 0.002) {
               const md = moveDir.clone().normalize();
               const desiredYaw = Math.atan2(md.x, md.z);
-              boatState.yaw += wrapAngle(desiredYaw - boatState.yaw) * Math.min(1, dt * 4.2);
+              turn = wrapAngle(desiredYaw - boatState.yaw) * Math.min(1, dt * 4.2);
               boatState.speed += (16.8 * Math.min(1, mag) - boatState.speed) * Math.min(1, dt * 3.2);
             } else {
               boatState.speed *= Math.max(0, 1 - dt * 2.2);
             }
-            const nextBx = boatState.x + Math.sin(boatState.yaw) * boatState.speed * dt;
-            const nextBz = boatState.z + Math.cos(boatState.yaw) * boatState.speed * dt;
-            if (clearOfPier(nextBx,nextBz,boatState.yaw) && clearOfRocks(nextBx,nextBz) && getTerrainHeight(nextBx, nextBz) < -0.25 && Math.hypot(nextBx, nextBz) < 330) {
-              boatState.x = nextBx;
-              boatState.z = nextBz;
-            } else {
-              boatState.speed *= 0.2;
-            }
+            steerHull(turn,dt,moveDir.lengthSq()>.002);
             if (boatState.speed > 1.8) {
               state.rippleTimer -= dt;
               if (state.rippleTimer <= 0) {
@@ -474,7 +453,7 @@ function animate(now) {
           if (!state.ferrisRiding && typeof playerGroup !== 'undefined' && !playerGroup.visible) {
             playerGroup.visible = true;
           }
-          if (!state.ferrisRiding && !state.balloonRiding && !state.sailing && !state.sittingSpot && !state.trainRiding) {
+          if (!isRidingOrSeated) {
             // Keep within expanded archipelago boundary
             if (!state.inHouse) {
               const distFromCenter = Math.hypot(state.pos.x, state.pos.z);
@@ -485,20 +464,10 @@ function animate(now) {
               }
             }
 
-            if (state.inHouse) {
-              solve54(state.pos,state.vel,true);
-            } else {
-              // V5.2: 3D vertical-aware capsule vs. OBB & cylinder collision resolution
-              resolveOutdoorCollisions3D(state.pos, state.vel);
-            }
-
-            // V39: Downhill Step-Down Slope Glue + Grounded Hysteresis (eliminates downhill micro-hopping & pose flicker!)
             const prevVy = state.vel.y;
             const prevGr = state.grounded;
-            const newGroundY = getWalkableHeight(state.pos.x, state.pos.z, Math.max(prevFoot54,state.pos.y),true);
-            const stepDownAllowance = (prevGr && state.vel.y <= 0.1 && !state.inWater) ? 0.45 : 0.0;
-            if (state.pos.y <= newGroundY + stepDownAllowance) {
-              state.pos.y = newGroundY;
+            if (landed7) {
+              const newGroundY = state.pos.y;
               state.vel.y = 0;
               state.grounded = true;
               state.airTime = 0;
@@ -846,7 +815,7 @@ function animate(now) {
               companionState.yaw = Math.atan2(tx - companionState.x, tz - companionState.z);
               companionState.hopPhase += dt * 11;
             }
-            const gY = Math.max(WATER_LEVEL + 0.08, getTerrainHeight(companionState.x, companionState.z));
+            const gY = Math.max(WATER_LEVEL + 0.08, getWalkableHeight(companionState.x, companionState.z,state.pos.y,true));
             const hoverY = companionState.id === 'butterfly'
               ? gY + 1.55 + Math.sin(elapsed * 3.6) * 0.22
               : gY + (distB > 0.35 ? Math.abs(Math.sin(companionState.hopPhase)) * 0.24 : 0);
@@ -1367,7 +1336,8 @@ function animate(now) {
         });
 
         // Update Soft Contact Shadow under Player
-        const shadowY = Math.max(WATER_LEVEL + 0.04, getWalkableHeight(state.pos.x, state.pos.z, state.pos.y,true) + 0.06);
+        const useFeet=state.grounded && !state.sittingSpot && !state.sailing && !state.trainRiding && !state.ferrisRiding && !state.balloonRiding;
+        const shadowY = Math.max(WATER_LEVEL + 0.04, (useFeet?state.pos.y:getWalkableHeight(state.pos.x,state.pos.z,state.pos.y,true)) + 0.06);
         const altAboveGround = Math.max(0, state.pos.y - shadowY);
         playerShadow.position.set(state.pos.x, shadowY, state.pos.z);
         const shadowScale = Math.max(0.35, 1.0 - altAboveGround * 0.055);
@@ -1499,21 +1469,14 @@ function animate(now) {
               rb.hopTimer = 1.6 + Math.random() * 2.2;
             }
             const spd = rb.happyTimer > 0 ? 0.5 : rb.fleeing ? 3.8 : followPlayer ? 3.4 : 1.7;
-            const nx = rb.x + Math.sin(rb.yaw) * spd * dt;
-            const nz = rb.z + Math.cos(rb.yaw) * spd * dt;
-            if (getTerrainHeight(nx, nz) > 1.8) {
-              rb.x = nx;
-              rb.z = nz;
-            } else {
-              rb.yaw += Math.PI * 0.7;
-            }
+            walkTrail7(rb,spd*dt,1.8);
             rb.hopPhase = (rb.hopPhase + dt * (rb.happyTimer > 0 ? 12 : rb.fleeing ? 10 : 6)) % Math.PI;
           } else {
             rb.hopPhase *= 0.85;
           }
-          const gy = getTerrainHeight(rb.x, rb.z);
+          const gy = treeGround(rb.x, rb.z);
           rb.group.position.set(rb.x, gy + Math.sin(rb.hopPhase) * (rb.happyTimer > 0 ? 0.52 : 0.38), rb.z);
-          rb.group.rotation.y = rb.yaw;
+          turnTrail7(rb,dt);
           // Expressive standing-up & ear-wiggle when petted + subtle idle breathing
           const standPitch = rb.happyTimer > 0 ? -0.42 : Math.sin(rb.hopPhase) * -0.18;
           rb.bodyG.rotation.x += (standPitch - rb.bodyG.rotation.x) * Math.min(1, dt * 10);
@@ -1534,9 +1497,7 @@ function animate(now) {
           const foxFollow = fx.snackFollowing && fx.guideTimer <= 0 && distToPlayer > 2.7 && distToPlayer < 28.0 && !state.inWater && !state.sailing;
           if (foxFollow) {
             fx.yaw = Math.atan2(state.pos.x - fx.x, state.pos.z - fx.z);
-            const nx = fx.x + Math.sin(fx.yaw) * 4.4 * dt;
-            const nz = fx.z + Math.cos(fx.yaw) * 4.4 * dt;
-            if (getTerrainHeight(nx, nz) > 1.2) { fx.x = nx; fx.z = nz; }
+            walkTrail7(fx,4.4*dt,1.2);
           } else if (fx.guideTimer > 0) {
             fx.guideTimer -= dt;
             // Find nearest uncollected shard (or lighthouse)
@@ -1548,11 +1509,7 @@ function animate(now) {
               }
             });
             fx.yaw = Math.atan2(gx - fx.x, gz - fx.z);
-            const nx = fx.x + Math.sin(fx.yaw) * 4.2 * dt;
-            const nz = fx.z + Math.cos(fx.yaw) * 4.2 * dt;
-            if (getTerrainHeight(nx, nz) > 1.6 && distToPlayer < 12) {
-              fx.x = nx; fx.z = nz;
-            }
+            if(distToPlayer<12)walkTrail7(fx,4.2*dt,1.6);
           } else {
             fx.wanderTimer -= dt;
             if (fx.wanderTimer <= 0) {
@@ -1560,11 +1517,9 @@ function animate(now) {
               fx.yaw = toHome > 10 ? Math.atan2(fx.homeX - fx.x, fx.homeZ - fx.z) : fx.yaw + (Math.random() - 0.5) * 2.0;
               fx.wanderTimer = 2.0 + Math.random() * 2.5;
             }
-            const nx = fx.x + Math.sin(fx.yaw) * 1.4 * dt;
-            const nz = fx.z + Math.cos(fx.yaw) * 1.4 * dt;
-            if (getTerrainHeight(nx, nz) > 1.8) { fx.x = nx; fx.z = nz; }
+            walkTrail7(fx,1.4*dt,1.8);
           }
-          const fy = getTerrainHeight(fx.x, fx.z);
+          const fy = treeGround(fx.x, fx.z);
           const foxMoving = foxFollow || fx.guideTimer > 0 || fx.wanderTimer < 1.8;
           if (foxMoving && fx.happyTimer <= 0) {
             fx.gaitPhase += dt * (fx.guideTimer > 0 ? 14 : 8);
@@ -1581,7 +1536,7 @@ function animate(now) {
           fx.bodyG.scale.y = 1 + Math.sin(elapsed * 3.6 + fx.homeX) * 0.025;
           const bob = (foxMoving && fx.happyTimer <= 0) ? Math.abs(Math.sin(fx.gaitPhase)) * 0.08 : 0;
           fx.group.position.set(fx.x, fy + bob, fx.z);
-          fx.group.rotation.y = fx.yaw;
+          turnTrail7(fx,dt);
           fx.tail.rotation.y = Math.sin(elapsed * (fx.befriended || fx.happyTimer > 0 ? 13 : 4)) * 0.52;
           fx.head.rotation.z = fx.happyTimer > 0 ? Math.sin(elapsed * 7) * 0.24 : 0;
           fx.head.rotation.y = !foxMoving ? Math.sin(elapsed * 1.4 + fx.homeZ) * 0.28 : 0;
@@ -1599,14 +1554,10 @@ function animate(now) {
           if (!dr.befriended && !follow && distToPlayer < 2.4 && dr.happyTimer <= 0 && !state.inHouse && state.vel.length() > 3) {
             dr.yaw = Math.atan2(dr.x-state.pos.x,dr.z-state.pos.z);
             dr.wanderTimer = 1.2;
-            const nx=dr.x+Math.sin(dr.yaw)*dt*3;
-            const nz=dr.z+Math.cos(dr.yaw)*dt*3;
-            if(getTerrainHeight(nx,nz)>1.8){dr.x=nx;dr.z=nz}
+            walkTrail7(dr,3*dt,1.8);
           } else if (follow) {
             dr.yaw = Math.atan2(state.pos.x - dr.x, state.pos.z - dr.z);
-            const nx = dr.x + Math.sin(dr.yaw) * 3.8 * dt;
-            const nz = dr.z + Math.cos(dr.yaw) * 3.8 * dt;
-            if (getTerrainHeight(nx, nz) > 1.7) { dr.x = nx; dr.z = nz; }
+            walkTrail7(dr,3.8*dt,1.7);
             dr.neck.rotation.x += (0 - dr.neck.rotation.x) * Math.min(1, dt * 6);
           } else {
             dr.wanderTimer -= dt;
@@ -1617,14 +1568,12 @@ function animate(now) {
             }
             const grazing = dr.wanderTimer > 1.6 && dr.happyTimer <= 0;
             if (!grazing) {
-              const nx = dr.x + Math.sin(dr.yaw) * 1.1 * dt;
-              const nz = dr.z + Math.cos(dr.yaw) * 1.1 * dt;
-              if (getTerrainHeight(nx, nz) > 1.8) { dr.x = nx; dr.z = nz; }
+              walkTrail7(dr,1.1*dt,1.8);
             }
             const targetPitch = grazing ? 0.85 + Math.sin(elapsed * 3.5) * 0.1 : 0;
             dr.neck.rotation.x += (targetPitch - dr.neck.rotation.x) * Math.min(1, dt * 4);
           }
-          const dy = getTerrainHeight(dr.x, dr.z);
+          const dy = treeGround(dr.x, dr.z);
           const deerMoving = follow || (dr.wanderTimer <= 1.6 && dr.happyTimer <= 0);
           if (deerMoving) {
             dr.gaitPhase += dt * (follow ? 10 : 5.5);
@@ -1646,7 +1595,7 @@ function animate(now) {
           dr.bodyG.scale.y = 1 + Math.sin(elapsed * 2.8 + dr.homeZ) * 0.02;
           const walkBob = deerMoving ? Math.abs(Math.sin(dr.gaitPhase)) * 0.07 : 0;
           dr.group.position.set(dr.x, dy + walkBob, dr.z);
-          dr.group.rotation.y = dr.yaw;
+          turnTrail7(dr,dt);
         });
 
         // V6: Animate Scuttling Beach Crabs
@@ -1659,14 +1608,8 @@ function animate(now) {
           if (cr.happyTimer > 0) cr.happyTimer -= dt;
           const alert = distToPlayer < 4.8;
           const spd = alert ? 2.6 : 0.85;
-          const nx = cr.x + cr.dir * spd * dt;
-          const nh = getTerrainHeight(nx, cr.z);
-          if (Math.abs(nx - cr.homeX) > 4.2 || nh < 0.05 || nh > 2.2) {
-            cr.dir *= -1;
-          } else {
-            cr.x = nx;
-          }
-          const cy = Math.max(WATER_LEVEL + 0.05, getTerrainHeight(cr.x, cr.z));
+          scuttle7(cr,spd*dt);
+          const cy = Math.max(WATER_LEVEL + 0.05, treeGround(cr.x, cr.z));
           cr.group.position.set(cr.x, cy, cr.z);
           const wave = Math.sin(elapsed * (alert || cr.happyTimer > 0 ? 16 : 5) + cr.phase) * 0.35;
           cr.clawL.rotation.x = alert || cr.happyTimer > 0 ? -0.65 + wave : wave * 0.5;
@@ -1712,20 +1655,17 @@ function animate(now) {
           if (catFollow) {
             const toP = Math.atan2(state.pos.x - ct.x, state.pos.z - ct.z);
             ct.yaw += wrapAngle(toP - ct.yaw) * Math.min(1, dt * 6);
-            const nx = ct.x + Math.sin(ct.yaw) * 3.8 * dt;
-            const nz = ct.z + Math.cos(ct.yaw) * 3.8 * dt;
-            if (getTerrainHeight(nx, nz) > 1.2) { ct.x = nx; ct.z = nz; }
+            walkTrail7(ct,3.8*dt,1.2);
           } else if (distToPlayer < 4.0) {
             const toP = Math.atan2(state.pos.x - ct.x, state.pos.z - ct.z);
             ct.yaw += wrapAngle(toP - ct.yaw) * Math.min(1, dt * 4);
           } else {
-            ct.x += Math.sin(ct.yaw) * 0.55 * dt;
-            ct.z += Math.cos(ct.yaw) * 0.55 * dt;
+            walkTrail7(ct,.55*dt,1.2);
           }
-          const cy = getTerrainHeight(ct.x, ct.z);
+          const cy = treeGround(ct.x, ct.z);
           const hop = ct.happyTimer > 0 ? Math.abs(Math.sin(elapsed * 11)) * 0.32 : 0;
           ct.group.position.set(ct.x, cy + hop, ct.z);
-          ct.group.rotation.y = ct.yaw;
+          turnTrail7(ct,dt);
           ct.tailG.rotation.z = Math.sin(elapsed * (ct.happyTimer > 0 ? 10 : 3.2) + ct.homeX) * 0.42;
           ct.headG.rotation.z = Math.sin(elapsed * 1.8 + ct.homeZ) * 0.10;
         });
@@ -1744,12 +1684,10 @@ function animate(now) {
             tu.yaw = toHome > 7 ? Math.atan2(tu.homeX - tu.x, tu.homeZ - tu.z) : tu.yaw + (Math.random() - 0.5) * 1.4;
             tu.wanderTimer = 3.0 + Math.random() * 3.0;
           }
-          const nx = tu.x + Math.sin(tu.yaw) * 0.55 * dt;
-          const nz = tu.z + Math.cos(tu.yaw) * 0.55 * dt;
-          if (getTerrainHeight(nx, nz) > 0.35) { tu.x = nx; tu.z = nz; }
-          const ty = Math.max(WATER_LEVEL + 0.08, getTerrainHeight(tu.x, tu.z));
+          walkTrail7(tu,.55*dt,.35);
+          const ty = Math.max(WATER_LEVEL + 0.08, treeGround(tu.x, tu.z));
           tu.group.position.set(tu.x, ty, tu.z);
-          tu.group.rotation.y = tu.yaw;
+          turnTrail7(tu,dt);
           const paddle = Math.sin(elapsed * (tu.happyTimer > 0 ? 10 : 3.2)) * 0.35;
           tu.flippers[0].rotation.y = paddle;
           tu.flippers[1].rotation.y = -paddle;
@@ -1827,7 +1765,11 @@ function animate(now) {
         for (let i = 0; i < jellyfishList.length; i++) {
           const jf = jellyfishList[i];
           const pulse = Math.sin(elapsed * 2.2 + jf.phase);
-          jf.group.position.y = jf.baseY + pulse * 0.65;
+          const jp=jf.group.position;
+          const boatLift=(1-smoothstep(3.9,9,Math.hypot(jp.x-boatState.x,jp.z-boatState.z)))*Math.max(0,9.0-jf.baseY);
+          const visitorLift=(1-smoothstep(1.85,4,Math.hypot(jp.x-state.pos.x,jp.z-state.pos.z)))*
+            (1-smoothstep(3,5,Math.abs(state.pos.y-jf.baseY)))*Math.max(0,Math.min(2.55,state.pos.y+4.45-jf.baseY));
+          jp.y=jf.baseY+pulse*.65+Math.max(boatLift,visitorLift);
           jf.group.scale.set(1.0 + pulse * 0.12, 1.0 - pulse * 0.10, 1.0 + pulse * 0.12);
           jf.group.rotation.y += dt * 0.35;
         }
@@ -1840,10 +1782,10 @@ function animate(now) {
           const fx = ff.cx + Math.cos(t) * ff.rad;
           const fz = ff.cz + Math.sin(t) * ff.rad;
           const arc = Math.sin(t * 3.1);
-          const fy = arc > 0.2 ? ((arc - 0.2) / 0.8) * 1.9 - 0.15 : -0.9;
+          const room=swimmingRoom(fx,fz,.65);
+          const fy=-.92+room*2.67*smoothstep(-.3,1,arc);
           ff.group.position.set(fx, fy, fz);
-          ff.group.rotation.y = -t;
-          ff.group.rotation.x = -Math.cos(t * 3.1) * 0.45;
+          ff.group.rotation.set(-Math.cos(t*3.1)*.45*room,-t,0,'YXZ');
         }
         for (let i = 0; i < songbirdsList.length; i++) {
           const sb = songbirdsList[i];
@@ -1900,11 +1842,16 @@ function animate(now) {
           const cc = crystalClusters[i];
           cc.mat.emissiveIntensity = 0.55 + Math.sin(elapsed * 2.1 + cc.phase) * 0.30;
         }
+        for(const pad of lotusSites){
+          const p=pad.position;
+          const wake=1-smoothstep(3.55,5.2,Math.hypot(boatState.x-p.x,boatState.z-p.z));
+          p.y=baySurface(p.x,p.z,elapsed)+.03-wake*1.36;
+        }
         for (let i = 0; i < waterLanterns.length; i++) {
           const wl = waterLanterns[i];
-          wl.group.position.y = WATER_LEVEL + 0.06 + Math.sin(elapsed * 1.9 + wl.phase) * 0.06;
           wl.group.position.x = wl.baseX + Math.sin(elapsed * 0.5 + wl.phase) * 0.35;
           wl.group.position.z = wl.baseZ + Math.cos(elapsed * 0.45 + wl.phase) * 0.35;
+          wl.group.position.y=baySurface(wl.group.position.x,wl.group.position.z,elapsed)+.04;
           wl.group.rotation.y = Math.sin(elapsed * 0.7 + wl.phase) * 0.3;
         }
 
@@ -1932,28 +1879,12 @@ function animate(now) {
         let bestInterDist = 3.2;
 
         farmAnimals.forEach((fa) => {
+          graze7(fa,dt,elapsed);
           const d = Math.hypot(fa.x - state.pos.x, fa.z - state.pos.z);
           if (d < bestInterDist && reach55(fa,3.2)) {
             bestInterDist = d;
             bestInteract = { valid55:()=>reach55(fa,3.2), type: 'farmAnimal', label: fa.label, animal: fa };
           }
-          if (fa.happyTimer > 0) fa.happyTimer -= dt;
-          fa.wanderTimer -= dt;
-          if (fa.wanderTimer <= 0) {
-            const toH = Math.hypot(fa.homeX - fa.x, fa.homeZ - fa.z);
-            fa.yaw = toH > 3.6 ? Math.atan2(fa.homeX - fa.x, fa.homeZ - fa.z) : Math.random() * Math.PI * 2;
-            fa.wanderTimer = 2.0 + Math.random() * 2.6;
-          }
-          const nx = fa.x + Math.sin(fa.yaw) * (fa.species === 'hen' ? 0.55 : 0.42) * dt;
-          const nz = fa.z + Math.cos(fa.yaw) * (fa.species === 'hen' ? 0.55 : 0.42) * dt;
-          if (Math.hypot(nx - fa.homeX, nz - fa.homeZ) < 4.5) {
-            fa.x = nx;
-            fa.z = nz;
-          }
-          const hop = fa.happyTimer > 0 ? Math.abs(Math.sin(elapsed * 10)) * 0.35 : 0;
-          fa.group.position.set(fa.x, PASTURE_Y + hop, fa.z);
-          fa.group.rotation.y = fa.yaw;
-          fa.headG.rotation.x = Math.sin(elapsed * (fa.species === 'hen' ? 5.5 : 1.9) + fa.x) * 0.18;
         });
 
         farmPlots.forEach((p) => {
@@ -2010,7 +1941,7 @@ function animate(now) {
               sw.tail.rotation.y = Math.sin(elapsed * 12 + i) * 0.42;
             }
             const dAq = Math.hypot(aq.x - state.pos.x, aq.z - state.pos.z);
-            if (dAq < 4.1 && dAq < bestInterDist && reach55(aq,4.1,3)) {
+            if (dAq < 4.1 && (!bestInteract || dAq < bestInterDist) && reach55(aq,4.1,3)) {
               bestInterDist = dAq;
               bestInteract = { valid55:()=>reach55(aq,4.1,3), type: 'aquarium', label: `🐠 餵食星光生態池（${aquaSwimmers.length} 條魚）` };
             }
@@ -2021,7 +1952,9 @@ function animate(now) {
             // Smooth 90s tide cycle starting in Low Tide so player sees the secret sandbar right away!
             const tideVal = Math.cos(elapsed * 0.068);
             const overChest=overTideChest(td,boatState.x,boatState.z);
-            td.isLow = tideVal > -0.15;
+            // Defer the incoming sandbar if a boat is moored directly over it.
+            const occupied=hullNearPoint(boatState.x,boatState.z,boatState.yaw,td.x,td.z,7.1);
+            td.isLow = tideVal > -0.15 && (!occupied || td.lastIsLow);
             if (td.isLow && !td.lastIsLow) {
               td.chestReady = true;
               showToast(overChest ? '🌊 退潮了！把船駛離沙洲中央，寶箱就會浮現。' : '🌊 海灣退潮了！東南海灣露出了一座退潮祕徑沙洲與寶箱', 2800);
@@ -2170,17 +2103,25 @@ function animate(now) {
         npcs.forEach((npc) => {
           const dNow = Math.hypot(npc.x - state.pos.x, npc.z - state.pos.z);
           if(!regionalTick(npc,dNow,elapsed))return;
-          if (npc.patrolRadius > 0 && dNow > 4.6) {
+          if (npc.patrolRadius > 0 && dNow > 4.6 && !state.inHouse) {
             const ang = elapsed * 0.28 + npc.patrolPhase;
-            const nx = npc.homeX + Math.cos(ang) * npc.patrolRadius;
-            const nz = npc.homeZ + Math.sin(ang * 0.8) * (npc.patrolRadius * 0.72);
-            const moveDx = nx - npc.x;
-            const moveDz = nz - npc.z;
-            npc.x = nx;
-            npc.z = nz;
-            npc.baseY = npc.id==='teahost' ? getWalkableHeight(nx,nz) : getTerrainHeight(nx, nz);
-            npc.group.position.set(nx, npc.baseY, nz);
-            if (npc.collider) { npc.collider.x = nx; npc.collider.z = nz; }
+            // Resume patrol at walking speed after a conversation or streaming pause.
+            const dx=npc.homeX+Math.cos(ang)*npc.patrolRadius-npc.x;
+            const dz=npc.homeZ+Math.sin(ang*.8)*npc.patrolRadius*.72-npc.z;
+            const t=Math.min(1,dt*1.12/Math.max(.001,Math.hypot(dx,dz)));
+            let moveDx=0,moveDz=0;
+            collectContacts7(npc.group.position,false,.8);
+            for(let axis=0;axis<3;axis++){
+              const nx=npc.x+(axis===2?0:dx*t),nz=npc.z+(axis===1?0:dz*t);
+              const ny=getWalkableHeight(nx,nz);
+              if(Math.abs(ny-npc.baseY)>.38 ||
+                 contacts7.some(c=>c!==npc.collider&&ny<=c.maxY&&ny+1.78>=c.minY&&overlapsFoot7(nx,nz,c,.55)))continue;
+              moveDx=nx-npc.x;moveDz=nz-npc.z;
+              npc.x=nx;npc.z=nz;npc.baseY=ny;
+              npc.group.position.set(nx,ny,nz);
+              Object.assign(npc.collider,{x:nx,z:nz,minY:ny-.08,maxY:ny+1.82});
+              break;
+            }
             if (Math.hypot(moveDx, moveDz) > 0.0005) {
               const walkYaw = Math.atan2(moveDx, moveDz);
               npc.curYaw += wrapAngle(walkYaw - npc.curYaw) * Math.min(1, dt * 3.0);
@@ -2475,7 +2416,8 @@ function animate(now) {
           const dz = dl.cz + Math.sin(t) * dl.radius;
           // Periodic graceful arc above water
           const arcCycle = Math.sin(t * 2.2);
-          const dy = Math.max(-1.2, (arcCycle - .35) * 4.3 - .3);
+          const room=swimmingRoom(dx,dz,1.75);
+          const dy=-1.92+room*(.72+3.695*smoothstep(-.2,1,arcCycle));
           const isAbove = dy > 0.05;
           if (isAbove !== dl.wasAbove && Math.abs(dy) < 0.8) {
             spawnExpandingRing(new THREE.Vector3(dx, WATER_LEVEL + 0.06, dz), 0xdff6ff, 0.4, 2.8, 0.75);
@@ -2484,7 +2426,7 @@ function animate(now) {
           dl.group.position.set(dx, dy, dz);
           dl.group.rotation.order = 'YXZ';
           dl.group.rotation.y = -t;
-          dl.group.rotation.x = Math.cos(t * 2.2) * -0.55;
+          dl.group.rotation.x = Math.cos(t * 2.2) * -.55 * room * smoothstep(-.6,.1,arcCycle);
           dl.tail.rotation.x = Math.sin(elapsed * 9 + dl.phase) * 0.35;
         });
 
@@ -2566,41 +2508,39 @@ updateDetails();          renderer.render(scene, camera);
             }
           }
         }
-        const horizDist = Math.cos(state.camPitch) * state.camDist;
-        const vertDist = Math.sin(state.camPitch) * state.camDist;
+        // Smooth the free orbit independently of wall/terrain constraints.
+        // The camera follows its pivot even when the boom has to retract.
+        const lastPivot=state._hillPivot;
+        const resetOrbit=!lastPivot||lastPivot.distanceToSquared(camTarget)>144||state._boomYaw===undefined;
+        if(resetOrbit||state.inHouse){
+          state._boomYaw=state.camYaw;
+          state._boomPitch=state.camPitch;
+          state._boomReach=state.camDist;
+          state._safePitch=-Math.PI/2;
+        }else{
+          const turn=state.camYaw-state._boomYaw,alpha=1-Math.exp(-dt*12);
+          state._boomYaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*alpha;
+          state._boomPitch+=(state.camPitch-state._boomPitch)*alpha;
+        }
+        if(!lastPivot)state._hillPivot=camTarget.clone();
+        else lastPivot.copy(camTarget);
+        const horizDist = Math.cos(state._boomPitch) * state.camDist;
+        const vertDist = Math.sin(state._boomPitch) * state.camDist;
         const desiredCam = new THREE.Vector3(
-          camTarget.x + Math.sin(state.camYaw) * horizDist,
+          camTarget.x + Math.sin(state._boomYaw) * horizDist,
           camTarget.y + vertDist,
-          camTarget.z + Math.cos(state.camYaw) * horizDist
+          camTarget.z + Math.cos(state._boomYaw) * horizDist
         );
         let camClipDebug = null;
         if (state.inHouse) {
           desiredCam.x = Math.max(INTERIOR_X - 6.45, Math.min(INTERIOR_X + 6.45, desiredCam.x));
           desiredCam.z = Math.max(INTERIOR_Z - 5.45, Math.min(INTERIOR_Z + 5.45, desiredCam.z));
           desiredCam.y = Math.max(INTERIOR_Y + 1.15, Math.min(INTERIOR_Y + 4.65, desiredCam.y));
+          if(resetOrbit)camera.position.copy(desiredCam);
+          else camera.position.lerp(desiredCam,Math.min(1,dt*10));
         } else {
-          if(inLighthouseHills(camTarget)) clearHill(camTarget,desiredCam);
-          const camTerrainY = getTerrainHeight(desiredCam.x, desiredCam.z) + 0.85;
-          if (desiredCam.y < camTerrainY) desiredCam.y = camTerrainY;
-          if (desiredCam.y < WATER_LEVEL + 0.8) desiredCam.y = WATER_LEVEL + 0.8;
-          // V5.2: Multi-ray analytical OBB/cylinder + terrain camera anti-clipping sweep
-          camClipDebug = clampCameraAgainstObstacles(camTarget, desiredCam, state.ferrisRiding);
-        }
-
-        // Translate the camera with its smoothed pivot so climbing doesn't change yaw or pitch.
-        const lastPivot=state._hillPivot;
-        if(lastPivot && !state.inHouse && lastPivot.distanceToSquared(camTarget)<4){
-          const follow=1-smoothstep(24,35,Math.hypot(camTarget.x-LIGHTHOUSE_POS.x,camTarget.z-LIGHTHOUSE_POS.z));
-          if(follow>0)camera.position.addScaledVector(lastPivot.subVectors(camTarget,lastPivot),follow);
-        }
-        if(!lastPivot)state._hillPivot=camTarget.clone();
-        else lastPivot.copy(camTarget);
-        camera.position.lerp(desiredCam, Math.min(1, dt * 10));
-        if (!state.inHouse) {
-          // Post-lerp re-verification so fast camera orbit interpolation never cuts through a wall corner
-          clampCameraAgainstObstacles(camTarget, camera.position, state.ferrisRiding);
-          const finalGroundY = Math.max(WATER_LEVEL + 0.75, getTerrainHeight(camera.position.x, camera.position.z) + 0.75);
-          if (camera.position.y < finalGroundY) camera.position.y = finalGroundY;
+          camera.position.copy(desiredCam);
+          camClipDebug=clampCameraAgainstObstacles(camTarget,camera.position,state.ferrisRiding,dt);
         }
         camera.lookAt(camTarget);
         updateTowerFade(camTarget,dt);

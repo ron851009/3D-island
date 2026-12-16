@@ -634,6 +634,13 @@ function getQuestStatus(npcId) {
       }
 function teleportToSpot(name, x, z, fixedY, stampId) {
         if(state.cinematicTimer>0)return;
+        // The map icon describes a landmark. Arrive on the approach, clear of its walls.
+        if(stampId==='village' && z===22) z=24.5;
+        if(stampId==='waterfall') x=-10;
+        if(stampId==='lighthouse') z=-37.5;
+        if(stampId==='ruins') z=17.65;
+        if(stampId==='flowerfield') z=-120.5;
+        if(stampId==='teahouse') z=163.65;
         if(stampId==='jellyfish'){
           z=146;
           state.camYaw=0;
@@ -654,10 +661,21 @@ function teleportToSpot(name, x, z, fixedY, stampId) {
         if (state.sailing) state.sailing = false;
         if (state.fishingPhase !== 'idle') stopFishing(true);
 
-        const ty = (typeof fixedY === 'number')
-          ? fixedY
-          : Math.max(WATER_LEVEL + 0.9, getTerrainHeight(x, z));
-        state.pos.set(x, ty + 0.35, z);
+        // Check the destination against this save's furniture, gates and moving NPCs.
+        const originX=x,originZ=z,level=fixedY||0;
+        let ty=getWalkableHeight(x,z,level),found=false;
+        collectContacts7({x,y:ty,z},false,8);
+        for(let ring=0;ring<=12&&!found;ring++){
+          const n=Math.max(1,ring*6);
+          for(let j=0;j<n;j++){
+            const a=2*Math.PI*j/n;
+            const px=originX+.55*ring*Math.sin(a),pz=originZ+.55*ring*Math.cos(a);
+            const h=getWalkableHeight(px,pz,level);
+            if(h<WATER_LEVEL+.12||Math.abs(h-ty)>2.25||!bodyClear7(px,h,pz))continue;
+            x=px;z=pz;ty=h;found=true;break;
+          }
+        }
+        state.pos.set(x,Math.max(WATER_LEVEL+.04,ty)+.015,z);
         if(stampId==='starship'||stampId==='shipwreck'){
           const subject=stampId==='starship'?starMooring:wreckSite;
           state.camYaw=Math.atan2(x-subject.x,z-subject.z);
@@ -691,7 +709,7 @@ function populateMapTeleports() {
           { icon: '🏡', name: '海景私宅大草坪', x: -88, z: 86, fixedY: undefined, id: 'hometerrace' },
           { icon: '🏠', name: '海景私宅（室內）', x: INTERIOR_X, z: INTERIOR_Z + 3.6, fixedY: INTERIOR_Y, id: 'homeindoor' },
           { icon: '🚢', name: '每日星光商船', x: 37, z: 55, fixedY: undefined, id: 'starship' },
-          { icon: '🚂', name: '海灣小火車車站', x: 8, z: 52, fixedY: undefined, id: 'village' },
+          { icon: '🚂', name: '海灣小火車車站', x: window.__trainStations[0].x, z: window.__trainStations[0].z, fixedY: undefined, id: 'village' },
           ...ISLAND_STAMPS.filter((s) => s.id !== 'carnival' && s.id !== 'hometerrace')
         ];
         spots.forEach((st) => {
@@ -953,15 +971,15 @@ petBtn.addEventListener('click', () => {
             }
           }
           if (groundHere >= WATER_LEVEL + 0.8) {
-            state.pos.set(state.pos.x, groundHere + 0.3, state.pos.z);
+            state.pos.y=getWalkableHeight(state.pos.x,state.pos.z,groundHere,true);
           } else {
-            const sts = window.__trainStations || [{ x: 4, z: 34.5 }];
+            const sts = window.__trainStations;
             let bestSt = sts[0], bestD = Infinity;
             sts.forEach((s) => {
               const d = Math.hypot(s.x - state.pos.x, s.z - state.pos.z);
               if (d < bestD) { bestD = d; bestSt = s; }
             });
-            state.pos.set(bestSt.x, getTerrainHeight(bestSt.x, bestSt.z) + 0.35, bestSt.z);
+            state.pos.set(bestSt.x,getWalkableHeight(bestSt.x,bestSt.z),bestSt.z);
           }
           state.vel.set(0, 0, 0);
           state.grounded = true;
@@ -978,10 +996,7 @@ petBtn.addEventListener('click', () => {
         if (state.sailing) {
           if(state.fishingPhase!=='idle')stopFishing(true);
           state.sailing = false;boatState.speed=0;
-          const exitX = boatState.x + Math.cos(boatState.yaw) * 2.4;
-          const exitZ = boatState.z - Math.sin(boatState.yaw) * 2.4;
-          const exitY = Math.max(WATER_LEVEL + 0.2, getWalkableHeight(exitX, exitZ) + 0.35);
-          state.pos.set(exitX, exitY, exitZ);
+          state.pos.copy(landingPoint());
           state.vel.set(0, 2.2, 0);
           showToast('⚓ 已下船！小帆船會停在原地等你回來', 2400);
           return;

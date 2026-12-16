@@ -140,6 +140,8 @@ window.addEventListener('orientationchange', () => {
   setTimeout(handleViewportChange,120);
   setTimeout(() => { window.scrollTo(0,0); updateCameraProjection(); },450);
 });
+trimGroundCover7([grassInst]);
+trimGroundCover7([stemInst,petalInst,centerInst]);
 window.onload = () => {
         syncResponsiveHUD();
         if (animId) cancelAnimationFrame(animId);

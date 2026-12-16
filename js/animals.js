@@ -81,13 +81,62 @@ function loadWildlife(){
         }
         next();
       }
-const animalProbe=new THREE.Vector3();
+// Ground motion belongs to the simulation. Visibility, mesh loading and
+// animation LOD must never change an actor's position or collision radius.
+for(const [actors,radius,height] of [
+  [rabbits,.5,1.52],[foxes,.8,1.48],[deers,1.23,2.36],
+  [cats,.69,1.23],[crabs,.51,.45],[turtles,.91,.68]
+]){
+  for(const a of actors){
+    a.radius7=radius;
+    a.height7=height;
+    if(a.yaw!==undefined)a.group.rotation.y=a.yaw;
+  }
+}
+function clearTrail7(a,x,y,z){
+  for(const c of contacts7){
+    if(y<=c.maxY && y+a.height7>=c.minY && overlapsFoot7(x,z,c,a.radius7))return false;
+  }
+  return true;
+}
+function walkTrail7(a,distance,minY){
+  const ground=treeGround(a.x,a.z);
+  collectContacts7(a,false,distance+a.radius7);
+  // Try a tangent before turning around. Keep the preferred side when
+  // following a target behind a post so left/right probes don't alternate.
+  const side=a.avoidSide7||1;
+  for(let i=0;i<12;i++){
+    const yaw=a.yaw+Math.ceil(i/2)*(i%2?side:-side)*Math.PI/6;
+    const x=a.x+Math.sin(yaw)*distance,z=a.z+Math.cos(yaw)*distance;
+    const y=treeGround(x,z);
+    if(y<minY||Math.abs(y-ground)>distance*.94||!clearTrail7(a,x,y,z))continue;
+    if(distance>.1&& !clearTrail7(a,(a.x+x)*.5,(ground+y)*.5,(a.z+z)*.5))continue;
+    if(i)a.avoidSide7=i%2?side:-side;
+    a.yaw=wrapAngle(yaw);
+    a.x=x;
+    a.z=z;
+    return;
+  }
+}
+function turnTrail7(a,dt){
+  const r=a.group.rotation;
+  r.y+=Math.max(-7*dt,Math.min(7*dt,wrapAngle(a.yaw-r.y)));
+}
+function scuttle7(cr,step){
+  collectContacts7(cr,false,step+cr.radius7);
+  const y=treeGround(cr.x,cr.z);
+  const x=cr.x+cr.dir*step,next=treeGround(x,cr.z);
+  if(Math.abs(x-cr.homeX)>4.2||next<.05||Math.abs(next-y)>step*.94||!clearTrail7(cr,x,next,cr.z)){
+    cr.dir*=-1;
+  }else cr.x=x;
+}
+
 function updateWildlife(time){
         const orbit=time*.15;
-        swimmer.group.position.set(45+5*Math.cos(orbit),-.09+.12*Math.sin(time*1.3),38+5*Math.sin(orbit));
+        const tx=54+4.5*Math.cos(orbit),tz=43+4.5*Math.sin(orbit);
+        swimmer.group.position.set(tx,-1.5+swimmingRoom(tx,tz,.9)*(1.41+.12*Math.sin(time*1.3)),tz);
         swimmer.group.rotation.y=-orbit;
         const compact=!highQuality||Math.min(innerWidth,innerHeight)<600;
-        const obstacles=furniture54(placedBuilds);
         for(const item of wildlife){
           const {actor,root,mesh,kind,airborne,phase}=item;
           const p=actor.group.position;
@@ -96,19 +145,6 @@ function updateWildlife(time){
           root.visible=!state.inHouse && distance<(compact?78:120);
           if(!root.visible)continue;
           if(far && time-item.last<.15)continue;
-          if(!airborne){
-            const ground=getTerrainHeight(actor.x,actor.z);
-            const lift=kind==='sheep'?p.y-PASTURE_Y:p.y-ground;
-            animalProbe.set(actor.x,ground,actor.z);
-            push54(animalProbe,null,colliders);
-            push54(animalProbe,null,obstacles);
-            const floor=getTerrainHeight(animalProbe.x,animalProbe.z);
-            if(floor>.08 && Math.abs(floor-ground)<.7){
-              actor.x=animalProbe.x;
-              actor.z=animalProbe.z;
-              p.set(actor.x,floor+lift,actor.z);
-            }
-          }
           const delta=Math.max(.001,time-item.last);
           const speed=airborne?1:Math.hypot(actor.x-item.x,actor.z-item.z)/delta;
           item.last=time;
@@ -117,10 +153,11 @@ function updateWildlife(time){
           const happy=actor.happyTimer>0;
           const wave=Math.sin(time*(happy?10:3)+phase);
           const weights=mesh.morphTargetInfluences;
-          if(!airborne){
-            const dx=.32*Math.sin(actor.yaw), dz=.32*Math.cos(actor.yaw);
-            const slope=getTerrainHeight(p.x+dx,p.z+dz)-getTerrainHeight(p.x-dx,p.z-dz);
-            root.rotation.x=THREE.MathUtils.clamp(-Math.atan2(slope,.64),-.32,.32);
+          if(!airborne&&kind!=='sheep'){
+            const dx=.32*Math.sin(actor.group.rotation.y),dz=.32*Math.cos(actor.group.rotation.y);
+            const slope=treeGround(p.x+dx,p.z+dz)-treeGround(p.x-dx,p.z-dz);
+            const pitch=THREE.MathUtils.clamp(-Math.atan2(slope,.64),-.32,.32);
+            root.rotation.x+=(pitch-root.rotation.x)*Math.min(1,delta*10);
           }
           switch(kind){
             case 'gull':

@@ -5,10 +5,10 @@ pathTex.flipY=false;
 const broadSites=[];
 function plantBroadleaf(){
         const layout=[
-          ['a',-10,24,7.4,.25],['a',-13,28,6.55,2.95],
+          ['a',-10,24,7.4,.25],['a',-13,29.3,6.35,2.95],
           ['a',-25,32,7.5,-.54],['a',-24,42,6.8,3.4],
           ['a',32,24,7.1,2.68],['a',37,19,6.4,.31],
-          ['a',-35,9,7.6,-.29],['a',-41,4,6.85,2.9],
+          ['a',-35,9,7.6,-.29],['a',-42.2,4.6,6.45,2.9],
           ['b',-37,-10,7.8,2.92],['b',-27,-30,7.1,-.35],
           ['b',-6,-32,7.6,.66],['b',41,-13,7.5,3.54],
           ['c',-143,-126,5.4,.2],['c',-162,-119,5.85,2.75],
@@ -89,6 +89,14 @@ terrainMat.onBeforeCompile=sh=>{
  sh.vertexShader='varying vec2 vt;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vt=(position.xz-vec2(-16.,12.))/32.;');
  sh.fragmentShader='varying vec2 vt;uniform sampler2D groveMap;uniform sampler2D track;uniform float vista;uniform float night;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n vec2 p=texture2D(track,vt).rg; float edge=max(abs(vt.x-.5),abs(vt.y-.5)); vec3 pathCol=mix(vec3(.52,.29,.145),vec3(.30,.37,.48),night)*(.74+p.g*.48); diffuseColor.rgb=mix(diffuseColor.rgb,pathCol,vista*p.r*(1.-smoothstep(.39,.5,edge))); diffuseColor.rgb*=texture2D(groveMap,(vt*32.+vec2(176.,172.))/vec2(384.,256.)).r;');
 };
+function clearPlanting7(x,z,r){
+  // Leave the interiors of the pasture, kitchen garden and plaza unobstructed.
+  return !(Math.abs(x+26)<5.3+r&&Math.abs(z-14)<4.1+r ||
+           Math.abs(x+46)<5.8+r&&Math.abs(z-20)<5.8+r ||
+           Math.hypot(x+76,z-12)<12+r || Math.hypot(x+5.5,z+56.4)<5.2+r ||
+           Math.hypot(x-19,z-57)<2.7+r || Math.hypot(x-19.5,z-25.5)<3.2+r ||
+           Math.hypot(x+38,z-38)<2.45+r || underCrossing(x,z));
+}
 const gardens69=[],beds69=[];
 function plantTone69(sh){tuneTree(sh,'plant')}
 function seedGardens69(){
@@ -112,7 +120,7 @@ function seedGardens69(){
     const x=cx+Math.sin(a)*d,z=cz+Math.cos(a)*d,y=treeGround(x,z);
     const r=({a:.92,b:1,c:.41,d:.43,e:.49,f:.73})[kind]*(.77+.46*rand());
     if(y<(kind==='f'?.47:1.55)||getPathDistance(x,z)<1.85+r||z>24&&z<43&&Math.abs(x)<3.3)continue;
-    if(safe.some(p=>Math.hypot(p.x-x,p.z-z)<2.1+r+(p.r||0))||
+    if(!clearPlanting7(x,z,r)||safe.some(p=>Math.hypot(p.x-x,p.z-z)<2.1+r+(p.r||0))||
        colliders.some(p=>Math.hypot(p.x-x,p.z-z)<r+.55+(p.r||Math.hypot(p.hx||0,p.hz||0)))||
        beds69.some(p=>Math.hypot(p.x-x,p.z-z)<.91*(p.r+r)))continue;
     const dx=(treeGround(x+r,z)-treeGround(x-r,z))/(2*r),dz=(treeGround(x,z+r)-treeGround(x,z-r))/(2*r);
@@ -229,3 +237,26 @@ tint=shade*mix(vec3(1.04,.98,.90),vec3(.24,.40,.64),night)+shade*vec3(.45,.27,.1
 gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,fragmentShader:'varying vec3 tint; void main(){gl_FragColor=vec4(tint,1.);}' }));
 scene.add(obj);return obj;
 })();
+
+// All scenery is registered by now. Compact related instances together before the first draw.
+function trimGroundCover7(batches){
+  const positions=batches[0].instanceMatrix.array;
+  let kept=0;
+  for(let i=0;i<batches[0].count;i++){
+    const x=positions[i*16+12],y=positions[i*16+13],z=positions[i*16+14];
+    if(!clearPlanting7(x,z,.3)||getPathDistance(x,z)<1.5)continue;
+    let blocked=false;
+    for(const c of colliders){
+      const range=.38+(c.type==='box'?c.hx+c.hz:c.r);
+      if(Math.abs(c.x-x)>range||Math.abs(c.z-z)>range||c.minY>y+1||c.maxY<y)continue;
+      if(overlapsFoot7(x,z,c,.38)){blocked=true;break}
+    }
+    if(blocked)continue;
+    if(i!==kept)for(const b of batches){
+      b.instanceMatrix.array.copyWithin(kept*16,i*16,i*16+16);
+      if(b.instanceColor)b.instanceColor.array.copyWithin(kept*3,i*3,i*3+3);
+    }
+    kept++;
+  }
+  for(const b of batches)b.count=kept;
+}

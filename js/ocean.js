@@ -85,6 +85,94 @@ function reefHeight(x,z,r,shell=false){
   return y;
 }
 
+// Use the rendered seabed at the bow, keel and both gunwales, including a turning sweep.
+function hullNearPoint(x,z,yaw,u,v,r){
+  const dx=u-x,dz=v-z,f=Math.sin(yaw),c=Math.cos(yaw);
+  const fore=Math.max(0,Math.abs(dx*f+dz*c)-1.72);
+  return fore*fore+(dx*c-dz*f)**2<r*r;
+}
+function openHull(x,z,yaw){
+  if(x*x+z*z>=330*330||!clearOfPier(x,z,yaw)||!clearOfRocks(x,z)||getTerrainHeight(x,z)>=-.25)return false;
+  const td=window.__v42Tide;
+  // The exposed shoal stays navigable for a vessel already above it until it clears.
+  if(td?.isLow && hullNearPoint(x,z,yaw,td.x,td.z,7.1) &&
+      !hullNearPoint(boatState.x,boatState.z,boatState.yaw,td.x,td.z,7.1))return false;
+  if(Math.abs(z-teaDeck.z)<38&&Math.abs(x-teaDeck.x)<38){
+    // Include the full drift envelope so a lantern never drifts into a moored hull.
+    for(const lamp of waterLanterns){
+      if(hullNearPoint(x,z,yaw,lamp.baseX,lamp.baseZ,2.08))return false;
+    }
+  }
+  const f=Math.sin(yaw),c=Math.cos(yaw);
+  for(let i=-2;i<=2;i++){
+    const a=x+1.27*i*f,b=z+1.27*i*c;
+    if(treeGround(a,b)>(Math.abs(i)===2?-.22:-.52))return false;
+    if(Math.abs(i)<2){
+      const w=i===0?1.04:.89;
+      if(treeGround(a+w*c,b-w*f)>-.19||treeGround(a-w*c,b+w*f)>-.19)return false;
+    }
+  }
+  return true;
+}
+function steerHull(turn,dt,steering){
+  const b=boatState,travel=dt*b.speed;
+  const n=Math.max(1,Math.ceil((travel+Math.abs(turn)*2.7)/.43));
+  for(let i=0;i<n;i++){
+    const yaw=b.yaw+turn/n;
+    const x=b.x+Math.sin(yaw)*travel/n,z=b.z+Math.cos(yaw)*travel/n;
+    if(openHull(x,z,yaw)){b.x=x;b.z=z;b.yaw=yaw;continue}
+    b.speed*=.2;
+    if(!steering)break;
+    if(turn&&openHull(b.x,b.z,yaw)){b.yaw=yaw;continue}
+    // Back out of a tight berth when there is no room to turn in place.
+    if(turn){
+      const retreat=dt*3.5;
+      for(const offset of [Math.PI,Math.sign(turn)*Math.PI/2,-Math.sign(turn)*Math.PI/2,0]){
+        const u=b.x+Math.sin(b.yaw+offset)*retreat,v=b.z+Math.cos(b.yaw+offset)*retreat;
+        if(openHull(u,v,b.yaw)){b.x=u;b.z=v;break}
+      }
+    }
+    break;
+  }
+}
+function landingPoint(){
+  const {x,z,yaw}=boatState;
+  const pier=harborPier,f=Math.sin(pier.yaw),c=Math.cos(pier.yaw);
+  const u=pier.x+f*(pier.halfLength-.62),v=pier.z+c*(pier.halfLength-.62);
+  if(Math.hypot(x-u,z-v)<4.95){
+    const berth=new THREE.Vector3(u,pier.top+.35,v);
+    resolveOutdoorCollisions3D(berth,null);
+    if(Math.hypot(berth.x-u,berth.z-v)<.05)return berth;
+  }
+  let water=null;
+  for(const d of [2.4,3.15,1.95,3.65])for(const a of [1,-1])for(const offset of [0,.39,-.39,1.18,-1.18,Math.PI/2]){
+    if(d<3.5 && Math.abs(offset)>1)continue;
+    const angle=yaw+a*Math.PI/2+offset,u=x+Math.sin(angle)*d,v=z+Math.cos(angle)*d;
+    const h=getWalkableHeight(u,v);
+    if(h>1.45||treeGround(u,v)>h+.55)continue;
+    const q=new THREE.Vector3(u,Math.max(.2,h+.35),v);
+    resolveOutdoorCollisions3D(q,null);
+    if(Math.hypot(q.x-u,q.z-v)>.05)continue;
+    if(h>.02)return q;
+    if(!water)water=q;
+  }
+  return water||new THREE.Vector3(x+Math.cos(yaw)*2.4,.2,z-Math.sin(yaw)*2.4);
+}
+// Dive in advance of the hull or a swimmer, even while the boat is moored.
+function swimmingRoom(x,z,span){
+  const boat=Math.hypot(x-boatState.x,z-boatState.z)-2.7;
+  const player=Math.hypot(x-state.pos.x,z-state.pos.z)-.52;
+  return smoothstep(span,span+3.6,Math.min(boat,player));
+}
+// Follow the same triangular wave surface as the ocean vertex shader.
+function baySurface(x,z,t){
+  const u=(x/1400+.5)*144,v=(z/1400+.5)*144,i=Math.floor(u),j=Math.floor(v);
+  const a=u-i,b=v-j,k=145*j+i;
+  const y=n=>(Math.sin(oPosAttr.getX(n)*.09+t*1.3)*.12+Math.cos(oPosAttr.getZ(n)*.11+t*1.1)*.10)*smoothstep(.2,-1.8,shoreAttr[n]);
+  return a+b<=1?y(k)*(1-a-b)+y(k+1)*a+y(k+145)*b:
+    y(k+146)*(a+b-1)+y(k+1)*(1-b)+y(k+145)*(1-a);
+}
+
 function swimWhale(a){
   const {r,dr,c,s}=whaleRoute(a);
   const x=r*c,z=r*s;
@@ -184,7 +272,7 @@ const beachShells = [];
         });
       }
 const balloonBaseX = -38.0, balloonBaseZ = 38.0;
-const balloonGroundY = Math.max(2.0, getTerrainHeight(balloonBaseX, balloonBaseZ));
+const balloonGroundY = Math.max(2.0, treeGround(balloonBaseX, balloonBaseZ));
 const balloonState = { y: balloonGroundY, targetY: balloonGroundY, atSky: false };
 const hotAirBalloon = new THREE.Group();
 function positionBalloon(level,hover=0) {
@@ -405,6 +493,12 @@ root.position.copy(skyG.position);const cloud=skyCloudMat.clone();
         const harpArch = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.22, 8, 22, Math.PI), skyGoldMat);
         harpArch.position.set(0, 0.8, -5.2);
         skyG.add(harpArch);
+        for(const side of [-2.6,2.6]){
+          const post=new THREE.Mesh(new THREE.CylinderGeometry(.22,.31,.84,10),skyGoldMat);
+          post.position.set(side,.39,-5.2);
+          skyG.add(post);
+          colliders.push({x:SKY_ISLAND_X+side,z:SKY_ISLAND_Z-5.2,r:.32,minY:SKY_ISLAND_Y-.08,maxY:SKY_ISLAND_Y+1.84});
+        }
 
         // 5 Interactive Pentatonic Chime Stones (Do-Re-Mi-Sol-La) arranged in an arc!
         const chimeNotes = [
@@ -415,9 +509,7 @@ root.position.copy(skyG.position);const cloud=skyCloudMat.clone();
           { freq: 880.00, col: 0xc77dff }
         ];
         chimeNotes.forEach((cn, idx) => {
-          const a = -0.9 + idx * 0.45;
-          const lx = Math.sin(a) * 7.2;
-          const lz = Math.cos(a) * 7.2 - 1.5;
+          const lx=skyPads[idx].x-SKY_ISLAND_X, lz=skyPads[idx].z-SKY_ISLAND_Z;
           const cm = new THREE.MeshStandardMaterial({ color: cn.col, emissive: cn.col, emissiveIntensity: 0.35, roughness: 0.25 });
           const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.1, 0.24, 8), cm);
           pad.position.set(lx, 0.12, lz);
@@ -531,7 +623,7 @@ const flyingFishList = [];
         const ffGeo = new THREE.ConeGeometry(0.16, 0.85, 6);
         ffGeo.rotateX(Math.PI / 2);
         [
-          [55, 22, 16], [105, -24, 18], [-65, 68, 20], [-95, -55, 18], [88, 92, 16], [28, 128, 18]
+          [53.25, 30, 2.5], [85, -15, 9], [-76, 49, 7.5], [-84, -59, 17], [83, 92, 16], [28, 128, 18]
         ].forEach(([cx, cz, rad], idx) => {
           const fg = new THREE.Group();
           const body = new THREE.Mesh(ffGeo, ffMat);

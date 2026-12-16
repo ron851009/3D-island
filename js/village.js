@@ -278,6 +278,10 @@ colliders.push({ x: archX + 2.3 * cosA, z: archZ - 2.3 * sinA, r: 0.85 });
 const pierGroup = new THREE.Group();
 pierGroup.position.set(harborPier.x,harborPier.top-.08,harborPier.z);
 pierGroup.rotation.y=harborPier.yaw;
+// A shallow dock cannot be swum through, even while its model is loading.
+colliders.push({type:'box',tag:'pier-deck',x:harborPier.x,z:harborPier.z,
+  hx:harborPier.halfWidth,hz:harborPier.halfLength,rot:harborPier.yaw,
+  minY:-2,maxY:harborPier.top-.48});
 const woodMat = new THREE.MeshStandardMaterial({ color: 0x9c6d4c, map: woodGrainTex, bumpMap: woodGrainTex, bumpScale: 0.12, roughness: 0.86 });
 const woodDarkMat = new THREE.MeshStandardMaterial({ color: 0x6e4830, map: woodGrainTex, bumpMap: woodGrainTex, bumpScale: 0.14, roughness: 0.9 });
 [-1.15, 1.15].forEach((sx) => {
@@ -355,8 +359,20 @@ const boatSeatAnchor = new THREE.Object3D();
 boatSeatAnchor.position.set(0, 0.68, -0.42);
 boatGroup.add(hullBody, deck, gunwale, boatHelmBench, boatBowBench, boatBackrest, boatTiller, boatSeatAnchor, mast, boom, mainSail, jibSail, pennant);
 scene.add(boatGroup);
+// Sample the rendered terrain beneath the rotated footprint, including downhill corners.
+function plotLevels(x,z,hx,hz,yaw=0){
+        const c=Math.cos(yaw),s=Math.sin(yaw);
+        let low=Infinity,high=-Infinity;
+        for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+          const u=hx*i/3,v=hz*j/3;
+          const h=treeGround(x+c*u+s*v,z-s*u+c*v);
+          low=Math.min(low,h);high=Math.max(high,h);
+        }
+        return {low,high};
+      }
 function addCottage(x, z, rotY) {
-        const y = getTerrainHeight(x, z);
+        const {low,high}=plotLevels(x,z,1.74,3.25,rotY);
+        const y = high + .28;
         const g = new THREE.Group();
         g.position.set(x, y, z);
         g.rotation.y = rotY;
@@ -416,21 +432,27 @@ function addCottage(x, z, rotY) {
         addFramedWindow(-1.9, 1.45, 0, -Math.PI / 2);
         g.add(found, body, roof, chimney, door);
         window.__v4CottageSlots = window.__v4CottageSlots || [];
-        window.__v4CottageSlots.push({ group: g, scale: 3.35, yOff: -0.45, keep: [] });
+        // The GLB has a longer footprint than the temporary house. Keep its stone footing.
+        const top=-.39,bottom=low-y-.22;
+        const base=new THREE.Mesh(new THREE.BoxGeometry(3.48,top-bottom,6.5),stoneMat);
+        base.position.set(0,(top+bottom)*.5,0);
+        base.receiveShadow=true;
+        g.add(base);
+        window.__v4CottageSlots.push({ group: g, scale: 3.35, yOff: -0.45, keep: [base] });
         scene.add(g);
-        colliders.push({ type: 'box', x, z, hx: 2.02, hz: 3.28, rot: rotY, minY: y - 1.5, maxY: y + 6.4, solidCam: true, tag: 'cottage' });
+        colliders.push({ type: 'box', x, z, hx: 2.02, hz: 3.28, rot: rotY, minY: low - .4, maxY: y + 4.55, solidCam: true, tag: 'cottage' });
       }
 addCottage(-34, 28, 0.4);
 addCottage(-14, 46, 2.7);
-addCottage(24, 28, -1.2);
+addCottage(27.5, 25.5, -1.70);
 addCottage(52, -16, -0.8);
 const vStoneMat = new THREE.MeshStandardMaterial({ color: 0xc8bfb2, map: stoneBrickTex, bumpMap: stoneBrickTex, bumpScale: 0.07, roughness: 0.88 });
 const vWoodMat = new THREE.MeshStandardMaterial({ color: 0x855537, map: woodGrainTex, bumpMap: woodGrainTex, bumpScale: 0.08, roughness: 0.88 });
 const vAwningRed = new THREE.MeshStandardMaterial({ color: 0xd6533e, roughness: 0.72 });
 const vAwningCream = new THREE.MeshStandardMaterial({ color: 0xfff3de, roughness: 0.72 });
 {
-        const wx = -1.5, wz = 21;
-        const wy = getTerrainHeight(wx, wz);
+        const wx = -1.75, wz = 21.4;
+        const wy = treeGround(wx,wz)-.07;
         const wg = new THREE.Group();
         wg.position.set(wx, wy, wz);
         const wellRim = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.78, 12), vStoneMat);
@@ -452,11 +474,12 @@ const vAwningCream = new THREE.MeshStandardMaterial({ color: 0xfff3de, roughness
         wg.add(wellRim, wellWater, roof);
         scene.add(wg);
         villageFixture('well',wg,{width:2.78,height:3.08,y:-.13,angle:.32,pivotX:.21});
-        colliders.push({ x: wx, z: wz, r: 1.05 });
+        colliders.push({ x: wx, z: wz, r: 1.08,h:2.96 });
       }
 {
         const mx = -6.5, mz = 21.5;
-        const my = getTerrainHeight(mx, mz);
+        const plot=plotLevels(mx,mz,1.5,.93,.45);
+        const my = plot.high+.01;
         const mg = new THREE.Group();
         mg.position.set(mx, my, mz);
         mg.rotation.y = 0.45;
@@ -484,18 +507,22 @@ const vAwningCream = new THREE.MeshStandardMaterial({ color: 0xfff3de, roughness
           mg.add(basket, fruit);
         });
         scene.add(mg);
-        villageFixture('stall',mg,{width:3.05,height:2.96,depth:1.86,y:-.13});
-        colliders.push({ type:'box', x:mx, z:mz, hx:1.38, hz:.84, rot:mg.rotation.y, h:2.9 });
+        const footing=new THREE.Mesh(new THREE.BoxGeometry(2.9,my-plot.low+.14,1.78),vWoodMat);
+        footing.position.y=-(my-plot.low+.14)/2;
+        mg.add(footing);
+        villageFixture('stall',mg,{width:3.05,height:2.96,depth:1.86,y:-.06,keep:[footing]});
+        colliders.push({ type:'box', x:mx, z:mz, hx:1.45, hz:.89, rot:mg.rotation.y, h:2.9 });
       }
 {
         const rx = 10.5, rz = 19.5;
-        const ry = getTerrainHeight(rx, rz);
+        const ry = treeGround(rx,rz);
         const rg = new THREE.Group();
         rg.position.set(rx, ry, rz);
         rg.rotation.y = -0.5;
         [[-0.95, 0], [0.95, 0]].forEach(([px, pz]) => {
-          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.75, 6), vWoodMat);
-          p.position.set(px, 0.85, pz);
+          const bottom=treeGround(rx+px*Math.cos(-.5),rz-px*Math.sin(-.5))-ry-.10;
+          const p = new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,1.725-bottom,6),vWoodMat);
+          p.position.set(px,(1.725+bottom)/2,pz);
           rg.add(p);
         });
         const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.1, 6), vWoodMat);
@@ -509,6 +536,7 @@ const vAwningCream = new THREE.MeshStandardMaterial({ color: 0xfff3de, roughness
         netCloth.rotation.x = 0.08;
         rg.add(bar, netCloth);
         scene.add(rg);
+        colliders.push({type:'box',x:rx,z:rz,hx:1.02,hz:.07,rot:rg.rotation.y,minY:ry-.55,maxY:ry+1.75,tag:'net-rack'});
       }
 const npcs = [];
 // Merge the stitched details into five animated parts per villager.
@@ -546,7 +574,7 @@ function villagePart614(name,draw) {
 }
 function createVillagerNPC(spec) {
         const ng = new THREE.Group();
-        const ny = spec.id==='teahost' ? getWalkableHeight(spec.x,spec.z) : getTerrainHeight(spec.x, spec.z);
+        const ny = getWalkableHeight(spec.x,spec.z);
         ng.position.set(spec.x, ny, spec.z);
         ng.rotation.y = spec.yaw;
         const {id,coatHex:coat,lowerHex:lowerColor,hatHex:hat,hairHex:hair}=spec;
@@ -679,7 +707,7 @@ function createVillagerNPC(spec) {
 
         ng.add(lower, torso, headG, lArm, rArm);
         scene.add(ng);
-        const npcCollider = { x: spec.x, z: spec.z, r: 0.55 };
+        const npcCollider = { x: spec.x, z: spec.z, r: 0.55,minY:ny-.08,maxY:ny+1.82,tag:"villager" };
         colliders.push(npcCollider);
         npcs.push({
           ...spec,
@@ -721,7 +749,7 @@ createVillagerNPC({
 createVillagerNPC({
         id: 'painter',
         name: '寫生旅人少女',
-        x: -67.5, z: 15.5, yaw: -1.15,
+        x: -68, z: 14.25, yaw: -1.15,
         coatHex: 0x9b5de5, lowerHex: 0x3c4a6b, hatHex: 0xd94b64, hairHex: 0x452b23,
         hatType: 'beret', beard: false
       });
@@ -756,8 +784,9 @@ createVillagerNPC({
         const shPearl = new THREE.MeshStandardMaterial({ color: 0xffd9e8, emissive: 0xff9ec4, emissiveIntensity: 0.38, roughness: 0.32 });
 
         // Grounded foundation deck (deep skirt so zero floating on gentle slope)
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.05, 3.0), shDeckMat);
-        deck.position.y = -0.38;
+        const skirt=shopY-plotLevels(shopX,shopZ,2.2,1.5,shopG.rotation.y).low+.24;
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(4.4,skirt+.145,3),shDeckMat);
+        deck.position.y = (.145-skirt)/2;
         deck.receiveShadow = true;
         shopG.add(deck);
 
@@ -815,12 +844,13 @@ createVillagerNPC({
         scene.add(shopG);
         villageFixture('stall',shopG,{width:4.08,height:3.12,depth:2.75,y:.12,
           keep:[deck,signShell,signOrb,shLantern]});
-        colliders.push({ x: shopX, z: shopZ, r: 2.35 });
+        colliders.push({type:'box',x:shopX,z:shopZ,hx:2.2,hz:1.5,rot:shopG.rotation.y,
+          minY:shopY-skirt,maxY:shopY+3.82,tag:'seaside-shop'});
         window.__seasideShop = { x: shopX, y: shopY, z: shopZ, signOrb, shLantern };
       }
 {
         const cx = -7.5, cz = 27.0;
-        const cy = getTerrainHeight(cx, cz);
+        const cy=treeGround(cx,cz);
         const cookG = new THREE.Group();
         cookG.position.set(cx, cy, cz);
         const stoneM = new THREE.MeshStandardMaterial({ color: 0x7c808d, roughness: 0.9 });
@@ -834,7 +864,8 @@ createVillagerNPC({
         for (let i = 0; i < 9; i++) {
           const a = (i / 9) * Math.PI * 2;
           const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), stoneM);
-          st.position.set(Math.cos(a) * 0.92, 0.14, Math.sin(a) * 0.92);
+          const dx=Math.cos(a)*.92,dz=Math.sin(a)*.92;
+          st.position.set(dx,treeGround(cx+dx,cz+dz)-cy+.11,dz);
           cookG.add(st);
         }
         const ember = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 0.14, 10), emberM);
@@ -865,18 +896,20 @@ createVillagerNPC({
         window.__cookingSpot = { x: cx, y: cy, z: cz, flame, potG };
       }
 {
-        const px = 18.0, pz = 24.0;
-        const py = getTerrainHeight(px, pz);
+        const px=25.8,pz=16.6;
+        const plot=plotLevels(px,pz,2,2);
+        const py=plot.high-.07;
         const pg = new THREE.Group();
         pg.position.set(px, py, pz);
-        pg.rotation.y = -0.65;
+        pg.rotation.y = -0.08;
         const pWhite = new THREE.MeshStandardMaterial({ color: 0xfff8ee, roughness: 0.32 });
         const pGold = new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.10, roughness: 0.89 });
         pGold.onBeforeCompile=propTone;
         const pKeyMat = new THREE.MeshStandardMaterial({ color: 0x26202a, roughness: 0.5 });
 
-        const deck = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.5, 0.52, 16), new THREE.MeshStandardMaterial({ color: 0xb68152, map: woodGrainTex, roughness: 0.86 }));
-        deck.position.y = -0.14;
+        const depth=py-plot.low+.25;
+        const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.94,2,depth+.12,16),new THREE.MeshStandardMaterial({color:0xb68152,map:woodGrainTex,roughness:.86}));
+        deck.position.y = (.12-depth)/2;
         pg.add(deck);
         const body = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.42, 1.45), pWhite);
         body.position.y = 0.88;
@@ -896,11 +929,16 @@ createVillagerNPC({
         });
         const bench = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.12, 0.46), pWhite);
         bench.position.set(0, 0.52, 1.35);
+        for(const sx of [-.44,.44]){
+          const foot=new THREE.Mesh(new THREE.BoxGeometry(.10,.36,.33),pWhite);
+          foot.position.set(sx,.29,1.35);
+          pg.add(foot);
+        }
         const noteOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), new THREE.MeshBasicMaterial({ color: 0xffe082 }));
         noteOrb.position.set(0, 2.05, 0.3);
         pg.add(body, lid, prop, keysBed, blackKeys, bench, noteOrb);
         scene.add(pg);
-        colliders.push({ x: px, z: pz, r: 1.5 });
+        colliders.push({x:px,z:pz,r:1.97,minY:py-depth,maxY:py+1.84,tag:'sunset-piano'});
         window.__sunsetPiano = { x: px, y: py, z: pz, noteOrb };
       }
 {

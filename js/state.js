@@ -6,7 +6,7 @@ const state = {
         victoryShown: false,
         lighthouseLit: false,
         shardsCollected: 0,
-        pos: new THREE.Vector3(0, getTerrainHeight(0, 32), 32),
+        pos: new THREE.Vector3(0, getWalkableHeight(0, 32), 32),
         vel: new THREE.Vector3(),
         facing: Math.PI, // Facing north toward lighthouse
         grounded: true,
@@ -511,8 +511,8 @@ function reach55(obj,r,height=2.3,kind='land'){
 function altar55(){
         if(state.inHouse||state.lighthouseLit||state.shardsCollected<TOTAL_SHARDS)return false;
         const x=LIGHTHOUSE_POS.x,z=LIGHTHOUSE_POS.z+5.4;
-        return reach55({x,z,y:getTerrainHeight(x,z)},4.5,2.2) &&
-          Math.abs(state.pos.y-getTerrainHeight(state.pos.x,state.pos.z))<.56;
+        return reach55({x,z,y:treeGround(x,z)},4.5,2.2) &&
+          Math.abs(state.pos.y-treeGround(state.pos.x,state.pos.z))<.56;
       }
 function train55(){
         const car=window.__trainCarriage;
