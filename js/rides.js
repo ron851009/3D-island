@@ -237,11 +237,12 @@ const ferrisGondolas = [];
               sg.add(pMesh);
             });
             scene.add(sg);
-            colliders.push({ x: sx, z: sz, r: 1.8 });
+            villageFixture('stall',sg,{width:3.5,height:3.14,depth:2,y:-.12});
+            colliders.push({type:'box',x:sx,z:sz,hx:1.57,hz:.92,rot:rotY,h:3.05});
           });
 
-          const cBenchY = getTerrainHeight(118, -34);
-          restSpots.push({ name: '嘉年華觀海席', x: 118, y: cBenchY + 0.55, z: -34, facing: 1.1, label: '🪑 坐看嘉年華海景與摩天輪' });
+          addScenicBench(118,-34,1.1,'嘉年華觀海席');
+          restSpots[restSpots.length-1].label='🪑 坐看嘉年華海景與摩天輪';
         }
 
         // --- V24-3: Oceanview Home Terrace (-58, 66) — Spacious Open Sunset Lawn for 3D Decorating! ---

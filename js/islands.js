@@ -745,6 +745,10 @@ const PASTURE_X = -46.0, PASTURE_Z = 20.0, PASTURE_Y = 6.2;
 const pastureGroup = new THREE.Group();
 pastureGroup.position.set(PASTURE_X, PASTURE_Y, PASTURE_Z);
 scene.add(pastureGroup);
+// Keep the entrance and animal shelter independent of the replacement panels.
+const pastureFence=new THREE.Group();
+pastureFence.position.copy(pastureGroup.position);
+scene.add(pastureFence);
 const fenceR = 5.6;
 const fencePosts = 14;
 for (let i = 0; i < fencePosts; i++) {
@@ -754,15 +758,20 @@ for (let i = 0; i < fencePosts; i++) {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.15, 6), farmWoodMat);
         post.position.set(px1, 0.55, pz1);
         post.castShadow = true;
-        pastureGroup.add(post);
+        pastureFence.add(post);
         if (i !== 0 && i !== 13) {
           const px2 = Math.cos(ang2) * fenceR, pz2 = Math.sin(ang2) * fenceR;
           const rLen = Math.hypot(px2 - px1, pz2 - pz1);
+          const x=(px1+px2)/2,z=(pz1+pz2)/2;
+          const rot=Math.atan2(pz1-pz2,px2-px1);
+          villageFixture('fence',pastureFence,{width:rLen+.15,height:1.25,depth:.22,x,z,angle:rot});
+          colliders.push({type:'box',x:PASTURE_X+x,z:PASTURE_Z+z,hx:rLen/2,hz:.10,rot,
+            minY:PASTURE_Y-2,maxY:PASTURE_Y+2.7});
           [0.42, 0.84].forEach((ry) => {
             const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, rLen), farmWoodMat);
             rail.position.set((px1 + px2) * 0.5, ry, (pz1 + pz2) * 0.5);
             rail.rotation.y = Math.atan2(px2 - px1, pz2 - pz1);
-            pastureGroup.add(rail);
+            pastureFence.add(rail);
           });
         }
       }
@@ -1048,7 +1057,7 @@ const restSpots = [];
 let campfireFlame = null;
 let campfireHalo = null;
 function addScenicBench(x, z, rotY, name) {
-        const y = getTerrainHeight(x, z);
+        const y = treeGround(x, z);
         const bg = new THREE.Group();
         bg.position.set(x, y, z);
         bg.rotation.y = rotY;
@@ -1066,7 +1075,7 @@ function addScenicBench(x, z, rotY, name) {
           bg.add(leg);
         });
         bg.add(seat, back);
-        if(x===34 && z===4){
+        {
           villageFixture('bench',bg,{width:2.25,height:1.43,depth:.93,y:-.06});
           colliders.push({type:'box',x,z,hx:1.1,hz:.41,rot:rotY,h:1.23});
         }

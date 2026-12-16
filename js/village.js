@@ -689,7 +689,9 @@ createVillagerNPC({
       });
 {
         const shopX = -15.5, shopZ = 36.0;
-        const shopY = getTerrainHeight(shopX, shopZ);
+        // Lift the deck just above its uphill edge while keeping the skirt buried.
+        const shopY=Math.max(...[-2.2,0,2.2].flatMap(x=>[-1.5,0,1.5].map(z=>
+          treeGround(shopX+x*Math.cos(1.15)+z*Math.sin(1.15),shopZ-x*Math.sin(1.15)+z*Math.cos(1.15)))))-.10;
         const shopG = new THREE.Group();
         shopG.position.set(shopX, shopY, shopZ);
         shopG.rotation.y = 1.15;
@@ -759,6 +761,8 @@ createVillagerNPC({
         shopG.add(shLantern);
 
         scene.add(shopG);
+        villageFixture('stall',shopG,{width:4.08,height:3.12,depth:2.75,y:.12,
+          keep:[deck,signShell,signOrb,shLantern]});
         colliders.push({ x: shopX, z: shopZ, r: 2.35 });
         window.__seasideShop = { x: shopX, y: shopY, z: shopZ, signOrb, shLantern };
       }

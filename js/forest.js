@@ -491,7 +491,7 @@ function addRopeFence(points) {
           const x=(a.x+b.x)/2,z=(a.z+b.z)/2,y=(a.y+b.y)/2-.88;
           for(const t of [-.25,.25]){
             villageFixture('fence',ropeGroup,{width:len/2+.12,height:1.24,depth:.22,x:x+t*dx,z:z+t*dz,
-              y:y-.12+t*(b.y-a.y),angle:rot,slope:(b.y-a.y)/len});
+              y:y-.12+t*(b.y-a.y),angle:rot});
           }
           colliders.push({type:'box',hx:len/2,hz:.09,rot,x,z,minY:Math.min(a.y,b.y)-1.1,maxY:Math.max(a.y,b.y)+.28});
           const segs = 5;
@@ -530,10 +530,13 @@ function addSignpost(sx, sz, rotY) {
       }
 addSignpost(5.8, 11.5, -0.3);
 addSignpost(14.5, -22.5, 0.5);
-const lanternPosts = [];
+const lanternPosts = [],trailLanternLights = [];
+// One location list for both the wooden lamps and the three night lights.
+// The old trail also had five posts within 3 m of these lamps.
 const lanternSpots = [
-        [-3.7, 20], [3.5, 11], [7.8, -6], [10.8, -16], [8.5, -23.5],
-        [-24.5, -8.5], [15.2, 15.8], [-11.5, 18.5]
+        [-3.7, 20,true], [3.5, 11], [7.8, -6,true], [10.8, -16], [8.5, -23.5],
+        [-24.5, -8.5,true], [15.2, 15.8], [-11.5, 18.5],
+        [-14.5,4], [-52,5.2]
       ];
 const postMat = new THREE.MeshStandardMaterial({ color: 0x4f3526, roughness: 0.9 });
 const lanternBulbMat = new THREE.MeshStandardMaterial({
@@ -549,7 +552,7 @@ const haloMat = new THREE.MeshBasicMaterial({
         depthWrite: false,
         blending: THREE.AdditiveBlending
       });
-lanternSpots.forEach(([lx, lz]) => {
+lanternSpots.forEach(([lx, lz, lit]) => {
         const ly = getTerrainHeight(lx, lz);
         if (ly < 0.5) return;
         const lg = new THREE.Group();
@@ -564,8 +567,14 @@ lanternSpots.forEach(([lx, lz]) => {
         halo.position.copy(bulb.position);
         lg.add(pole, arm, bulb, halo);
         scene.add(lg);
+        const light=lit?new THREE.PointLight(0xffb452,.95,16,1.5):null;
+        if(light){
+          light.position.copy(bulb.position);
+          lg.add(light);
+          trailLanternLights.push(light);
+        }
         lanternPosts.push({ halo });
-        villageFixture('lamp',lg,{height:2.95,y:-.09,angle:Math.PI,pivotX:-.24,keep:[halo],halo});
+        villageFixture('lamp',lg,{height:2.95,y:-.09,angle:Math.PI,pivotX:-.24,keep:[halo,light],halo,light});
         colliders.push({x:lx,z:lz,r:.19,h:2.86});
       });
 const rockGeo = new THREE.DodecahedronGeometry(1.0, 1);
@@ -579,6 +588,32 @@ const rockSpots = [
         [74,22,1.25],[62,23,1.65],[59,29,2.35]
       ];
 const stoneSites=[];
+// Streamed pool edges reuse existing boulder textures and release their own
+// instance buffers with the zone. Keep the simple rocks until the GLB arrives.
+const poolStones=new Map();
+function fitPoolStones(root,kind){
+  const src=poolStones.get(kind);
+  if(!src)return;
+  const old=root.children.filter(o=>o.userData.poolStone===kind);
+  if(!old.length)return;
+  const mesh=new THREE.InstancedMesh(src.geometry.clone(),src.material.clone(),old.length);
+  mesh.material.onBeforeCompile=stoneTone;
+  mesh.castShadow=mesh.receiveShadow=true;
+  mesh.frustumCulled=false;
+  mesh.name='pool-rock-'+kind;
+  const tmp=new THREE.Object3D();
+  old.forEach((o,i)=>{
+    tmp.position.copy(o.position);
+    tmp.rotation.y=i*2.4;
+    tmp.scale.copy(o.userData.extent).divide(src.size);
+    tmp.updateMatrix();
+    mesh.setMatrixAt(i,tmp.matrix);
+    root.remove(o);
+    o.traverse(m=>m.geometry?.dispose());
+  });
+  root.add(mesh);
+}
+
 const coastalBlocks=[];
 function clearOfRocks(x,z){
         return coastalBlocks.every(c=>Math.hypot(x-c.x,z-c.z)>c.r+2.6);
@@ -628,6 +663,16 @@ if(THREE.GLTFLoader)for(const kind of 'abcde'){
           for(let i=0;i<p.count;i++)radius=Math.max(radius,Math.hypot(p.getX(i),p.getZ(i)));
           const h=box.max.y-box.min.y;
           if(!(radius>0 && h>0))return;
+          if(kind==='d'||kind==='a'){
+            const size=box.getSize(new THREE.Vector3());
+            const geometry=geo.clone().translate(0,-h/2,0);
+            const material=src.material.clone();
+            material.roughness=1;material.metalness=0;
+            if(kind==='a')material.color.setHex(0x797b87);
+            poolStones.set(kind,{geometry,material,size});
+            if(kind==='d')fitPoolStones(poolEdge,kind);
+            else for(const zone of detailZones)if(zone.root)fitPoolStones(zone.root,kind);
+          }
           for(const site of stoneSites){
             if(site.kind!==kind)continue;
             const {rg,baseRock,grassCap,wall,rs}=site;

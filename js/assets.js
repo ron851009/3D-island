@@ -2,6 +2,19 @@
 // Static village fixtures share geometry and textures. Retain the original
 // scene objects until their corresponding GLB has loaded and passed validation.
 const villageFixtures=new Map();
+let benchTemplate=null;
+function fitBuildBench(group){
+  if(!benchTemplate)return;
+  const model=benchTemplate.clone(true);
+  model.scale.set(2.15/2.25,1,.78/.93);
+  model.traverse(m=>{
+    if(!m.isMesh)return;
+    m.material=m.material.clone();
+    m.material.onBeforeCompile=plantTone69;
+  });
+  group.clear();
+  group.add(model);
+}
 function villageFixture(kind,parent,options={}){
   if(!villageFixtures.has(kind))villageFixtures.set(kind,[]);
   const {keep=[],...params}=options;
@@ -30,6 +43,7 @@ function loadVillageFixtures(){
         inst.position.z+=site.pivotZ||0;
         const groundOffset=site.halo?treeGround(parent.position.x,parent.position.z)-parent.position.y:0;
         if(site.halo)site.halo.position.set(.76,1.81+groundOffset,0);
+        if(site.light)site.light.position.copy(site.halo.position);
         const mount=new THREE.Group();
         mount.name='village-'+kind;
         mount.position.set(x,y+groundOffset,z);
@@ -39,12 +53,22 @@ function loadVillageFixtures(){
         inst.updateMatrixWorld(true);
         inst.traverse(m=>{
           if(!m.isMesh)return;
-          if(kind==='arch'||kind==='fence'){
+          if(kind==='arch'||kind==='fence'||kind==='bench'){
             const g=m.geometry=m.geometry.clone(), pos=g.attributes.position;
             const inv=m.matrixWorld.clone().invert(), v=new THREE.Vector3();
             for(let i=0;i<pos.count;i++){
               v.fromBufferAttribute(pos,i).applyMatrix4(m.matrixWorld);
-              if(kind==='fence')v.y+=v.x*site.slope;
+              if(kind==='bench'){
+                // Only the legs follow the slope. Seats and rest anchors stay level.
+                const a=parent.rotation.y;
+                const wx=parent.position.x+v.x*Math.cos(a)+v.z*Math.sin(a);
+                const wz=parent.position.z+v.z*Math.cos(a)-v.x*Math.sin(a);
+                v.y+=(treeGround(wx,wz)-parent.position.y)*Math.max(0,1-v.y/.44);
+              }else if(kind==='fence'){
+                const wx=parent.position.x+x+v.x*Math.cos(angle);
+                const wz=parent.position.z+z-v.x*Math.sin(angle);
+                v.y+=treeGround(wx,wz)-parent.position.y-y-.10;
+              }
               else {
                 const floor=treeGround(archX+v.x*cosA+v.z*sinA,archZ-v.x*sinA+v.z*cosA);
                 v.y-=(archBaseY-floor+.08)*Math.max(0,1-v.y/3.3);
@@ -63,6 +87,14 @@ function loadVillageFixtures(){
         });
         parent.add(mount);
         for(const child of old)parent.remove(child);
+        old.length=0;
+        if(kind==='bench'&&!benchTemplate){
+          benchTemplate=mount;
+          for(const entry of [...placedBuilds,...indoorBuilds]){
+            if(entry.type==='bench')fitBuildBench(entry.mesh);
+          }
+          if(state.selectedBuildId==='bench'&&buildGhostHolder.children.length)refreshBuildGhost();
+        }
       }
     },undefined,()=>console.warn('Using original scenery',kind));
   }

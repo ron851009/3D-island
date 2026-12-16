@@ -269,6 +269,8 @@ const gorgeRockMat = new THREE.MeshStandardMaterial({
         roughness: 0.92
       });
 const gorgeMossMat = new THREE.MeshStandardMaterial({ color: 0x6b9244, roughness: 0.88 });
+const poolEdge=new THREE.Group();
+scene.add(poolEdge);
 const gorgeRocks = [
         // Top spring lip rocks
         [-7.4, 27.3, -66.5, 2.2, 1.5, 1.9], [-3.6, 27.2, -66.4, 2.1, 1.4, 1.8],
@@ -294,7 +296,12 @@ gorgeRocks.forEach(([rx, ry, rz, sx, sy, sz], idx) => {
         cap.position.y = sy * 0.42;
         cap.receiveShadow = true;
         rg.add(cap);
-        scene.add(rg);
+        if(idx>=7){
+          // The first seven pieces shape the waterfall cliff itself.
+          rg.userData.poolStone='d';
+          rg.userData.extent=new THREE.Vector3(2*sx,1.9*sy,2*sz);
+          poolEdge.add(rg);
+        }else scene.add(rg);
       });
 const splashPoolMat = new THREE.ShaderMaterial({
         uniforms: waterfallUniforms,

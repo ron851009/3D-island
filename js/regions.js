@@ -40,8 +40,11 @@ root.position.copy(hsGroup.position);
           rk.scale.set(1.2, 0.78, 1.1);
           rk.position.set(Math.cos(a) * r, 0.35, Math.sin(a) * r);
           rk.castShadow = true;
+          rk.userData.poolStone='a';
+          rk.userData.extent=new THREE.Vector3(2.4,1.56,2.2).multiplyScalar(.85+(i%3)*.22);
           root.add(rk);
         }
+        fitPoolStones(root,'a');
 });
 
         // Warm wooden bathhouse deck + 2 glowing paper lanterns beside the pool

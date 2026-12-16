@@ -79,39 +79,6 @@ hlHalo.scale.set(1.35, 1.35, 1);
 const playerLanternLight = new THREE.PointLight(0xffb454, 1.15, 14, 1.6);
 hipLantern.add(hlCap, hlGlass, hlHalo, playerLanternLight);
 bodyPivot.add(hipLantern);
-const trailPostMat = new THREE.MeshStandardMaterial({ color: 0x5c3c28, map: woodGrainTex, roughness: 0.9 });
-const trailFlameMat = new THREE.MeshBasicMaterial({ color: 0xffe094 });
-const trailLanternLights = [];
-[
-        [-2.8, 19.5, true], [3.5, 8.0, false], [7.5, -4.5, true],
-        [10.2, -16.0, false], [-14.5, 4.0, false], [-24.5, -5.5, true], [-52.0, 5.2, false]
-      ].forEach(([lx, lz, hasLight]) => {
-        const ly = getTerrainHeight(lx, lz);
-        if (ly < 1.5) return;
-        const lg = new THREE.Group();
-        lg.position.set(lx, ly, lz);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 2.75, 6), trailPostMat);
-        pole.position.y = 1.35;
-        pole.castShadow = true;
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.08, 0.08), trailPostMat);
-        arm.position.set(0.32, 2.58, 0);
-        const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), trailFlameMat);
-        bulb.position.set(0.62, 2.34, 0);
-        const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: softGlowTex, color: 0xffbc58, transparent: true, opacity: 0.58,
-          depthWrite: false, blending: THREE.AdditiveBlending
-        }));
-        glow.position.set(0.62, 2.34, 0);
-        glow.scale.set(2.8, 2.8, 1);
-        lg.add(pole, arm, bulb, glow);
-        if (hasLight) {
-          const pl = new THREE.PointLight(0xffb452, 0.95, 16, 1.5);
-          pl.position.set(0.62, 2.34, 0);
-          lg.add(pl);
-          trailLanternLights.push(pl);
-        }
-        scene.add(lg);
-      });
 const headGroup = new THREE.Group();
 headGroup.position.set(0, 1.42, 0);
 bodyPivot.add(headGroup);
