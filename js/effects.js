@@ -55,6 +55,16 @@ function vistaMovingAndRoutes(reach){
  // These groups can replace their children on GLB load. Look only at nearby
  // live children. Single-piece bridge/deck meshes include the walking surface.
  const {x,y,z}=state.pos;
+ for(const {actor,root} of wildlife){
+  if(root.visible)vistaNearGroup(actor.group,reach+2);
+ }
+ // Shards are replaced on reset. Keep only live nearby parts for this frame.
+ for(const shard of shards){
+  if(shard.collected||!shard.group.visible||(x-shard.x)**2+(z-shard.z)**2>(reach+1)**2)continue;
+  shard.group.updateWorldMatrix(true,true);
+  vistaPart(shard.crystal);
+  vistaPart(shard.ring);
+ }
  for(const b of crossings){
   const dx=x-b.ax,dz=z-b.az,t=(dx*b.sin+dz*b.cos)/b.length;
   if(t>=-.035 && t<=1.035 && Math.abs(dx*b.cos-dz*b.sin)<b.width*.5+.45 &&

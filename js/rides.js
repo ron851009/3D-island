@@ -182,6 +182,7 @@ const ferrisGondolas = [];
             lb.position.set(Math.cos(a) * 2.3, 4.1 + Math.sin(a) * 2.3, 0.14);
             archG.add(lb);
           }
+          for(const part of archG.children)registerVistaOccluder(part,false,.17);
           scene.add(archG);
 
           [[97.5, -49, 0.4, coralMat], [104, -31, -0.8, tealMat]].forEach(([sx, sz, rotY, awnMat]) => {
@@ -400,6 +401,8 @@ const ferrisGondolas = [];
             colliders.push({x:px,z:pz,r:.12,minY:py-.14,maxY:py+1.45,tag:'home-lamp'});
             const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 6), homeLampMat);
             bulb.position.set(px, py + 1.32, pz);
+            registerVistaOccluder(post,false,.18);
+            registerVistaOccluder(bulb,false,.18);
             scene.add(post, bulb);
           }
 
@@ -412,6 +415,7 @@ const ferrisGondolas = [];
           const haTop = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.14, 7, 18, Math.PI), new THREE.MeshStandardMaterial({ color: 0xff9ec7, roughness: 0.7 }));
           haTop.position.set(0, 3.4, 0);
           haG.add(haTop);
+          for(const part of haG.children)registerVistaOccluder(part,false,.17);
           scene.add(haG);
         }
 
@@ -661,6 +665,7 @@ const skyBalloons = [];
           const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), trLampMat);
           lamp.position.y = 3.05;
           sg.add(pole, board, lamp);
+          for(const part of [pole,board,lamp])registerVistaOccluder(part,false,.17);
           scene.add(sg);
         });
         window.__trainStations = trainStations;
@@ -979,6 +984,7 @@ loreTablets.forEach((lt) => {
         const rune = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), runeMat);
         rune.position.set(0, 1.15, 0.2);
         tg.add(foot,slab,rune);
+        for(const part of [foot,slab,rune])registerVistaOccluder(part,false,.17);
         colliders.push({type:'box',tag:'lore-tablet',x:lt.x,z:lt.z,hx:.58,hz:.31,
           minY:low-.18,maxY:ty+1.575});
         scene.add(tg);

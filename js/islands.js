@@ -623,9 +623,11 @@ const v42Shrines = [
         beam.position.y = 12.2;
         beam.visible = lit;
         sg.add(ped, crystal, beam);
+        registerVistaOccluder(ped,false,.17);
+        registerVistaOccluder(crystal,false,.20);
         scene.add(sg);
         colliders.push({ x: sd.x, z: sd.z, r: 1.0 });
-        return { ...sd, y: sy, lit, group: sg, crystal, crystalMat, beam };
+        return { ...sd, y: sy, lit, group: sg, crystal, crystalMat:crystal.material, beam };
       });
 function igniteShrine(sh) {
         if (!sh || sh.lit) return false;

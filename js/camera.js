@@ -100,9 +100,20 @@ function clampCameraAgainstObstacles(origin, camPos, skipFerris, dt=1/30) {
   // Lift along the rendered terrain, keeping the same orbit radius. The
   // old discrete zoom steps triggered opposing shoulder switches on slopes.
   let lift=-Infinity;
-  for(let i=1;i<=12;i++){
-    const t=i/12;
-    lift=Math.max(lift,(cameraFloor(origin.x+x*t,origin.z+z*t)+.82-origin.y)/t);
+  for(let i=1;i<=20;i++){
+    const t=i/20;
+    lift=Math.max(lift,(cameraFloor(origin.x+x*t,origin.z+z*t)+.82+.48*(1-t)-origin.y)/t);
+  }
+  // Rails and planks share a single mesh. Look over the rail when the
+  // player is on the deck, easing off at either end and below the bridge.
+  for(const b of crossings){
+    const u=origin.x-b.ax,v=origin.z-b.az,along=u*b.sin+v*b.cos;
+    const outside=Math.max(-along,along-b.length,Math.abs(u*b.cos-v*b.sin)-b.width*.5,0);
+    if(outside>3)continue;
+    const above=origin.y-1.65-b.top(Math.max(0,Math.min(1,along/b.length)));
+    const k=(1-smoothstep(.05,3,outside))*smoothstep(-.90,-.26,above)*(1-smoothstep(.7,3.7,above));
+    const across=Math.abs(x*b.cos-z*b.sin)/horizontal;
+    if(k>0)lift=Math.max(lift,horizontal*(-.24+(.59+.45*across)*k));
   }
   const pitch=Math.atan2(lift,horizontal);
   const lastPitch=state._safePitch??pitch;
