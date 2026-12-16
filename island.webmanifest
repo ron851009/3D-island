@@ -1,0 +1,10 @@
+{
+  "id":"./",
+  "name":"夕陽燈塔島",
+  "short_name":"夕陽燈塔島",
+  "start_url":"./",
+  "scope":"./",
+  "display":"fullscreen",
+  "orientation":"landscape",
+  "icons":[{"src":"./icon.png?v=698","sizes":"1024x1024","type":"image/png"}]
+}

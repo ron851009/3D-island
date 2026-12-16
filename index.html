@@ -5,17 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.9.20 — 3D 島嶼探索遊戲</title>
+  <link rel="manifest" href="./island.webmanifest">
+  <title>夕陽燈塔島 V6.9.21 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
-  <meta name="theme-color" content="#ea968c">
   <style>
     html,body {margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;
-      background:#ea968c;touch-action:none}
-    #island {position:absolute;left:0;top:0;border:0;display:block;transform-origin:0 0}
+      background:transparent;touch-action:none}
+    #island {position:fixed;left:0;top:0;border:0;display:block;transform-origin:0 0}
     #insets {position:absolute;visibility:hidden;pointer-events:none;
       padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
   </style>
@@ -31,30 +29,56 @@
     const frame=document.getElementById('island');
     const insets=document.getElementById('insets');
     function fit(){
-      const w=innerWidth,h=innerHeight;
+      const vv=window.visualViewport;
+      const w=Math.max(innerWidth,document.documentElement.clientWidth,Math.ceil((vv?.width||0)+(vv?.offsetLeft||0)));
+      const h=Math.max(innerHeight,document.documentElement.clientHeight,Math.ceil((vv?.height||0)+(vv?.offsetTop||0)));
       if(!w||!h)return;
-      const phone=Math.min(w,h)<=600 && (matchMedia('(any-pointer: coarse)').matches||/iPhone|iPod/.test(navigator.userAgent));
-      const turn=phone&&h>w;
+      const turn=isPhone()&&h>w;
       const style=getComputedStyle(insets);
       const [t,r,b,l]=['Top','Right','Bottom','Left'].map(k=>parseFloat(style['padding'+k])||0);
-      // Keep an unobstructed logical viewport even when iOS reserves a strip.
-      // Only extend the background into this strip, never the touch targets.
-      const installed=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
-      const width=h>w?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);
-      const height=h>w?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
-      const gap=installed&&phone&&Math.abs(width-w)<2&&height>h&&height-h<=96?height-h:0;
-      frame.style.width=(turn?h+gap:w)+'px';
-      frame.style.height=(turn?w:h+gap)+'px';
-      frame.style.top=-gap+'px';
+      // Only UI needs safe insets. Keep the full scene within the real viewport.
+      frame.style.width=(turn?h:w)+'px';
+      frame.style.height=(turn?w:h)+'px';
       frame.style.transform=turn?'translateX('+w+'px) rotate(90deg)':'none';
-      const safe=turn?[r,b,l,Math.max(t,gap)]:[Math.max(t,gap),r,b,l];
+      const safe=turn?[r,b,l,t]:[t,r,b,l];
       const root=frame.contentDocument?.documentElement;
       if(root)['top','right','bottom','left'].forEach((edge,i)=>root.style.setProperty('--island-'+edge,safe[i]+'px'));
     }
+    function isPhone(){
+      return Math.min(innerWidth,innerHeight)<=600 && (matchMedia('(any-pointer: coarse)').matches||/iPhone|iPod/.test(navigator.userAgent));
+    }
+    function enterFull(){
+      const el=document.documentElement;
+      if(!isPhone()||document.fullscreenElement||document.webkitFullscreenElement)return;
+      try{
+        const request=el.requestFullscreen||el.webkitRequestFullscreen;
+        if(request)Promise.resolve(request.call(el)).then(fit,fit);
+      }catch{fit()}
+    }
+    function dimensions(){
+      const box=frame.getBoundingClientRect();
+      const mode=navigator.standalone||matchMedia('(display-mode: standalone)').matches?'主畫面':'瀏覽器';
+      alert([document.title.split(' —')[0],mode,'螢幕 '+screen.width+' × '+screen.height,
+        '網頁 '+innerWidth+' × '+innerHeight,'遊戲 '+Math.round(box.width)+' × '+Math.round(box.height),
+        '遊戲上緣 '+Math.round(box.top)+' px','安全區上緣 '+getComputedStyle(insets).paddingTop].join('\n'));
+    }
     fit();
-    frame.addEventListener('islandready',fit);
+    frame.addEventListener('islandready',()=>{
+      fit();
+      const doc=frame.contentDocument;
+      doc.addEventListener('DOMContentLoaded',()=>{
+        doc.getElementById('start-btn')?.addEventListener('click',enterFull,true);
+        const badge=doc.getElementById('gameVersion');
+        if(badge){
+          badge.style.cursor='pointer';
+          badge.title='查看畫面尺寸';
+          badge.addEventListener('click',dimensions);
+        }
+      },{once:true});
+    });
+    for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,fit);
     frame.addEventListener('load',()=>{fit();frame.contentWindow.focus()});
-    frame.src='./play.html?v=620';
+    frame.src='./play.html?v=621';
     for(const name of ['resize','pageshow','orientationchange']){
       window.addEventListener(name,()=>{fit();requestAnimationFrame(fit);setTimeout(fit,350)});
     }
