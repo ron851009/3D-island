@@ -194,7 +194,21 @@ window.addEventListener('keyup', (e) => {
         input.keys[k] = false;
         if (k === 'Space') input.jumpHeld = false;
       });
+// Match the CSS gate even on a phone with a Bluetooth mouse attached.
+const portraitPhone=window.matchMedia("(orientation: portrait) and (max-width: 600px) and (any-pointer: coarse)");
+function resetPhoneControls(){
+  camTouchId=null;
+  hideFloatingJoystick();
+  input.jumpHeld=false;
+  for(const k of Object.keys(input.keys))input.keys[k]=false;
+}
+if(portraitPhone.addEventListener)portraitPhone.addEventListener('change',resetPhoneControls);
+else portraitPhone.addListener?.(resetPhoneControls);
+window.addEventListener('keydown',e=>{
+  if(portraitPhone.matches)e.stopImmediatePropagation();
+},true);
 document.getElementById('start-btn').addEventListener('click', () => {
+        if(portraitPhone.matches)return;
         if (joyZone && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window)) {
           joyZone.style.left = `${Math.round(window.innerWidth * 0.22)}px`;
           joyZone.style.top = `${Math.round(window.innerHeight * 0.76)}px`;

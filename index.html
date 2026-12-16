@@ -7,11 +7,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.9.18 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.9.19 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
-<link rel="stylesheet" href="./island.css?v=3c1893cac62a">
+<link rel="stylesheet" href="./island.css?v=c5f3c86490f5">
 <script defer src="./js/three.min.js?v=e88777b710dc"></script>
 <script defer src="./js/GLTFLoader.js?v=a28027492ae4"></script>
 <script defer src="./js/cache.js?v=8fe3ee5d59fa"></script>
@@ -30,7 +30,7 @@
 <script defer src="./js/rides.js?v=427ec76672b4"></script>
 <script defer src="./js/character.js?v=f97746d60842"></script>
 <script defer src="./js/state.js?v=809edd2fb19c"></script>
-<script defer src="./js/input.js?v=8805e897f750"></script>
+<script defer src="./js/input.js?v=9c790770d23e"></script>
 <script defer src="./js/journal.js?v=33906982fc28"></script>
 <script defer src="./js/housing.js?v=3a3bff0d1c40"></script>
 <script defer src="./js/ui.js?v=1998d96be136"></script>
@@ -38,12 +38,22 @@
 <script defer src="./js/sky.js?v=f0de31078637"></script>
 <script defer src="./js/gardens.js?v=4ae3d9d39439"></script>
 <script defer src="./js/animals.js?v=af3c2e57119b"></script>
-<script defer src="./js/loop.js?v=ec030147a006"></script>
+<script defer src="./js/loop.js?v=d0a651fc9ca1"></script>
 <script defer src="./js/physics.js?v=659517f18431"></script>
 <script defer src="./js/camera.js?v=5ee4b062a29b"></script>
 <script defer src="./js/debug.js?v=d09bead7aad9"></script>
 </head>
 <body>
+  <aside id="rotate-phone" role="status">
+    <svg viewBox="0 0 100 86" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M16 32A35 35 0 0 1 81 24m-16-4 17 6 5-17"/>
+      <rect x="9" y="36" width="82" height="45" rx="9"/>
+      <path d="M80 54v9M24 64h43m-34-6a12 12 0 0 1 24 0M37 71h16"/>
+    </svg>
+    <h2>請將手機橫放</h2>
+    <p>轉成橫向就能繼續探索小島。<br>若畫面沒有轉動，請到控制中心<br>關閉「直向鎖定」。</p>
+    <small>夕陽燈塔島 · <span id="rotate-version"></span></small>
+  </aside>
   <div id="game-container">
     <canvas id="game-canvas"></canvas>
   </div>
@@ -53,7 +63,7 @@
     <div class="overlay-card">
       <div class="badge">夕陽群島・雙倍本島寬闊大世界</div>
       <h1>夕陽燈塔島 <span id="gameVersion" style="display:inline-block;vertical-align:middle;font-size:14px;line-height:1.5;padding:0 7px;border:1px solid #ffd78680;border-radius:12px;-webkit-text-fill-color:#ffda90"></span></h1>
-      <script>document.getElementById('gameVersion').textContent=document.title.match(/V[0-9.]+/)[0]</script>
+      <script>document.getElementById('rotate-version').textContent=document.getElementById('gameVersion').textContent=document.title.match(/V[0-9.]+/)[0]</script>
       <p>踏上金色黃昏的 12 座療癒群島：搭乘海濱夕陽摩天輪、隨時按 🔨 親手佈置你的專屬海灣家園、搭熱氣球登雲端浮空島，或打開地圖一鍵暢遊溫泉與水母星光灣！</p>
       <div class="tips-grid">
         <div class="tip-item"><strong>🎡 摩天輪 & 🔨 自由佈置</strong>出生村莊就能搭摩天輪、親手擺放 8 種互動家具</div>
