@@ -201,6 +201,7 @@ keystone.position.set(0, pillarTopY + 2.25, 0);
 keystone.castShadow = true;
 archGroup.add(leftPillar, rightPillar, leftPlinth, rightPlinth, archCurve, keystone);
 scene.add(archGroup);
+villageFixture('arch',archGroup,{width:6.5,height:6.45,depth:1.62,y:archBaseY-.14});
 const skyHaloRings = [];
 const haloRingMat = new THREE.MeshBasicMaterial({
         color: 0xffe699, transparent: true, opacity: 0.76,
@@ -450,6 +451,7 @@ const vAwningCream = new THREE.MeshStandardMaterial({ color: 0xfff3de, roughness
         roof.castShadow = true;
         wg.add(wellRim, wellWater, roof);
         scene.add(wg);
+        villageFixture('well',wg,{width:2.78,height:3.08,y:-.13,angle:.32,pivotX:.21});
         colliders.push({ x: wx, z: wz, r: 1.05 });
       }
 {
@@ -482,7 +484,8 @@ const vAwningCream = new THREE.MeshStandardMaterial({ color: 0xfff3de, roughness
           mg.add(basket, fruit);
         });
         scene.add(mg);
-        colliders.push({ x: mx, z: mz, r: 1.45 });
+        villageFixture('stall',mg,{width:3.05,height:2.96,depth:1.86,y:-.13});
+        colliders.push({ type:'box', x:mx, z:mz, hx:1.38, hz:.84, rot:mg.rotation.y, h:2.9 });
       }
 {
         const rx = 10.5, rz = 19.5;

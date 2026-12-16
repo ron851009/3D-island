@@ -474,16 +474,26 @@ const fencePostMat = new THREE.MeshStandardMaterial({ color: 0x6b432b, roughness
 const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd6b582, roughness: 0.85 });
 function addRopeFence(points) {
         const postTops = [];
+        const ropeGroup=new THREE.Group();
+        scene.add(ropeGroup);
         points.forEach(([fx, fz]) => {
           const fy = getTerrainHeight(fx, fz);
           const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 2.0, 6), fencePostMat);
           post.position.set(fx, fy + 0.1, fz);
           post.castShadow = true;
-          scene.add(post);
+          ropeGroup.add(post);
           postTops.push(new THREE.Vector3(fx, fy + 0.88, fz));
         });
         for (let i = 0; i < postTops.length - 1; i++) {
           const a = postTops[i], b = postTops[i + 1];
+          const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+          const rot=Math.atan2(-dz,dx);
+          const x=(a.x+b.x)/2,z=(a.z+b.z)/2,y=(a.y+b.y)/2-.88;
+          for(const t of [-.25,.25]){
+            villageFixture('fence',ropeGroup,{width:len/2+.12,height:1.24,depth:.22,x:x+t*dx,z:z+t*dz,
+              y:y-.12+t*(b.y-a.y),angle:rot,slope:(b.y-a.y)/len});
+          }
+          colliders.push({type:'box',hx:len/2,hz:.09,rot,x,z,minY:Math.min(a.y,b.y)-1.1,maxY:Math.max(a.y,b.y)+.28});
           const segs = 5;
           let prevPt = a;
           for (let s = 1; s <= segs; s++) {
@@ -494,7 +504,7 @@ function addRopeFence(points) {
             const segMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, segLen + 0.03, 5), ropeMat);
             segMesh.position.copy(prevPt).lerp(pt, 0.5);
             segMesh.quaternion.setFromUnitVectors(upVec, pt.clone().sub(prevPt).normalize());
-            scene.add(segMesh);
+            ropeGroup.add(segMesh);
             prevPt = pt;
           }
         }
@@ -515,12 +525,14 @@ function addSignpost(sx, sz, rotY) {
         board2.rotation.y = 0.35;
         sg.add(pole, board1, board2);
         scene.add(sg);
+        villageFixture('sign',sg,{height:2.18,y:-.09,angle:.78,pivotX:-.35,pivotZ:.30});
+        colliders.push({x:sx,z:sz,r:.14,h:2.1});
       }
 addSignpost(5.8, 11.5, -0.3);
 addSignpost(14.5, -22.5, 0.5);
 const lanternPosts = [];
 const lanternSpots = [
-        [-2.2, 21], [3.5, 11], [7.8, -6], [10.8, -16], [8.5, -23.5],
+        [-3.7, 20], [3.5, 11], [7.8, -6], [10.8, -16], [8.5, -23.5],
         [-24.5, -8.5], [15.2, 15.8], [-11.5, 18.5]
       ];
 const postMat = new THREE.MeshStandardMaterial({ color: 0x4f3526, roughness: 0.9 });
@@ -553,6 +565,8 @@ lanternSpots.forEach(([lx, lz]) => {
         lg.add(pole, arm, bulb, halo);
         scene.add(lg);
         lanternPosts.push({ halo });
+        villageFixture('lamp',lg,{height:2.95,y:-.09,angle:Math.PI,pivotX:-.24,keep:[halo],halo});
+        colliders.push({x:lx,z:lz,r:.19,h:2.86});
       });
 const rockGeo = new THREE.DodecahedronGeometry(1.0, 1);
 const rockMat = new THREE.MeshStandardMaterial({ color: 0x7b7882, map: terrainDetailTex, bumpMap: terrainDetailTex, bumpScale: 0.08, roughness: 0.94 });

@@ -1,4 +1,73 @@
 'use strict';
+// Static village fixtures share geometry and textures. Retain the original
+// scene objects until their corresponding GLB has loaded and passed validation.
+const villageFixtures=new Map();
+function villageFixture(kind,parent,options={}){
+  if(!villageFixtures.has(kind))villageFixtures.set(kind,[]);
+  const {keep=[],...params}=options;
+  villageFixtures.get(kind).push({parent,old:parent.children.filter(o=>!keep.includes(o)),...params});
+}
+function loadVillageFixtures(){
+  for(const [kind,sites] of villageFixtures){
+    const file='village-'+kind+'.glb';
+    modelFiles.add(file);
+    loadGlbSmart(new THREE.GLTFLoader(),file,asset=>{
+      const source=asset.scene;
+      let count=0;
+      source.traverse(m=>{if(m.isMesh&&m.material.map)count++});
+      if(!count)return;
+      const size=new THREE.Box3().setFromObject(source).getSize(new THREE.Vector3());
+      if(![size.x,size.y,size.z].every(n=>Number.isFinite(n)&&n>0))return;
+      for(const site of sites){
+        const {parent,old,width,height,depth,x=0,y=0,z=0,angle=0}=site;
+        const inst=source.clone(true);
+        const scale=height?height/size.y:width/size.x;
+        inst.scale.multiply(new THREE.Vector3(width?width/size.x:scale,scale,depth?depth/size.z:scale));
+        const bounds=new THREE.Box3().setFromObject(inst);
+        const center=bounds.getCenter(new THREE.Vector3());
+        inst.position.sub(new THREE.Vector3(center.x,bounds.min.y,center.z));
+        inst.position.x+=site.pivotX||0;
+        inst.position.z+=site.pivotZ||0;
+        const groundOffset=site.halo?treeGround(parent.position.x,parent.position.z)-parent.position.y:0;
+        if(site.halo)site.halo.position.set(.76,1.81+groundOffset,0);
+        const mount=new THREE.Group();
+        mount.name='village-'+kind;
+        mount.position.set(x,y+groundOffset,z);
+        mount.rotation.y=angle;
+        mount.add(inst);
+        // Adjust in local metres, including GLB node transforms.
+        inst.updateMatrixWorld(true);
+        inst.traverse(m=>{
+          if(!m.isMesh)return;
+          if(kind==='arch'||kind==='fence'){
+            const g=m.geometry=m.geometry.clone(), pos=g.attributes.position;
+            const inv=m.matrixWorld.clone().invert(), v=new THREE.Vector3();
+            for(let i=0;i<pos.count;i++){
+              v.fromBufferAttribute(pos,i).applyMatrix4(m.matrixWorld);
+              if(kind==='fence')v.y+=v.x*site.slope;
+              else {
+                const floor=treeGround(archX+v.x*cosA+v.z*sinA,archZ-v.x*sinA+v.z*cosA);
+                v.y-=(archBaseY-floor+.08)*Math.max(0,1-v.y/3.3);
+              }
+              v.applyMatrix4(inv);
+              pos.setXYZ(i,v.x,v.y,v.z);
+            }
+            g.computeVertexNormals();
+            g.computeBoundingBox();
+            g.computeBoundingSphere();
+          }
+          m.castShadow=m.receiveShadow=true;
+          registerVistaOccluder(m,false,.22);
+          m.material.metalness=0;m.material.roughness=1;
+          m.material.onBeforeCompile=plantTone69;
+        });
+        parent.add(mount);
+        for(const child of old)parent.remove(child);
+      }
+    },undefined,()=>console.warn('Using original scenery',kind));
+  }
+}
+
 const modelFiles=new Set(["balloon.glb","cat.glb","cottage.glb","ferris.glb","lighthouse.glb","protagonist.glb","小白兔_1024.glb","小綿羊_1024.glb","海豚_1024.glb","海鷗_1024.glb","海龜_最小.glb","狐狸_1024.glb","鹿_1024.glb","pine-a.glb","pine-b.glb","pine-c.glb","pine-d.glb","leaf-a.glb","leaf-b.glb","leaf-c.glb","palm-a.glb","palm-b.glb","rock-a.glb","rock-b.glb","rock-c.glb","rock-d.glb","rock-e.glb","plant-a.glb","plant-b.glb","plant-c.glb","plant-d.glb","plant-e.glb","plant-f.glb"]);
 const modelQueue=[];
 let runningLoads=0,modelsReady=false;

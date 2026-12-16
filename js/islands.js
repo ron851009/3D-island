@@ -1066,6 +1066,10 @@ function addScenicBench(x, z, rotY, name) {
           bg.add(leg);
         });
         bg.add(seat, back);
+        if(x===34 && z===4){
+          villageFixture('bench',bg,{width:2.25,height:1.43,depth:.93,y:-.06});
+          colliders.push({type:'box',x,z,hx:1.1,hz:.41,rot:rotY,h:1.23});
+        }
         scene.add(bg);
         restSpots.push({ name, x, y: y + 0.58, z, facing: rotY, label: `🪑 坐下看夕陽（${name}）` });
       }
