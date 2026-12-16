@@ -77,7 +77,7 @@ function clampCameraAgainstObstacles(origin, camPos, skipFerris, trySide=true) {
 
         for (let i = 0; i < colliders.length; i++) {
           const c = colliders[i];
-          if (!c.solidCam) continue;
+          if (!c.solidCam || c.tag==='lighthouse') continue;
           if (skipFerris && c.tag === 'ferris') continue;
           ensureColliderVerticalBounds(c);
           const midX = origin.x + segX * 0.5;
@@ -101,7 +101,8 @@ function clampCameraAgainstObstacles(origin, camPos, skipFerris, trySide=true) {
           }
         }
 
-        for (let step = 2; step <= 6; step++) {
+        // Near the tower the boom follows the hillside, without quantized zoom steps.
+        if (!inLighthouseHills(origin)) for (let step = 2; step <= 6; step++) {
           const t = step / 6;
           if (t >= bestT) break;
           const sx = origin.x + segX * t;
@@ -146,3 +147,48 @@ function clampCameraAgainstObstacles(origin, camPos, skipFerris, trySide=true) {
         }
         return { hit: false, hitPt: null, safeT: 1.0, hitKind: null };
       }
+
+function inLighthouseHills(p){
+  return Math.hypot(p.x-LIGHTHOUSE_POS.x,p.z-LIGHTHOUSE_POS.z)<35;
+}
+function clearHill(origin,end){
+  // Lift the boom just enough to see over the crest at a constant horizontal distance.
+  const dx=end.x-origin.x,dz=end.z-origin.z;
+  for(let i=2;i<=12;i++){
+    const t=i/12;
+    const floor=getTerrainHeight(origin.x+t*dx,origin.z+t*dz)+.85;
+    end.y=Math.max(end.y,origin.y+(floor-origin.y)/t);
+  }
+}
+const towerMaterials=new Map();
+let towerFade=1;
+function updateTowerFade(target,dt){
+  let blocked=false;
+  if(target && inLighthouseHills(target)){
+    const p=camera.position, x=p.x-target.x,z=p.z-target.z;
+    const t=Math.max(0,Math.min(1,((22-target.x)*x+(-44-target.z)*z)/(x*x+z*z||1)));
+    const y=target.y+t*(p.y-target.y);
+    blocked=t>0 && y>LIGHTHOUSE_POS.y-2 && y<LIGHTHOUSE_POS.y+18 &&
+      Math.hypot(target.x+x*t-22,target.z+z*t+44)<(towerFade<.9?5.1:4.55);
+  }
+  if(!blocked && towerFade===1)return;
+  towerFade=target ? towerFade+((blocked ? .14 : 1)-towerFade)*(1-Math.exp(-dt*12)) : 1;
+  if(towerFade>.995 && !blocked){
+    towerFade=1;
+    for(const [mat,orig] of towerMaterials)Object.assign(mat,orig);
+    towerMaterials.clear();
+    return;
+  }
+  lighthouseGroup.traverseVisible(obj=>{
+    if(!obj.isMesh)return;
+    for(const mat of Array.isArray(obj.material)?obj.material:[obj.material]){
+      if(!towerMaterials.has(mat)){
+        if(mat.transparent && mat.opacity<.9)continue;
+        towerMaterials.set(mat,{opacity:mat.opacity,depthWrite:mat.depthWrite,transparent:mat.transparent});
+      }
+      mat.transparent=true;
+      mat.depthWrite=false;
+      mat.opacity=towerMaterials.get(mat).opacity*towerFade;
+    }
+  });
+}

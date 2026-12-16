@@ -2495,6 +2495,7 @@ function animate(now) {
         if (state.cinematicTimer > 0) {
           state.cinematicTimer -= dt;
           const progress = 1 - Math.max(0, state.cinematicTimer) / 4.6;
+          updateTowerFade(null,dt);
           const beaconWorld = new THREE.Vector3(LIGHTHOUSE_POS.x, LIGHTHOUSE_POS.y + 13.6, LIGHTHOUSE_POS.z);
 
           // Spiral 7 Sun Orbs from player up to the Lighthouse Lantern Room
@@ -2560,7 +2561,7 @@ updateDetails();          renderer.render(scene, camera);
         // Keep the aim point on the player side of a corner during rapid turns.
         if (!state.inHouse && !state.sittingSpot && !state.ferrisRiding && !state.trainRiding && !state.balloonRiding && !state.sailing) {
           for (const wall of colliders) {
-            if(!wall.solidCam)continue;
+            if(!wall.solidCam || wall.tag==='lighthouse')continue;
             const range=(wall.type==='box'?Math.hypot(wall.hx,wall.hz):wall.r)+1.6;
             if(Math.hypot(wall.x-state.pos.x,wall.z-state.pos.z)<range){
               camTarget.x=state.pos.x; camTarget.z=state.pos.z;break;
@@ -2580,6 +2581,7 @@ updateDetails();          renderer.render(scene, camera);
           desiredCam.z = Math.max(INTERIOR_Z - 5.45, Math.min(INTERIOR_Z + 5.45, desiredCam.z));
           desiredCam.y = Math.max(INTERIOR_Y + 1.15, Math.min(INTERIOR_Y + 4.65, desiredCam.y));
         } else {
+          if(inLighthouseHills(camTarget)) clearHill(camTarget,desiredCam);
           const camTerrainY = getTerrainHeight(desiredCam.x, desiredCam.z) + 0.85;
           if (desiredCam.y < camTerrainY) desiredCam.y = camTerrainY;
           if (desiredCam.y < WATER_LEVEL + 0.8) desiredCam.y = WATER_LEVEL + 0.8;
@@ -2587,6 +2589,14 @@ updateDetails();          renderer.render(scene, camera);
           camClipDebug = clampCameraAgainstObstacles(camTarget, desiredCam, state.ferrisRiding);
         }
 
+        // Translate the camera with its smoothed pivot so climbing doesn't change yaw or pitch.
+        const lastPivot=state._hillPivot;
+        if(lastPivot && !state.inHouse && lastPivot.distanceToSquared(camTarget)<4){
+          const follow=1-smoothstep(24,35,Math.hypot(camTarget.x-LIGHTHOUSE_POS.x,camTarget.z-LIGHTHOUSE_POS.z));
+          if(follow>0)camera.position.addScaledVector(lastPivot.subVectors(camTarget,lastPivot),follow);
+        }
+        if(!lastPivot)state._hillPivot=camTarget.clone();
+        else lastPivot.copy(camTarget);
         camera.position.lerp(desiredCam, Math.min(1, dt * 10));
         if (!state.inHouse) {
           // Post-lerp re-verification so fast camera orbit interpolation never cuts through a wall corner
@@ -2595,6 +2605,7 @@ updateDetails();          renderer.render(scene, camera);
           if (camera.position.y < finalGroundY) camera.position.y = finalGroundY;
         }
         camera.lookAt(camTarget);
+        updateTowerFade(camTarget,dt);
         updateVistaOccluders(dt);
         if (debugVisEnabled) updateDebugVisualizer(camTarget, desiredCam, camClipDebug);
 
