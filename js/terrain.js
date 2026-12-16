@@ -181,9 +181,15 @@ const SKY_ISLAND_X = -48, SKY_ISLAND_Z = 44, SKY_ISLAND_Y = 44.0;
 const INTERIOR_X = -255.0, INTERIOR_Y = 6.2, INTERIOR_Z = 185.0;
 const INTERIOR_HALF_W = 6.9, INTERIOR_HALF_D = 5.9;
 let isInsideHouseFlag = false;
+const teaDeck = {x:-12,z:166,y:2.4,half:4.8,thickness:.45,centerY:.22};
 function getWalkableHeight(x, z, curY = 0, walking54=false) {
         if (isInsideHouseFlag) return INTERIOR_Y;
         let h = getTerrainHeight(x, z);
+        const d=teaDeck;
+        if(Math.abs(x-d.x)<=d.half && Math.abs(z-d.z)<=d.half)
+          h=Math.max(h,d.y+d.centerY+d.thickness/2);
+        if(Math.abs(x-142)<14 && Math.abs(z-134)<14)
+          h=treeGround(x,z);
         if (window.__v42Tide && window.__v42Tide.isLow) {
           const td = Math.hypot(x - window.__v42Tide.x, z - window.__v42Tide.z);
           if (td < window.__v42Tide.r) h = Math.max(h, 0.24);

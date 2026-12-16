@@ -135,7 +135,11 @@ function handleViewportChange() {
         hideFloatingJoystick();
       }
 window.addEventListener('resize', handleViewportChange);
-window.addEventListener('orientationchange', () => setTimeout(handleViewportChange, 120));
+window.visualViewport?.addEventListener('resize', updateCameraProjection);
+window.addEventListener('orientationchange', () => {
+  setTimeout(handleViewportChange,120);
+  setTimeout(() => { window.scrollTo(0,0); updateCameraProjection(); },450);
+});
 window.onload = () => {
         syncResponsiveHUD();
         if (animId) cancelAnimationFrame(animId);

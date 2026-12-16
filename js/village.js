@@ -513,7 +513,7 @@ const npcEyeMat = new THREE.MeshBasicMaterial({ color: 0x221715 });
 const npcBlushMat = new THREE.MeshStandardMaterial({ color: 0xf08c92, roughness: 0.8 });
 function createVillagerNPC(spec) {
         const ng = new THREE.Group();
-        const ny = getTerrainHeight(spec.x, spec.z);
+        const ny = spec.id==='teahost' ? getWalkableHeight(spec.x,spec.z) : getTerrainHeight(spec.x, spec.z);
         ng.position.set(spec.x, ny, spec.z);
         ng.rotation.y = spec.yaw;
 
@@ -634,7 +634,7 @@ function createVillagerNPC(spec) {
           curYaw: spec.yaw,
           homeX: spec.x,
           homeZ: spec.z,
-          patrolRadius: (spec.id === 'painter' || spec.id === 'captain') ? 0 : 1.65,
+          patrolRadius: (spec.id === 'painter' || spec.id === 'captain') ? 0 : spec.id==='teahost' ? .85 : 1.65,
           patrolPhase: (spec.x * 0.13 + spec.z * 0.09),
           collider: npcCollider,
           qMarker,
@@ -680,7 +680,7 @@ createVillagerNPC({
 createVillagerNPC({
         id: 'teahost',
         name: '茶屋老闆娘',
-        x: -9, z: 162, yaw: -0.6,
+        x: -9, z: 166, yaw: -0.6,
         coatHex: 0xe68899, lowerHex: 0x5c374c, hatHex: 0xf6c28b, hairHex: 0x2e2022,
         hatType: 'sunhat', beard: false
       });

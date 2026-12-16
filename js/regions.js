@@ -214,7 +214,7 @@ const lanternLaunchSpot = { x: -16.5, y: 2.4, z: 168.5 };
         addScenicBench(143, -131, -2.5, '水晶觀星長椅');
 
         // --- I. Far South Floating Lantern Teahouse (-12, 166) ---
-        const tX = -12, tZ = 166, tY = 2.4;
+        const {x:tX,z:tZ,y:tY} = teaDeck;
         const tGroup = new THREE.Group();
         tGroup.position.set(tX, tY, tZ);
 
@@ -223,8 +223,8 @@ const lanternLaunchSpot = { x: -16.5, y: 2.4, z: 168.5 };
         const paperLanternMat = new THREE.MeshBasicMaterial({ color: 0xffc168 });
 
         // Raised timber deck platform + pier extension
-        const deckBase = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.45, 9.6), cedarMat);
-        deckBase.position.y = 0.22;
+        const deckBase = new THREE.Mesh(new THREE.BoxGeometry(2*teaDeck.half, teaDeck.thickness, 2*teaDeck.half), cedarMat);
+        deckBase.position.y = teaDeck.centerY;
         deckBase.receiveShadow = true;
         tGroup.add(deckBase);
 
@@ -234,6 +234,7 @@ const lanternLaunchSpot = { x: -16.5, y: 2.4, z: 168.5 };
           pil.position.set(px, 2.35, pz);
           pil.castShadow = true;
           tGroup.add(pil);
+          colliders.push({x:tX+px,z:tZ+pz,r:.22,minY:tY,maxY:tY+4.45});
           // Hanging warm paper lantern on each corner
           const lan = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), paperLanternMat);
           lan.scale.set(0.85, 1.25, 0.85);
@@ -258,6 +259,7 @@ const lanternLaunchSpot = { x: -16.5, y: 2.4, z: 168.5 };
         cup2.position.set(0.45, 0.98, -0.2);
         tGroup.add(teaTable, teapot, cup1, cup2);
         scene.add(tGroup);
+        colliders.push({type:'box',x:tX,z:tZ,hx:1.1,hz:.7,minY:tY+.44,maxY:tY+.92});
 
         // Tea Drinking Rest Spot
         restSpots.push({

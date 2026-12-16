@@ -52,7 +52,8 @@ function intersectRayCylinder3D(ox, oy, oz, dx, dy, dz, c, pad) {
         }
         return lo<=hi?lo:null;
       }
-function clampCameraAgainstObstacles(origin, camPos, skipFerris) {
+let preferredCameraSide=1;
+function clampCameraAgainstObstacles(origin, camPos, skipFerris, trySide=true) {
         const segX = camPos.x - origin.x;
         const segY = camPos.y - origin.y;
         const segZ = camPos.z - origin.z;
@@ -120,8 +121,27 @@ function clampCameraAgainstObstacles(origin, camPos, skipFerris) {
           const safeDist=Math.max(0,hitDist-0.09);
           const safeT=safeDist/segLen;
           const hitPt=new THREE.Vector3(origin.x+segX*bestT,origin.y+segY*bestT,origin.z+segZ*bestT);
-          const rise=Math.sqrt(Math.max(0,2.5*2.5-safeDist*safeDist));
-          camPos.set(origin.x+segX*safeT,origin.y+Math.max(segY*safeT,rise),origin.z+segZ*safeT);
+          camPos.set(origin.x+segX*safeT,origin.y+segY*safeT,origin.z+segZ*safeT);
+          // Preserve the pitch along a clipped ray. Check alternate shoulders before closing in.
+          if(trySide && horizLen*safeT<1.85 && !skipFerris){
+            const yaw=Math.atan2(segX,segZ);
+            const lift=Math.max(.45,Math.min(2.4,3*segY/horizLen));
+            const probe=new THREE.Vector3();
+            let best=horizLen*safeT;
+            const side=preferredCameraSide;
+            for(const offset of [55,-55,95,-95,135,-135,180]){
+              const a=yaw+side*offset*Math.PI/180;
+              probe.set(origin.x+3*Math.sin(a),origin.y+lift,origin.z+3*Math.cos(a));
+              clampCameraAgainstObstacles(origin,probe,false,false);
+              const reach=Math.hypot(probe.x-origin.x,probe.z-origin.z);
+              if(reach>best){
+                best=reach;
+                camPos.copy(probe);
+                preferredCameraSide=side*Math.sign(offset);
+                if(best>=2.35)break;
+              }
+            }
+          }
           return { hit: true, hitPt, safeT, hitKind };
         }
         return { hit: false, hitPt: null, safeT: 1.0, hitKind: null };

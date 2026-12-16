@@ -269,12 +269,13 @@ const jellyfishList = [];
           col.position.set(px, 3.2, -3.5);
           col.castShadow = true;
           jfGroup.add(col);
+          colliders.push({x:jfX+px,z:jfZ-3.5,r:1.05,minY:jfY-.4,maxY:jfY+6.8,solidCam:true});
         });
         const lintel = new THREE.Mesh(new THREE.BoxGeometry(10.6, 1.1, 1.8), ruinStoneMat);
         lintel.position.set(0, 6.8, -3.5);
         jfGroup.add(lintel);
         scene.add(jfGroup);
-        addScenicBench(138, 131, 0.65, '水母灣觀海長椅');
+        addScenicBench(137, 134, 0.65, '水母灣觀海長椅');
 
         // 12 Animated Bioluminescent Floating Jellyfish
         const jfPalette = [0xff85c0, 0x70e4ff, 0xc77dff, 0x80ffdb];

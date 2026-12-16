@@ -1278,6 +1278,10 @@ function animate(now) {
         const speedMag = Math.hypot(state.vel.x, state.vel.z);
 
         playerGroup.position.copy(state.pos);
+        // Idle shoe soles extend ~0.027 below the animated root.
+        if (glbProtagonist.wrap.visible && state.grounded && !state.inWater && !state.sittingSpot &&
+            !state.ferrisRiding && !state.trainRiding && !state.sailing && !state.balloonRiding && state.emote!=='sit')
+          playerGroup.position.y += .03;
         if (state.inWater) {
           // Keep head & shoulders cleanly above water while swimming horizontally
           playerGroup.position.y = WATER_LEVEL - (speedMag > 0.7 ? 0.46 : 0.72) + Math.sin(elapsed * 3.5) * 0.05;
@@ -2177,7 +2181,7 @@ function animate(now) {
             const moveDz = nz - npc.z;
             npc.x = nx;
             npc.z = nz;
-            npc.baseY = getTerrainHeight(nx, nz);
+            npc.baseY = npc.id==='teahost' ? getWalkableHeight(nx,nz) : getTerrainHeight(nx, nz);
             npc.group.position.set(nx, npc.baseY, nz);
             if (npc.collider) { npc.collider.x = nx; npc.collider.z = nz; }
             if (Math.hypot(moveDx, moveDz) > 0.0005) {
