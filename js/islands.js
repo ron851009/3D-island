@@ -825,12 +825,12 @@ shelterG.add(shelterBody, shelterRoof);
 pastureGroup.add(shelterG);
 const pastureShelter7={type:'box',tag:'pasture-shelter',
   x:PASTURE_X+shelterG.position.x,z:PASTURE_Z+shelterG.position.z,
-  hx:1.30,hz:1,rot:shelterG.rotation.y,minY:PASTURE_Y-.06,maxY:PASTURE_Y+1.76,solidCam:true};
-colliders.push(pastureShelter7);
+  hx:1.30,hz:1,rot:shelterG.rotation.y,minY:PASTURE_Y-.06,maxY:PASTURE_Y+1.76};
+addCameraWall(shelterG,pastureShelter7);
 // The eaves are only 5 cm above eye level. Reserve head clearance so
 // turning or jumping here never puts the camera pivot inside the roof.
 for(const [half,low,high] of [[1.56,1.55,2.05],[1.06,2.05,2.45],[.52,2.45,2.85]]){
-  colliders.push({...pastureShelter7,tag:'pasture-roof',hx:half,hz:half,
+  addCameraWall(shelterG,{...pastureShelter7,tag:'pasture-roof',hx:half,hz:half,
     minY:PASTURE_Y+low,maxY:PASTURE_Y+high});
 }
 const haystack = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.15, 1.05, 10), wheatMat);
@@ -1007,8 +1007,8 @@ const seaBuoys = [];
         archGroup.position.set(seaGate.x,0,seaGate.z);
         archGroup.rotation.y=seaGate.yaw;
         scene.add(archGroup);
-        for(const side of [-1,1])seaBox(seaGate,'sea-gate',0,side*7.5,4.22,4.16,-4,15.3);
-        seaBox(seaGate,'sea-gate',0,0,3.9,3.56,8.9,15.3,false);
+        for(const side of [-1,1])seaBox(seaGate,'sea-gate',0,side*7.5,4.22,4.16,-4,15.3,true,archGroup);
+        seaBox(seaGate,'sea-gate',0,0,3.9,3.56,8.9,15.3,false,archGroup);
         treasureModel('sea-arch',archGroup,archGroup.children.slice());
 
         // The broken keel rests along the beach, with its bow towards the sea.

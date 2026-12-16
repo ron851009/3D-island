@@ -1,5 +1,14 @@
 'use strict';
 const colliders = [];
+// Several collision boxes may refer to the same artwork. Keep the persistent
+// group so replacement models and the native scenery use the same sight test.
+const cameraWalls = new Map();
+function addCameraWall(root, box) {
+  box.solidCam = true;
+  colliders.push(box);
+  if (!cameraWalls.has(root)) cameraWalls.set(root, []);
+  cameraWalls.get(root).push(box);
+}
 const lighthouseGroup = new THREE.Group();
 lighthouseGroup.position.copy(LIGHTHOUSE_POS);
 const lhBase = new THREE.Mesh(
@@ -125,7 +134,8 @@ altarRing.rotation.x = -Math.PI / 2;
 altarRing.position.set(0, 0.35, 5.4);
 lighthouseGroup.add(altarRing);
 scene.add(lighthouseGroup);
-colliders.push({ x: LIGHTHOUSE_POS.x, z: LIGHTHOUSE_POS.z, r: 4.85, minY: LIGHTHOUSE_POS.y - 2.0, maxY: LIGHTHOUSE_POS.y + 18.0, solidCam: true, tag: 'lighthouse' });
+const lighthouseWall = { x: LIGHTHOUSE_POS.x, z: LIGHTHOUSE_POS.z, r: 4.85, minY: LIGHTHOUSE_POS.y - 2.0, maxY: LIGHTHOUSE_POS.y + 18.0, solidCam: true, tag: 'lighthouse' };
+colliders.push(lighthouseWall);
 const windmillGroup = new THREE.Group();
 windmillGroup.position.copy(WINDMILL_POS);
 const wmFoundation = new THREE.Mesh(
@@ -433,7 +443,7 @@ function addCottage(x, z, rotY) {
         g.add(base);
         window.__v4CottageSlots.push({ group: g, scale: 3.35, yOff: -0.45, keep: [base] });
         scene.add(g);
-        colliders.push({ type: 'box', x, z, hx: 2.02, hz: 3.28, rot: rotY, minY: low - .4, maxY: y + 4.55, solidCam: true, tag: 'cottage' });
+        addCameraWall(g, { type: 'box', x, z, hx: 2.02, hz: 3.28, rot: rotY, minY: low - .4, maxY: y + 4.55, tag: 'cottage' });
       }
 addCottage(-34, 28, 0.4);
 addCottage(-14, 46, 2.7);

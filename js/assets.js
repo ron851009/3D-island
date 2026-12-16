@@ -146,11 +146,12 @@ const seaGate={x:111,z:21.5,yaw:.33};
 const wreckSite={x:125.75,z:22.6,yaw:-.27};
 const starMooring={x:50,z:54,yaw:-.44};
 const marineWalls=[];
-function seaBox(site,tag,x,z,hx,hz,minY,maxY,blocksBoat=true){
+function seaBox(site,tag,x,z,hx,hz,minY,maxY,blocksBoat=true,cameraRoot=null){
   const cos=Math.cos(site.yaw),sin=Math.sin(site.yaw);
   const box={type:'box',tag,rot:site.yaw,x:site.x+cos*x+sin*z,z:site.z+cos*z-sin*x,
-    hx,hz,minY,maxY,solidCam:tag==='sea-gate'};
-  colliders.push(box);
+    hx,hz,minY,maxY,solidCam:false};
+  if(cameraRoot)addCameraWall(cameraRoot,box);
+  else colliders.push(box);
   if(blocksBoat)marineWalls.push({...box,cos,sin});
 }
 function overTideChest(tide,x,z){

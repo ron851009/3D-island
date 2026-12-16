@@ -240,7 +240,7 @@ const ferrisGondolas = [];
           });
           hcG.add(hcBody, hcRoof, hcPorch, hcDoor);
           scene.add(hcG);
-          colliders.push({ type: 'box', x: -95, z: 70, hx: 2.38, hz: 3.88, rot: 0.35, minY: hcY - 1.5, maxY: hcY + 7.2, solidCam: true, tag: 'homeCottage' });
+          addCameraWall(hcG, { type: 'box', x: -95, z: 70, hx: 2.38, hz: 3.88, rot: 0.35, minY: hcY - 1.5, maxY: hcY + 7.2, tag: 'homeCottage' });
 
           // V27: Enterable Doorway Anchor for Oceanview Cottage (aligned outside 3D porch steps; cottage.glb has its own hanging lantern)
           const porchMat = new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffae34, emissiveIntensity: 0.9, roughness: 0.3 });

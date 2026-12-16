@@ -95,7 +95,7 @@ function vistaMovingAndRoutes(reach){
 function vistaTest(list){
  const ray=vistaRaycaster.ray;
  for(const obj of list){
-  if(vistaHitSet.has(obj))continue;
+  if(obj.isSprite || vistaHitSet.has(obj))continue;
   // Distant batched instances retain their invisible source raycast anchor.
   if(!obj.visible && obj.userData.zoneLevel!==1)continue;
   const g=obj.geometry;
@@ -122,6 +122,22 @@ function vistaSightline(target,landmark){
  vistaTest(vistaOccluders);
  if(!landmark)vistaTest(vistaNearParts);
 }
+const vistaWallParts=new WeakSet();
+function vistaWallPart(obj){
+ if((!obj.isMesh&&!obj.isSprite)||!obj.material?.visible)return;
+ vistaWallParts.add(obj);
+ if(obj.userData._vFade===undefined)vistaNearParts.push(obj);
+}
+function vistaBlockedWallPart(obj){
+ vistaWallPart(obj);
+ if(vistaWallParts.has(obj))vistaHitSet.add(obj);
+}
+function vistaFadeWalls(){
+ for(const root of cameraNearWalls){
+  root.updateWorldMatrix(true,true);
+  root.traverseVisible(cameraBlockedWalls.has(root)?vistaBlockedWallPart:vistaWallPart);
+ }
+}
 function updateVistaOccluders(dt){
  vistaHitSet.clear();
  vistaNearParts.length=0;
@@ -132,13 +148,14 @@ function updateVistaOccluders(dt){
   vistaRayTarget.copy(state.pos);
   vistaRayTarget.y+=seated?1:1.49;
   vistaMovingAndRoutes(vistaRayTarget.distanceTo(vistaRayOrigin)+1);
+  vistaFadeWalls();
   vistaSightline(vistaRayTarget,false);
   vistaRayTarget.y-=seated ? .42 : .60;
   vistaSightline(vistaRayTarget,false);
   if(Math.hypot(state.pos.x,state.pos.z-32)<18)vistaSightline(vistaLighthouseTarget,true);
  }
  const delta=dt>0?dt:1/60;
- const fadeOut=1-Math.exp(-10*delta),fadeIn=1-Math.exp(-6*delta);
+ const fadeOut=1-Math.exp(-10*delta),fadeIn=1-Math.exp(-6*delta),wallOut=1-Math.exp(-32*delta);
  for(const obj of vistaHitSet){
   if(obj.userData._vFade===undefined && !vistaLooseMaterials.has(obj)){
    // Train, boat, wheel and bridge parts can share a material. Keep its
@@ -155,13 +172,16 @@ function updateVistaOccluders(dt){
   let blocked=vistaHitSet.has(obj);
   // Restore the intact ride/deck on boarding, before the next render.
   const protectedPart=loose&&!vistaNearParts.includes(obj);
-  if(blocked)u._vHold=u._vIsTree ? .37 : .18;
+  const wall=vistaWallParts.has(obj);
+  if(blocked)u._vHold=wall ? .32 : u._vIsTree ? .37 : .18;
   else if(enabled&&!protectedPart&&(u._vHold-=delta)>0){
    blocked=true;
    vistaHitSet.add(obj);
   }
-  const target=blocked?u._vMinOpacity:1;
-  u._vFade+=(target-u._vFade)*(blocked?fadeOut:fadeIn);
+  // A sightline through a double-sided roof can cross many layers.
+  const target=blocked ? (wall ? .04 : u._vMinOpacity) : 1;
+  const rate=blocked ? (wall ? wallOut : fadeOut) : fadeIn;
+  u._vFade+=(target-u._vFade)*rate;
   if(protectedPart||!enabled||(!blocked&&u._vFade>.985)){
    u._vFade=1;
    if(loose){

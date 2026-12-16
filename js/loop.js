@@ -2447,6 +2447,7 @@ function animate(now) {
         if (measure) measure.models += performance.now() - mark;
         // V4 Cinematic Lighthouse Rekindle Sequence
         if (state.cinematicTimer > 0) {
+          if(vistaFading.size)updateVistaOccluders(dt);
           state.cinematicTimer -= dt;
           const progress = 1 - Math.max(0, state.cinematicTimer) / 4.6;
           updateTowerFade(null,dt);
@@ -2494,10 +2495,12 @@ updateDetails();          renderer.render(scene, camera);
 
         // Smooth cinematic camera pull-back when sitting/riding, or cozy close-up inside house!
         const desiredCamDist = state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2;
-        state.camDist += (desiredCamDist - state.camDist) * Math.min(1, dt * 3.5);
+        if(!state._smoothCamTarget)state.camDist=desiredCamDist;
+        else state.camDist += (desiredCamDist - state.camDist) * Math.min(1, dt * 3.5);
 
         // V39: Smooth Third-Person Camera Target (eliminates micro vertical jitter on uneven hills!)
-        if (!state._smoothCamTarget) {
+        const newTarget = !state._smoothCamTarget;
+        if (newTarget) {
           state._smoothCamTarget = new THREE.Vector3(state.pos.x, state.pos.y + 1.65, state.pos.z);
         }
         const camFollowXZ = Math.min(1, dt * 18);
@@ -2512,28 +2515,21 @@ updateDetails();          renderer.render(scene, camera);
         const camTarget = state._smoothCamTarget;
         if(state.balloonRiding)camTarget.set(state.pos.x,state.pos.y+4.8,state.pos.z);
         if(state.ferrisRiding)camTarget.set(state.pos.x,state.pos.y+.68,state.pos.z);
-        // Keep the aim point on the player side of a corner during rapid turns.
-        if (!state.inHouse && !state.sittingSpot && !state.ferrisRiding && !state.trainRiding && !state.balloonRiding && !state.sailing) {
-          for (const wall of colliders) {
-            if(!wall.solidCam || wall.tag==='lighthouse')continue;
-            const range=(wall.type==='box'?Math.hypot(wall.hx,wall.hz):wall.r)+1.6;
-            if(Math.hypot(wall.x-state.pos.x,wall.z-state.pos.z)<range){
-              camTarget.x=state.pos.x; camTarget.z=state.pos.z;break;
-            }
-          }
-        }
-        // Smooth the free orbit independently of wall/terrain constraints.
-        // The camera follows its pivot even when the boom has to retract.
+        // A water landing or a sudden step can leave the smoothed aim below
+        // the surface. Avoid turning that small gap into a near-vertical view.
+        if(!state.inHouse)camTarget.y=Math.max(camTarget.y,cameraFloor(camTarget.x,camTarget.z)+.96);
+        // Keep following the same pivot at wall edges. Occluders change
+        // opacity independently, never the lag or radius of the orbit.
         const lastPivot=state._hillPivot;
-        const resetOrbit=!lastPivot||lastPivot.distanceToSquared(camTarget)>144||state._boomYaw===undefined;
-        if(resetOrbit||state.inHouse){
+        const resetOrbit=newTarget||!lastPivot||lastPivot.distanceToSquared(camTarget)>144||state._boomYaw===undefined;
+        if(resetOrbit){
           state._boomYaw=state.camYaw;
           state._boomPitch=state.camPitch;
           state._boomReach=state.camDist;
-          state._safePitch=-Math.PI/2;
+          state._safePitch=undefined;
         }else{
           const quickOrbit = typeof islandLightFeel !== 'undefined' && islandLightFeel && state.started &&
-            !state.sittingSpot && !state.ferrisRiding && !state.trainRiding && !state.balloonRiding && !state.sailing;
+            !state.inHouse && !state.sittingSpot && !state.ferrisRiding && !state.trainRiding && !state.balloonRiding && !state.sailing;
           const turn=state.camYaw-state._boomYaw,alpha=1-Math.exp(-dt*(quickOrbit ? 30 : 12));
           state._boomYaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*alpha;
           state._boomPitch+=(state.camPitch-state._boomPitch)*alpha;
@@ -2550,14 +2546,10 @@ updateDetails();          renderer.render(scene, camera);
         if (measure) mark = performance.now();
         let camClipDebug = null;
         if (state.inHouse) {
-          desiredCam.x = Math.max(INTERIOR_X - 6.45, Math.min(INTERIOR_X + 6.45, desiredCam.x));
-          desiredCam.z = Math.max(INTERIOR_Z - 5.45, Math.min(INTERIOR_Z + 5.45, desiredCam.z));
-          desiredCam.y = Math.max(INTERIOR_Y + 1.15, Math.min(INTERIOR_Y + 4.65, desiredCam.y));
-          if(resetOrbit)camera.position.copy(desiredCam);
-          else camera.position.lerp(desiredCam,Math.min(1,dt*10));
+          positionRoomCamera(camTarget,desiredCam);
         } else {
           camera.position.copy(desiredCam);
-          camClipDebug=clampCameraAgainstObstacles(camTarget,camera.position,state.ferrisRiding,dt);
+          camClipDebug=clampCameraAgainstObstacles(camTarget,camera.position,dt);
         }
         camera.lookAt(camTarget);
         updateTowerFade(camTarget,dt);

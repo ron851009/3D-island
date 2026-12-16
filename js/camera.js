@@ -52,7 +52,6 @@ function intersectRayCylinder3D(ox, oy, oz, dx, dy, dz, c, pad) {
         }
         return lo<=hi?lo:null;
       }
-let preferredCameraSide=1;
 function inLighthouseHills(p){
   return Math.hypot(p.x-LIGHTHOUSE_POS.x,p.z-LIGHTHOUSE_POS.z)<35;
 }
@@ -60,108 +59,153 @@ function cameraFloor(x,z){
   const y=treeGround(x,z);
   return Math.max(WATER_LEVEL,Number.isFinite(y)?y:getTerrainHeight(x,z));
 }
-// Reserve a soft margin at grazing angles. A miss by a few centimetres
-// should not send the camera all the way out behind a corner in one frame.
-function cameraLimit(o,dx,dy,dz,length,c){
-  const sn=Math.sin(c.rot||0),cs=Math.cos(c.rot||0),box=c.type==='box';
-  const x=cs*(o.x-c.x)-sn*(o.z-c.z),z=sn*(o.x-c.x)+cs*(o.z-c.z);
-  const vx=cs*dx-sn*dz,vz=sn*dx+cs*dz;
-  const pad=.21;
-  const gx=box?Math.abs(x)-c.hx-pad:Math.hypot(x,z)-c.r-pad;
-  const gz=box?Math.abs(z)-c.hz-pad:0;
-  const gy=Math.max(c.minY-o.y,o.y-c.maxY)-pad;
-  if(Math.max(gx,gz,gy)>length)return length;
-  // Distance to the entry faces. An outward-facing ray is free to
-  // extend, but the approach to a corner still narrows the available arc.
-  const hx=c.hx+pad,hz=c.hz+pad,lo=c.minY-pad,hi=c.maxY+pad;
-  const k=2.2;
-  let limit=length;
-  for(let d=0;d<limit;d+=.25){
-    const px=x+d*vx,py=o.y+d*dy,pz=z+d*vz;
-    const gapY=Math.max(lo-py,py-hi);
-    let gap;
-    if(box){
-      const gapX=Math.abs(px)-hx,gapZ=Math.abs(pz)-hz;
-      const toX=Math.min(Math.abs(px-hx)+k*Math.max(0,vx),Math.abs(px+hx)+k*Math.max(0,-vx));
-      const toZ=Math.min(Math.abs(pz-hz)+k*Math.max(0,vz),Math.abs(pz+hz)+k*Math.max(0,-vz));
-      const toY=Math.min(Math.abs(py-hi)+k*Math.max(0,dy),Math.abs(py-lo)+k*Math.max(0,-dy));
-      gap=Math.min(Math.max(toX,gapY,gapZ),Math.max(toY,gapX,gapZ),Math.max(toZ,gapX,gapY));
-    }else{
-      gap=Math.max(0,gapY,Math.hypot(px,pz)-c.r-pad);
+// Obstacles in front of the player are handled by the sightline pass. They
+// must never shorten the orbit, even when the camera starts inside a wall.
+const cameraNearWalls = new Set(), cameraBlockedWalls = new Set();
+function checkCameraWalls(p) {
+  cameraNearWalls.clear();
+  cameraBlockedWalls.clear();
+  const {x,y,z}=state.pos, dx=p.x-x, dz=p.z-z;
+  const head=y+(state.sittingSpot||state.ferrisRiding||state.trainRiding||state.sailing ? 1 : 1.55);
+  const range=Math.hypot(dx,dz)+2;
+  let first=1, hitY=head, wall=null;
+  for(const [root,boxes] of cameraWalls){
+    for(const box of boxes){
+      const r=range+box.hx+box.hz;
+      if(Math.abs(x-box.x)>r || Math.abs(z-box.z)>r)continue;
+      cameraNearWalls.add(root);
+      // Check both ends of the player's silhouette, including a camera
+      // inside the collider. Exact mesh rays still cover projecting eaves.
+      let from=head;
+      let t=intersectRayOBB3D(x,from,z,dx,p.y-from,dz,box,.32);
+      if(t===null){
+        from-=.74;
+        t=intersectRayOBB3D(x,from,z,dx,p.y-from,dz,box,.32);
+      }
+      if(t===null)continue;
+      cameraBlockedWalls.add(root);
+      if(t<=first){first=t;hitY=from;wall=box}
+      if(!debugVisEnabled)break;
     }
-    limit=Math.min(limit,d+2.55*gap);
   }
-  return limit;
+  return {hit:!!wall,hitKind:wall?.tag,hitPt:wall&&debugVisEnabled ?
+    new THREE.Vector3(x+first*dx,hitY+first*(p.y-hitY),z+first*dz):null,safeT:1};
 }
-function clampCameraAgainstObstacles(origin, camPos, skipFerris, dt=1/30) {
+
+function clampCameraAgainstObstacles(origin,camPos,dt=1/30) {
   const x=camPos.x-origin.x,z=camPos.z-origin.z;
   const horizontal=Math.hypot(x,z)||.001;
   const length=camPos.distanceTo(origin)||.001;
-  // Lift along the rendered terrain, keeping the same orbit radius. The
-  // old discrete zoom steps triggered opposing shoulder switches on slopes.
-  let lift=-Infinity;
-  for(let i=1;i<=20;i++){
-    const t=i/20;
-    lift=Math.max(lift,(cameraFloor(origin.x+x*t,origin.z+z*t)+.82+.48*(1-t)-origin.y)/t);
+  const ux=x/horizontal,uz=z/horizontal;
+  // Solve only for elevation, independently of touch input. Use a soft
+  // clearance for normal motion and a hard minimum if a ridge approaches.
+  let lift=-Infinity,guard=-Infinity;
+  const samples=Math.ceil(length/.27);
+  for(let i=1;i<=samples;i++){
+    const t=i/samples;
+    const h=cameraFloor(origin.x+ux*length*t,origin.z+uz*length*t)-origin.y;
+    lift=Math.max(lift,(h+.86)/t);
+    guard=Math.max(guard,(h+.24+.32*t*t)/t);
   }
-  // Rails and planks share a single mesh. Look over the rail when the
-  // player is on the deck, easing off at either end and below the bridge.
+  // Sample the edges of a narrow fan as well. A sideways pan across a
+  // cliff should lift the view before the middle of the lens hits it.
+  for(let i=1;i<=12;i++){
+    const t=i/12, d=t*length;
+    const x=origin.x+ux*d,z=origin.z+uz*d;
+    const side=d*.38;
+    const h=Math.max(cameraFloor(x+uz*side,z-ux*side),cameraFloor(x-uz*side,z+ux*side));
+    lift=Math.max(lift,(h+.68-origin.y)/t-.08*length);
+  }
+  // Ease up before a steep uphill sightline, without forcing the camera to
+  // anticipate a jump or a change of deck when riding.
+  if(state.grounded && !state.inWater && !state.sailing && !state.trainRiding &&
+     !state.ferrisRiding && !state.balloonRiding && origin.y-cameraFloor(origin.x,origin.z)<3.4 &&
+     state.vel.x**2+state.vel.z**2>3){
+    const ax=origin.x+state.vel.x*.36,az=origin.z+state.vel.z*.36;
+    const ay=cameraFloor(ax,az)+1.65;
+    let ahead=-Infinity;
+    for(let i=1;i<=10;i++){
+      const t=i/10;
+      ahead=Math.max(ahead,(cameraFloor(ax+ux*length*t,az+uz*length*t)-ay+.74)/t);
+    }
+    lift=Math.max(lift,Math.min(lift+length*.68,ahead-length*.10));
+  }
+  // Rails and planks are a single mesh. Keep the deck visible and ramp
+  // in the raised view across the approach instead of at the first plank.
   for(const b of crossings){
     const u=origin.x-b.ax,v=origin.z-b.az,along=u*b.sin+v*b.cos;
     const outside=Math.max(-along,along-b.length,Math.abs(u*b.cos-v*b.sin)-b.width*.5,0);
-    if(outside>3)continue;
+    if(outside>4)continue;
     const above=origin.y-1.65-b.top(Math.max(0,Math.min(1,along/b.length)));
-    const k=(1-smoothstep(.05,3,outside))*smoothstep(-.90,-.26,above)*(1-smoothstep(.7,3.7,above));
-    const across=Math.abs(x*b.cos-z*b.sin)/horizontal;
-    if(k>0)lift=Math.max(lift,horizontal*(-.24+(.59+.45*across)*k));
+    const k=(1-smoothstep(.05,4,outside))*smoothstep(-.90,-.26,above)*(1-smoothstep(.7,3.7,above));
+    const across=Math.abs(ux*b.cos-uz*b.sin);
+    if(k>0)lift=Math.max(lift,length*(-.24+(.51+.22*across)*k));
   }
-  const pitch=Math.atan2(lift,horizontal);
-  const lastPitch=state._safePitch??pitch;
-  state._safePitch=Math.max(pitch,lastPitch-dt*1.6);
-  // Dampen only the terrain floor. Manual pitch is already filtered by the orbit.
-  lift=Math.max(camPos.y-origin.y,horizontal*Math.tan(state._safePitch));
-  const norm=Math.hypot(horizontal,lift);
-  const dx=x/norm,dy=lift/norm,dz=z/norm;
-  let limit=length,hitKind=null;
-  const nearby=[];
-  for(const c of colliders){
-    if(!c.solidCam||c.tag==='lighthouse'||(skipFerris&&c.tag==='ferris'))continue;
-    const range=length+(c.type==='box'?c.hx+c.hz:c.r)+.3;
-    if(Math.abs(c.x-origin.x)>range||Math.abs(c.z-origin.z)>range)continue;
-    ensureColliderVerticalBounds(c);
-    nearby.push(c);
-    const bound=cameraLimit(origin,dx,dy,dz,length,c);
-    if(bound<limit){limit=bound;hitKind=c.tag||'solid'}
-  }
-  // Retract immediately for safety, release gradually without feeding the
-  // constrained position back into the orbit. Raise the view at close range.
-  const last=state._boomReach??length;
-  const reach=state._boomReach=Math.min(limit,last+(limit-last)*(1-Math.exp(-dt*5)),last+dt*8);
-  const rx=dx*Math.max(.005,reach),rz=dz*Math.max(.005,reach);
-  const ry=Math.max(dy*reach,2.62-.45*reach,cameraFloor(origin.x+rx,origin.z+rz)+.76-origin.y);
-  let scale=1;
-  for(const c of nearby){
-    const intersect=c.type==='box'?intersectRayOBB3D:intersectRayCylinder3D;
-    let t=intersect(origin.x,origin.y,origin.z,rx,ry,rz,c,.2);
-    if(t===0)t=intersect(origin.x,origin.y,origin.z,rx,ry,rz,c,0);
-    if(t!==null&&t>0&&t<scale){scale=t;hitKind=c.tag||'solid'}
-  }
-  camPos.set(origin.x+rx*scale,origin.y+ry*scale,origin.z+rz*scale);
-  return {hit:!!hitKind,hitKind,hitPt:hitKind?camPos.clone():null,safeT:scale*reach/length};
+  const requested=Math.atan2(camPos.y-origin.y,horizontal);
+  const wanted=Math.max(-.18,Math.atan2(lift,length));
+  const last=state._safePitch??wanted;
+  // Let a passing crest clear before lowering again. The hold applies
+  // only to the terrain floor, never to the player's manual pitch or yaw.
+  if(state._safePitch===undefined)state._slopeHold=0;
+  else if(wanted>last+.02)state._slopeHold=.2;
+  else state._slopeHold=Math.max(0,(state._slopeHold||0)-dt);
+  const step=wanted<last && state._slopeHold>0 ? 0 :
+    (wanted-last)*(1-Math.exp(-dt*(wanted>last?9:3.5)));
+  const riseRate=1.05+.78*smoothstep(.12,.38,wanted-last);
+  const smooth=last+THREE.MathUtils.clamp(step,-.5*dt,riseRate*dt);
+  state._safePitch=Math.max(Math.atan2(guard,length),smooth);
+  const pitch=Math.max(requested,state._safePitch);
+  state._boomReach=length;
+  const span=Math.cos(pitch)*length;
+  camPos.set(origin.x+ux*span,origin.y+Math.sin(pitch)*length,origin.z+uz*span);
+  return checkCameraWalls(camPos);
 }
+// The room is enclosed. Keep the same viewing direction at a corner, with
+// a soft approach to each wall instead of clamping X and Z separately.
+// Limit how fast the available distance changes when looking along a wall.
+// The tangent to near/dot at sqrt(near/rate) stays below that curve.
+function roomReach(gap,dot) {
+  const rate=4.2, near=.10, edge=Math.sqrt(near/rate);
+  const close=dot>=edge ? near/dot : near/edge+rate*(edge-dot);
+  // Bound both turning and strafing as the player approaches a corner.
+  return Math.min(gap/Math.max(dot,.001),close+1.25*(gap-near));
+}
+function positionRoomCamera(target,desired) {
+  target.x=INTERIOR_X+THREE.MathUtils.clamp(target.x-INTERIOR_X,-6.35,6.35);
+  target.z=INTERIOR_Z+THREE.MathUtils.clamp(target.z-INTERIOR_Z,-5.35,5.35);
+  const x=target.x-INTERIOR_X, z=target.z-INTERIOR_Z;
+  // Keep the aim inside the room, even when the player jumps near a wall.
+  target.y=Math.min(target.y,INTERIOR_Y+2.25);
+  const sx=Math.sin(state._boomYaw),sz=Math.cos(state._boomYaw);
+  const available=Math.min(
+    roomReach(6.45-x,sx),roomReach(6.45+x,-sx),
+    roomReach(5.45-z,sz),roomReach(5.45+z,-sz));
+  const radius=Math.min(state.camDist*Math.cos(state._boomPitch),available);
+  // Use headroom to stay clear of the character as we back into a wall.
+  const high=INTERIOR_Y+4.65;
+  const y=Math.min(high,Math.max(INTERIOR_Y+1.15,desired.y));
+  const rise=high+(y-high)*smoothstep(.6,6.25,radius);
+  camera.position.set(target.x+sx*radius,rise,target.z+sz*radius);
+  state._boomReach=camera.position.distanceTo(target);
+}
+
 const towerMaterials=new Map();
 let towerFade=1;
 function updateTowerFade(target,dt){
   let blocked=false;
   if(target && inLighthouseHills(target)){
-    const p=camera.position, x=p.x-target.x,z=p.z-target.z;
-    const t=Math.max(0,Math.min(1,((22-target.x)*x+(-44-target.z)*z)/(x*x+z*z||1)));
-    const y=target.y+t*(p.y-target.y);
-    blocked=t>0 && y>LIGHTHOUSE_POS.y-2 && y<LIGHTHOUSE_POS.y+18 &&
-      Math.hypot(target.x+x*t-22,target.z+z*t+44)<(towerFade<.9?5.1:4.55);
+    const p=camera.position, {x,y,z}=state.pos;
+    const pad=towerFade<.9 ? .41 : .15;
+    // Reuse the actual tower cylinder, including its top and foot.
+    for(const aim of [y+1.49,y+.89]){
+      if(intersectRayCylinder3D(x,aim,z,p.x-x,p.y-aim,p.z-z,lighthouseWall,pad)!==null){
+        blocked=true;
+        break;
+      }
+    }
   }
   if(!blocked && towerFade===1)return;
-  towerFade=target ? towerFade+((blocked ? .14 : 1)-towerFade)*(1-Math.exp(-dt*12)) : 1;
+  towerFade=target ? towerFade+((blocked ? .045 : 1)-towerFade)*(1-Math.exp(-dt*(blocked?32:8))) : 1;
   if(towerFade>.995 && !blocked){
     towerFade=1;
     for(const [mat,orig] of towerMaterials)Object.assign(mat,orig);

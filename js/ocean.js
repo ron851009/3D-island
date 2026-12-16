@@ -503,7 +503,7 @@ root.position.copy(skyG.position);const cloud=skyCloudMat.clone();
         const jfGroup = new THREE.Group();
         jfGroup.position.set(jfX, jfY, jfZ-3.5);
         function gateBox(x,hx,hz,low,high){
-          colliders.push({type:'box',tag:'tide-gate',solidCam:true,rot:0,
+          addCameraWall(jfGroup,{type:'box',tag:'tide-gate',rot:0,
             x:jfX+x,z:jfZ-3.5,hx,hz,minY:jfY+low,maxY:jfY+high});
         }
         const ruinStoneMat = new THREE.MeshStandardMaterial({ color: 0x7c8294, map: stoneBrickTex, roughness: 0.88 });
