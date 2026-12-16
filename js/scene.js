@@ -9,20 +9,8 @@ renderer.toneMappingExposure = 1.08;
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xf0b294, 0.00185);
 let highQuality = window.innerWidth >= 768;
-// The WebGL backing store must match the same rectangle as the CSS canvas.
-// Some standalone iPhone windows report a shorter viewport after rotation.
-function islandViewport(){
-  const w=window.innerWidth,h=window.innerHeight;
-  const standalone=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
-  const display=window.screen;
-  let extra=0;
-  if(standalone && display && /iPhone|iPod/.test(navigator.userAgent) && h>w){
-    const gap=Math.max(display.height,display.width)-h;
-    if(gap>0 && gap<=96 && Math.abs(Math.min(display.width,display.height)-w)<2)extra=gap;
-  }
-  document.documentElement.style.setProperty('--island-top-fill',extra+'px');
-  return {w,h:h+extra};
-}
+// The host has already rotated and sized the game viewport.
+function islandViewport(){return {w:window.innerWidth,h:window.innerHeight}}
 function applyQualitySetting({w,h}=islandViewport()) {
         const cap = highQuality ? 2.25 : 1.5;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));

@@ -67,22 +67,11 @@ function updateView(){
         classes.toggle('quiet',now-lastViewInput>=3000);
         classes.toggle('immersed',now-lastViewInput>=5000);
       }
-let orientationPauseAt=null,orientationPausedMs=0;
 function animate(now) {
         animId = requestAnimationFrame(animate);
-        if(portraitPhone.matches){
-          if(orientationPauseAt===null)orientationPauseAt=now;
-          lastTime=now;
-          return;
-        }
-        if(orientationPauseAt!==null){
-          orientationPausedMs+=now-orientationPauseAt;
-          orientationPauseAt=null;
-          lastTime=now;
-        }
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
-        const elapsed = (now-orientationPausedMs) * 0.001;
+        const elapsed = now * 0.001;
 
         // Animate GPU ocean ripples & painterly sky clouds
         oceanUniforms.uTime.value = elapsed;

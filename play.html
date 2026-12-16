@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
+  <title>夕陽燈塔島 V6.9.20 — 3D 島嶼探索遊戲</title>
+  <link rel="icon" type="image/png" href="./icon.png?v=698" />
+  <link rel="apple-touch-icon" href="./icon.png?v=698" />
+  <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
+<link rel="stylesheet" href="./island.css?v=b30f10245cd3">
+<script defer src="./js/three.min.js?v=e88777b710dc"></script>
+<script defer src="./js/GLTFLoader.js?v=a28027492ae4"></script>
+<script>if(window.top!==window.self)window.frameElement?.dispatchEvent(new Event('islandready'))</script>
+<script defer src="./js/assets.js?v=f57191c23817"></script>
+<script defer src="./js/storage.js?v=9dd8ad51a3f4"></script>
+<script defer src="./js/audio.js?v=6be87257c1c4"></script>
+<script defer src="./js/terrain.js?v=5ed48a8371e6"></script>
+<script defer src="./js/scene.js?v=b6ad9f8aae53"></script>
+<script defer src="./js/village.js?v=a4ddd38f8fe5"></script>
+<script defer src="./js/forest.js?v=24ad1af8bdd3"></script>
+<script defer src="./js/coast.js?v=05e60aed086f"></script>
+<script defer src="./js/effects.js?v=b2558960cacc"></script>
+<script defer src="./js/islands.js?v=f20ce6a8a2f2"></script>
+<script defer src="./js/regions.js?v=c5c3232aceb3"></script>
+<script defer src="./js/ocean.js?v=2aae44b4f3a8"></script>
+<script defer src="./js/rides.js?v=427ec76672b4"></script>
+<script defer src="./js/character.js?v=f97746d60842"></script>
+<script defer src="./js/state.js?v=809edd2fb19c"></script>
+<script defer src="./js/input.js?v=8805e897f750"></script>
+<script defer src="./js/journal.js?v=33906982fc28"></script>
+<script defer src="./js/housing.js?v=3a3bff0d1c40"></script>
+<script defer src="./js/ui.js?v=1998d96be136"></script>
+<script defer src="./js/map.js?v=966bf4d0cb12"></script>
+<script defer src="./js/sky.js?v=f0de31078637"></script>
+<script defer src="./js/gardens.js?v=4ae3d9d39439"></script>
+<script defer src="./js/animals.js?v=af3c2e57119b"></script>
+<script defer src="./js/loop.js?v=ec030147a006"></script>
+<script defer src="./js/physics.js?v=659517f18431"></script>
+<script defer src="./js/camera.js?v=5ee4b062a29b"></script>
+<script defer src="./js/debug.js?v=d09bead7aad9"></script>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="start-screen" class="overlay-screen">
+    <div class="overlay-card">
+      <div id="welcome-copy">
+      <div class="badge">夕陽群島・雙倍本島寬闊大世界</div>
+      <h1>夕陽燈塔島 <span id="gameVersion" style="display:inline-block;vertical-align:middle;font-size:14px;line-height:1.5;padding:0 7px;border:1px solid #ffd78680;border-radius:12px;-webkit-text-fill-color:#ffda90"></span></h1>
+      <script>document.getElementById('gameVersion').textContent=document.title.match(/V[0-9.]+/)[0]</script>
+      <p>踏上金色黃昏的 12 座療癒群島：搭乘海濱夕陽摩天輪、隨時按 🔨 親手佈置你的專屬海灣家園、搭熱氣球登雲端浮空島，或打開地圖一鍵暢遊溫泉與水母星光灣！</p>
+      <div class="tips-grid">
+        <div class="tip-item"><strong>🎡 摩天輪 & 🔨 自由佈置</strong>出生村莊就能搭摩天輪、親手擺放 8 種互動家具</div>
+        <div class="tip-item"><strong>🗺️ 12 島一鍵傳送</strong>點開地圖直接瞬移溫泉、茶屋、水母灣與浮空島</div>
+        <div class="tip-item"><strong>🎈 熱氣球 / 滑翔</strong>二段跳展翼滑翔，極光星空與動態天氣隨心切換</div>
+        <div class="tip-item"><strong>🎣 海釣 / 農園 / 音階琴</strong>釣魚撈漂流瓶、餵小動物結伴、踩出五聲音階</div>
+      </div>
+      </div>
+      <button id="start-btn" disabled class="primary-btn">開始探索小島</button>
+    </div>
+  </div>
+
+  <!-- Victory Screen -->
+  <div id="victory-screen" class="overlay-screen">
+    <div class="overlay-card">
+      <div class="badge">燈塔已重燃</div>
+      <h1>海島重現光明</h1>
+      <p>20 塊太陽碎片的能量匯聚於塔頂，金色的燈塔光束劃破星空海面。感謝你的探索，現在依然可以自由在夜空下奔跑與滑翔！</p>
+      <button id="continue-btn" class="primary-btn">繼續自由探索</button>
+      <button id="restart-btn" class="secondary-btn">重新開始冒險</button>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-row">
+        <div class="pill" aria-label="太陽碎片與夥伴進度">
+          <span class="shard-icon"></span>
+          <span id="shard-count">0/20</span>
+          <span class="pill-sep"></span>
+          <span id="friend-count" title="已結交的島嶼動物夥伴">🐾 0/6</span>
+          <span class="pill-sep"></span>
+          <span id="coin-count" class="coin-pill-text" title="夕陽貝殼幣">🪙 50</span>
+        </div>
+
+        <div class="menu-dropdown-wrap" id="menu-dropdown-wrap">
+          <button id="menu-toggle-btn" type="button" title="功能選單" aria-label="展開或收合功能選單" aria-expanded="false">
+            <span class="menu-bars">☰</span><span class="menu-caret">▾</span>
+          </button>
+
+          <div class="menu-dropdown" id="menu-dropdown" role="menu" aria-label="遊戲功能選單">
+            <button id="shop-btn" class="menu-tile" type="button" title="海濱貝殼小店" aria-label="開啟海濱貝殼小店">🛍️<span>商店</span></button>
+            <button id="build-btn" class="menu-tile" type="button" title="海灣家園自由佈置" aria-label="開啟自由佈置模式">🔨<span>佈置</span></button>
+            <button id="journal-btn" class="menu-tile" type="button" title="探險手冊・圖鑑・點歌盒" aria-label="開啟探險手冊">📖<span>圖鑑</span></button>
+            <button id="weather-btn" class="menu-tile" type="button" title="切換島嶼天氣" aria-label="切換天氣">☀️<span>天氣</span></button>
+            <button id="sky-btn" class="menu-tile" type="button" title="切換日夜天色" aria-label="切換日夜天色">🌅<span>天色</span></button>
+            <button id="quality-btn" class="menu-tile" type="button" title="切換畫質（流暢／精緻）" aria-label="切換畫質">✨<span>畫質</span></button>
+            <button id="photo-btn" class="menu-tile" type="button" title="拍照模式" aria-label="切換拍照模式">📷<span>拍照</span></button>
+            <button id="audio-btn" class="menu-tile" type="button" title="音樂音效開關" aria-label="切換音效">🔊<span>音效</span></button>
+            <button id="debug-vis-btn" class="menu-tile" type="button" title="碰撞與定位除錯顯示 (F9)" aria-label="切換碰撞除錯顯示">🛠️<span>除錯</span></button>
+          </div>
+
+          <div class="compass-wrap" id="compass-wrap">
+            <button id="map-btn" class="compass-dial" type="button" title="點擊開啟小島地圖" aria-label="點擊圓盤羅盤開啟小島地圖">
+              <div id="compass-ticks" class="compass-ring">
+                <span class="c-dir c-n">N</span>
+                <span class="c-dir c-e">E</span>
+                <span class="c-dir c-s">S</span>
+                <span class="c-dir c-w">W</span>
+              </div>
+              <div id="compass-target" class="compass-needle"></div>
+              <span class="compass-map-dot" aria-hidden="true">🗺️</span>
+            </button>
+            <div id="compass-dist" class="compass-dist">最近碎片 • -- m</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="wish-card">
+      <button id="wish-toggle" type="button" aria-label="展開或收合今日海島心願">
+        <span>📋 今日心願</span>
+        <span id="wish-progress">0/5</span>
+      </button>
+      <div id="wish-list"></div>
+    </div>
+
+    <div id="build-bar" aria-label="海灣家園自由佈置列">
+      <div class="bld-header">
+        <span id="bld-loc-label">📍 戶外自由佈置・將放在人物前方發光預覽處</span>
+        <span id="bld-count">已佈置 0 件</span>
+      </div>
+      <div class="bld-items" id="bld-items"></div>
+      <div id="bld-edit-row" aria-label="已選取家具編輯列">
+        <button id="bld-move-btn" class="bld-btn warn" type="button">✋ 移動位置</button>
+        <button id="bld-sel-rot-btn" class="bld-btn" type="button">🔄 旋轉 45°</button>
+        <button id="bld-sel-del-btn" class="bld-btn danger" type="button">🗑️ 刪除此件</button>
+        <button id="bld-sel-cancel-btn" class="bld-btn" type="button">✕ 取消選取</button>
+      </div>
+      <div class="bld-actions">
+        <button id="bld-place-btn" class="bld-btn primary" type="button">✨ 放人物前方</button>
+        <button id="bld-rot-btn" class="bld-btn" type="button">🔄 轉向</button>
+        <button id="bld-home-btn" class="bld-btn" type="button">🏡 去私宅草坪</button>
+        <button id="bld-indoor-btn" class="bld-btn" type="button">🏠 進私宅室內</button>
+        <button id="bld-del-btn" class="bld-btn" type="button">🗑️ 移除最近</button>
+        <button id="bld-close-btn" class="bld-btn" type="button">✕ 完成</button>
+      </div>
+    </div>
+
+    <div id="furn-popup" aria-label="家具調整與移除選單">
+      <div id="fp-title" class="fp-title">🎯 已選取家具</div>
+      <div class="fp-row">
+        <button id="fp-move-btn" class="fp-btn move" type="button">✋ 移動位置</button>
+        <button id="fp-rot-btn" class="fp-btn" type="button">🔄 旋轉 45°</button>
+        <button id="fp-del-btn" class="fp-btn del" type="button">🗑️ 移除</button>
+        <button id="fp-close-btn" class="fp-btn" type="button">✕ 關閉</button>
+      </div>
+    </div>
+
+    <div id="glide-hud">
+      <span id="glide-rings-text">⭕ 0 / 5</span>
+      <span id="glide-time-text">0.0s</span>
+    </div>
+    <div id="toast">收集 10 塊太陽碎片，點亮山頂燈塔</div>
+    <div id="status-chip" class="status-chip">滑翔中</div>
+    <div id="debug-vis-hud" style="display:none;position:fixed;left:12px;bottom:14px;z-index:25;padding:7px 11px;border-radius:12px;background:rgba(14,18,30,0.86);border:1px solid rgba(255,215,140,0.4);color:#fff6e5;font:600 11px/1.45 sans-serif;pointer-events:none;backdrop-filter:blur(6px);">
+      <div style="font-weight:800;color:#ffe29a;margin-bottom:2px;">🛠️ 碰撞與定位除錯模式 (F9)</div>
+      <div><span style="color:#38ff7a;">■ 綠</span> 人物膠囊　<span style="color:#ff4757;">■ 紅</span> 立體碰撞　<span style="color:#3da9ff;">■ 藍</span> 互動區</div>
+      <div><span style="color:#ffe047;">■ 黃</span> 鏡頭射線　<span style="color:#d26bff;">■ 紫</span> 定位錨點　<span id="debug-vis-stat"></span></div>
+    </div>
+    <div id="lore-banner">
+      <div id="lore-title">石碑銘文</div>
+      <div id="lore-text"></div>
+    </div>
+
+    <div id="action-prompt">
+      <button id="rekindle-btn">✨ 點亮燈塔</button>
+    </div>
+
+    <div id="buff-chip">✨ 料理加成</div>
+    <div id="pet-prompt"><span id="flight-label" role="status"></span>
+      <button id="pet-btn">🐾 撫摸互動</button>
+      <button id="gift-btn">🎁 送料理禮物</button>
+      <button id="fish-btn">🎣 拋竿釣魚</button>
+    </div>
+
+    <div class="touch-controls">
+      <div id="joystick-zone" aria-label="移動搖桿">
+        <div id="joystick-knob"></div>
+      </div>
+
+      <div class="right-buttons">
+        <div id="emote-popover" aria-label="旅人動作與隨行夥伴">
+          <div class="v41-pop-title">✨ 旅人動作</div>
+          <div class="v41-emote-grid">
+            <button class="v41-emote-tile" data-emote="wave" type="button"><span>👋</span><span>揮手</span></button>
+            <button class="v41-emote-tile" data-emote="sit" type="button"><span>🧘</span><span>坐下</span></button>
+            <button class="v41-emote-tile" data-emote="dance" type="button"><span>💃</span><span>跳舞</span></button>
+            <button class="v41-emote-tile" data-emote="lantern" type="button"><span>🏮</span><span>舉燈</span></button>
+            <button class="v41-emote-tile" data-emote="plane" type="button"><span>✈️</span><span>紙飛機</span></button>
+            <button class="v41-emote-tile" data-emote="call" type="button"><span>✨</span><span>深呼喚</span></button>
+          </div>
+          <div class="v41-pop-title">🐾 隨行夥伴（結交動物後解鎖）</div>
+          <div id="v41-buddy-row" class="v41-buddy-row"></div>
+        </div>
+        <div class="v41-mini-stack">
+          <button id="emote-btn" class="v41-mini-btn" type="button" title="動作與隨行夥伴" aria-label="動作與隨行夥伴">😊</button>
+          <button id="call-btn" class="v41-mini-btn" type="button" title="呼喚共鳴光波（長按深呼喚）" aria-label="呼喚共鳴光波">✨</button>
+        </div>
+        <button id="jump-btn" class="action-btn large" aria-label="跳躍與滑翔">
+          <span>跳躍</span>
+          <span class="action-sub">按住滑翔</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="desktop-hint">WASD 移動 • 拖曳畫面轉視角 • 空白鍵 跳躍 / 按住滑翔 • M 地圖</div>
+  </div>
+
+  <div id="flash-overlay"></div>
+  <div class="cine-bar top"></div>
+  <div class="cine-bar bottom"></div>
+  <button id="exit-photo-btn" aria-label="結束拍照模式">📷 結束拍照</button>
+  <button id="photo-filter-btn" aria-label="切換拍照濾鏡" style="position:fixed;bottom:26px;left:50%;transform:translateX(84px);z-index:35;display:none;background:rgba(28,22,42,0.78);color:#ffe8c6;border:1px solid rgba(255,224,178,0.35);border-radius:999px;padding:10px 16px;font-size:13px;font-weight:700;backdrop-filter:blur(10px);cursor:pointer;">🎨 濾鏡：原色</button>
+
+  <!-- V18: Cozy Island Journal Modal -->
+  <div id="journal-modal">
+    <div class="journal-card">
+      <div class="journal-header">
+        <span class="journal-title">📖 夕陽群島・旅人手冊</span>
+        <button id="close-journal-btn" class="icon-btn" style="width:34px;height:34px;font-size:15px;">✕</button>
+      </div>
+      <div class="journal-tabs" id="journal-tabs">
+        <button class="j-tab active" data-tab="stamps">🗺️ 景點印章</button>
+        <button class="j-tab" data-tab="fish">🐟 海釣圖鑑</button>
+        <button class="j-tab" data-tab="bottles">🍾 漂流瓶集</button>
+        <button class="j-tab" data-tab="music">🎵 音樂與天燈</button>
+        <button class="j-tab" data-tab="wardrobe">👗 換裝與徽章</button>
+        <button class="j-tab" data-tab="quests">📋 島民委託</button>
+      </div>
+      <div class="journal-body" id="journal-body"></div>
+    </div>
+  </div>
+
+  <!-- V31: Playable Sunset Grand Piano Modal -->
+  <div id="piano-modal">
+    <div class="piano-card">
+      <div class="piano-top">
+        <span class="shop-title">🎹 海濱夕陽鋼琴（五聲音階・怎麼彈都和諧）</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="piano-auto-btn" class="shop-buy-btn" type="button">🎶 自動合奏小夜曲</button>
+          <button id="close-piano-btn" class="icon-btn" style="width:34px;height:34px;font-size:15px;">✕</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:#dfd0c0;">點擊琴鍵或用鍵盤（A S D F G H J K L ; '）即興彈奏，夕陽音符會飄向海面！</div>
+      <div class="piano-keys" id="piano-keys"></div>
+    </div>
+  </div>
+
+  <!-- V31: Daily Starlight Merchant Ship Modal -->
+  <div id="merchant-modal">
+    <div class="shop-card">
+      <div class="shop-header">
+        <div class="shop-title-wrap">
+          <span class="shop-title">🚢 每日神秘星光商船</span>
+          <span class="shop-bal-pill">🪙 <span id="merch-coin-bal">50</span> 貝殼幣</span>
+        </div>
+        <button id="close-merchant-btn" class="icon-btn" style="width:34px;height:34px;font-size:15px;">✕</button>
+      </div>
+      <div class="shop-body" id="merchant-body"></div>
+    </div>
+  </div>
+
+  <!-- V30: Campfire Cooking & Dish Bag Modal -->
+  <div id="cook-modal">
+    <div class="shop-card">
+      <div class="shop-header">
+        <div class="shop-title-wrap">
+          <span class="shop-title">🍳 海島營火料理</span>
+          <span class="shop-bal-pill">🌻 <span id="cook-snack-bal">0</span> 點心 ・ 🪙 <span id="cook-coin-bal">50</span></span>
+        </div>
+        <button id="close-cook-btn" class="icon-btn" style="width:34px;height:34px;font-size:15px;">✕</button>
+      </div>
+      <div class="shop-tabs" id="cook-tabs">
+        <button class="s-tab active" data-tab="recipes">🍲 營火烹飪（8道）</button>
+        <button class="s-tab" data-tab="bag">🍱 我的料理背包</button>
+      </div>
+      <div class="shop-body" id="cook-body"></div>
+    </div>
+  </div>
+
+  <!-- V26: Seaside Shell Shop Modal -->
+  <div id="shop-modal">
+    <div class="shop-card">
+      <div class="shop-header">
+        <div class="shop-title-wrap">
+          <span class="shop-title">🛍️ 海濱貝殼小店</span>
+          <span class="shop-bal-pill">🪙 <span id="shop-coin-bal">50</span> 貝殼幣</span>
+        </div>
+        <button id="close-shop-btn" class="icon-btn" style="width:34px;height:34px;font-size:15px;">✕</button>
+      </div>
+      <div class="shop-tabs" id="shop-tabs">
+        <button class="s-tab active" data-tab="furniture">🪑 限定家具</button>
+        <button class="s-tab" data-tab="cosmetics">👗 特色造型</button>
+        <button class="s-tab" data-tab="supplies">🎁 旅人補給</button>
+        <button class="s-tab" data-tab="workshop">🛠️ 能力工坊</button>
+      </div>
+      <div class="shop-body" id="shop-body"></div>
+    </div>
+  </div>
+
+  <!-- Map Modal -->
+  <div id="map-modal">
+    <div class="map-card">
+      <div class="map-header">
+        <span class="map-title">
+          <svg class="map-title-orn" viewBox="0 0 28 20" fill="none" aria-hidden="true">
+            <path d="M25 14C19 14 14 11 9 6C12 11 16 14 22 15.5M23 16.5C17 16.5 12 14.5 7 11.5M18 4L19.2 6.8L22 8L19.2 9.2L18 12L16.8 9.2L14 8L16.8 6.8L18 4Z" stroke="#f4d189" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="#ffe7ad" fill-opacity="0.75"/>
+          </svg>
+          夕陽島地圖
+          <svg class="map-title-orn" style="transform:scaleX(-1);" viewBox="0 0 28 20" fill="none" aria-hidden="true">
+            <path d="M25 14C19 14 14 11 9 6C12 11 16 14 22 15.5M23 16.5C17 16.5 12 14.5 7 11.5M18 4L19.2 6.8L22 8L19.2 9.2L18 12L16.8 9.2L14 8L16.8 6.8L18 4Z" stroke="#f4d189" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="#ffe7ad" fill-opacity="0.75"/>
+          </svg>
+        </span>
+        <button id="close-map-btn" class="icon-btn" aria-label="關閉地圖">✕</button>
+      </div>
+      <div class="map-canvas-wrap">
+        <canvas id="map-canvas" width="720" height="720"></canvas>
+      </div>
+      <div class="map-legend">
+        <span class="map-legend-item">
+          <svg class="map-legend-svg" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M8 1.2C4.9 1.2 2.5 3.6 2.5 6.6C2.5 10.4 8 15 8 15C8 15 13.5 10.4 13.5 6.6C13.5 3.6 11.1 1.2 8 1.2Z" fill="#f2574d" stroke="#fff3e0" stroke-width="1"/>
+            <circle cx="8" cy="6.5" r="2" fill="#fff7ea"/>
+          </svg>你
+        </span>
+        <span class="map-legend-item">
+          <svg class="map-legend-svg" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M8 1.2L12.6 8L8 14.8L3.4 8Z" fill="#ffd86b" stroke="#fff7d6" stroke-width="1"/>
+          </svg>太陽碎片
+        </span>
+        <span class="map-legend-item">
+          <svg class="map-legend-svg" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M8 1.2L12.6 8L8 14.8L3.4 8Z" fill="#ff9f2e" stroke="#fff2c2" stroke-width="1.1"/>
+            <circle cx="8" cy="8" r="2" fill="#fffbe6"/>
+          </svg>燈塔
+        </span>
+      </div>
+      <div class="map-tp-panel">
+        <div class="map-tp-title">⚡ 點擊一鍵快速傳送至各島秘境</div>
+        <div class="map-tp-grid" id="map-tp-grid"></div>
+      </div>
+    </div>
+  </div>
+
+</body></html>
