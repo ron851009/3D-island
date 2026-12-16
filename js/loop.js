@@ -69,6 +69,9 @@ function updateView(){
       }
 function animate(now) {
         animId = requestAnimationFrame(animate);
+        // Use the raw rAF timestamp, independent of the physics timestep cap.
+        const measure = typeof islandPerf !== 'undefined' && islandPerf.beginFrame(now);
+        let mark;
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
         const elapsed = now * 0.001;
@@ -317,6 +320,9 @@ function animate(now) {
           let landed7;
           const isRidingOrSeated = !!(state.ferrisRiding || state.balloonRiding || state.sailing || state.sittingSpot || state.trainRiding);
           if (!isRidingOrSeated) {
+            // B changes response only on dry outdoor ground. Keep target speeds and physics.
+            const quickStep = typeof islandLightFeel !== 'undefined' && islandLightFeel &&
+              state.grounded && !state.inHouse && !state.inWater && !state.gliding;
             const buffActive = state.activeBuff && state.activeBuff.until > Date.now();
             const buffType = buffActive ? state.activeBuff.type : '';
             const speedMul = (buffType === 'speed') ? 1.25 : (buffType === 'all') ? 1.22 : 1.0;
@@ -326,15 +332,18 @@ function animate(now) {
               moveDir.normalize();
               const targetVx = moveDir.x * baseSpeed * Math.min(1, mag);
               const targetVz = moveDir.z * baseSpeed * Math.min(1, mag);
-              const accel = state.grounded ? 14 : state.gliding ? 5.5 : 8;
-              state.vel.x += (targetVx - state.vel.x) * Math.min(1, dt * accel);
-              state.vel.z += (targetVz - state.vel.z) * Math.min(1, dt * accel);
+              const accel = quickStep ? 24 : state.grounded ? 14 : state.gliding ? 5.5 : 8;
+              // Limit one-step acceleration to the original worst case at 50 ms.
+              // Reapplying full target speed on a slow frame can cause contact bounce.
+              const blend = Math.min(quickStep ? .7 : 1, dt * accel);
+              state.vel.x += (targetVx - state.vel.x) * blend;
+              state.vel.z += (targetVz - state.vel.z) * blend;
 
               const targetFacing = Math.atan2(moveDir.x, moveDir.z);
               const diff = wrapAngle(targetFacing - state.facing);
-              state.facing += diff * Math.min(1, dt * 11);
+              state.facing += diff * Math.min(1, dt * (quickStep ? 18 : 11));
             } else {
-              const drag = state.grounded ? 11 : state.gliding ? 1.8 : 4;
+              const drag = quickStep ? 22 : state.grounded ? 11 : state.gliding ? 1.8 : 4;
               state.vel.x *= Math.max(0, 1 - dt * drag);
               state.vel.z *= Math.max(0, 1 - dt * drag);
             }
@@ -353,7 +362,9 @@ function animate(now) {
               state.vel.y -= 24.5 * dt;
             }
 
+            if (measure) mark = performance.now();
             landed7=advancePlayer7(state.pos,state.vel,dt,state.inHouse);
+            if (measure) measure.collision += performance.now() - mark;
           }
 
           // V23.1: Lockstep Vehicle Cabin & Seat Physics (Zero Drift, Zero Collider Shove!)
@@ -740,7 +751,9 @@ function animate(now) {
             if (glbProtagonist.actions[targetAnim]) {
               glbProtagonist.actions[targetAnim].timeScale = targetSpeed;
             }
+            if (measure) mark = performance.now();
             glbProtagonist.mixer.update(dt);
+            if (measure) measure.models += performance.now() - mark;
 
             // Calibrated mocap root-offset compensation:
             // - Jump_and_Hang_on_Bar shifts Hips +0.48 in Z => compensate Z = -0.45 so hands grip gliderBar directly
@@ -1437,6 +1450,7 @@ function animate(now) {
         let bestAnimal = null;
         let bestAnimalDist = 4.2;
 
+        if (measure) mark = performance.now();
         rabbits.forEach((rb) => {
           const distToPlayer = Math.hypot(rb.x - state.pos.x, rb.z - state.pos.z);
           if (distToPlayer < bestAnimalDist) {
@@ -1695,6 +1709,7 @@ function animate(now) {
           tu.flippers[3].rotation.y = paddle * 0.7;
           tu.head.rotation.x = tu.happyTimer > 0 ? Math.sin(elapsed * 9) * 0.28 : Math.sin(elapsed * 2) * 0.06;
         });
+        if (measure) measure.models += performance.now() - mark;
 
         // V6: Animate Fluttering Flower Butterflies (Swirl near player!)
         butterflies.forEach((bf) => {
@@ -2100,6 +2115,7 @@ function animate(now) {
             }
           }
         });
+        if (measure) mark = performance.now();
         npcs.forEach((npc) => {
           const dNow = Math.hypot(npc.x - state.pos.x, npc.z - state.pos.z);
           if(!regionalTick(npc,dNow,elapsed))return;
@@ -2168,6 +2184,7 @@ function animate(now) {
             bestInteract = { valid55:()=>reach55(npc,3.4), type: 'npc', label: qLabel, npc };
           }
         });
+        if (measure) measure.models += performance.now() - mark;
 
         const tc = window.__treasureChest;
         if (tc) {
@@ -2430,7 +2447,9 @@ function animate(now) {
           dl.tail.rotation.x = Math.sin(elapsed * 9 + dl.phase) * 0.35;
         });
 
+        if (measure) mark = performance.now();
         updateWildlife(elapsed);
+        if (measure) measure.models += performance.now() - mark;
         // V4 Cinematic Lighthouse Rekindle Sequence
         if (state.cinematicTimer > 0) {
           state.cinematicTimer -= dt;
@@ -2518,7 +2537,9 @@ updateDetails();          renderer.render(scene, camera);
           state._boomReach=state.camDist;
           state._safePitch=-Math.PI/2;
         }else{
-          const turn=state.camYaw-state._boomYaw,alpha=1-Math.exp(-dt*12);
+          const quickOrbit = typeof islandLightFeel !== 'undefined' && islandLightFeel && state.started &&
+            !state.sittingSpot && !state.ferrisRiding && !state.trainRiding && !state.balloonRiding && !state.sailing;
+          const turn=state.camYaw-state._boomYaw,alpha=1-Math.exp(-dt*(quickOrbit ? 30 : 12));
           state._boomYaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*alpha;
           state._boomPitch+=(state.camPitch-state._boomPitch)*alpha;
         }
@@ -2531,6 +2552,7 @@ updateDetails();          renderer.render(scene, camera);
           camTarget.y + vertDist,
           camTarget.z + Math.cos(state._boomYaw) * horizDist
         );
+        if (measure) mark = performance.now();
         let camClipDebug = null;
         if (state.inHouse) {
           desiredCam.x = Math.max(INTERIOR_X - 6.45, Math.min(INTERIOR_X + 6.45, desiredCam.x));
@@ -2545,6 +2567,7 @@ updateDetails();          renderer.render(scene, camera);
         camera.lookAt(camTarget);
         updateTowerFade(camTarget,dt);
         updateVistaOccluders(dt);
+        if (measure) measure.occlusion += performance.now() - mark;
         if (debugVisEnabled) updateDebugVisualizer(camTarget, desiredCam, camClipDebug);
 
         // Float frameless lore whisper gently right above the traveler's head!
@@ -2557,5 +2580,14 @@ updateDetails();          renderer.render(scene, camera);
           loreBannerEl.style.top = `${sy.toFixed(1)}px`;
         }
 
-updateDetails();        renderer.render(scene, camera);
+        if (measure) mark = performance.now();
+        updateDetails();
+        if (measure) {
+          measure.sectors = performance.now() - mark;
+          islandPerf.beginRender();
+          try { renderer.render(scene, camera); }
+          finally { islandPerf.endFrame(); }
+        } else {
+          renderer.render(scene, camera);
+        }
       }

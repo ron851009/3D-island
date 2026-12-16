@@ -49,6 +49,7 @@ window.addEventListener('touchmove', (e) => {
           if (t.identifier === joyTouchId) {
             if (e.cancelable) e.preventDefault();
             updateJoystick(t.clientX, t.clientY);
+            if (typeof islandPerf !== 'undefined') islandPerf.touch(e.timeStamp);
           } else if (t.identifier === camTouchId) {
             const dx = t.clientX - lastCamTouch.x;
             const dy = t.clientY - lastCamTouch.y;
@@ -59,6 +60,7 @@ window.addEventListener('touchmove', (e) => {
             const sensX = 2.6 / refDim;
             const sensY = 2.0 / refDim;
             state.camYaw -= dx * sensX;
+            if (typeof islandPerf !== 'undefined') islandPerf.touch(e.timeStamp, dx !== 0);
             state.camPitch = Math.max(-0.18, Math.min(1.28, state.camPitch + dy * sensY));
           }
         }
