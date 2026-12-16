@@ -22,6 +22,8 @@ let hotSpringSteamTimer = 0;
         poolMesh.position.y = 0.08;
         hsGroup.add(poolMesh);
 
+detailZone(hsX,hsZ,root=>{
+root.position.copy(hsGroup.position);
         // Basalt rock ring framing the hot spring
         const basaltMat = new THREE.MeshStandardMaterial({
           color: 0x45414b,
@@ -38,8 +40,9 @@ let hotSpringSteamTimer = 0;
           rk.scale.set(1.2, 0.78, 1.1);
           rk.position.set(Math.cos(a) * r, 0.35, Math.sin(a) * r);
           rk.castShadow = true;
-          hsGroup.add(rk);
+          root.add(rk);
         }
+});
 
         // Warm wooden bathhouse deck + 2 glowing paper lanterns beside the pool
         const deckWoodMat = new THREE.MeshStandardMaterial({ color: 0x9b6b43, map: woodGrainTex, roughness: 0.85 });
@@ -114,6 +117,10 @@ detailZone(wfX,wfZ,root=>{
         const flowerMats = flowerPalette.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65 }));
         const bloomGeo = new THREE.DodecahedronGeometry(0.22, 0);
         const stemGeo = new THREE.CylinderGeometry(0.03, 0.04, 0.45, 4);
+        const stems=new THREE.InstancedMesh(stemGeo,stemMat,160);
+        const blooms=flowerMats.map(mat=>new THREE.InstancedMesh(bloomGeo,mat,32));
+        const matrix=new THREE.Matrix4();
+        for(const batch of [stems,...blooms]){batch.count=0;batch.frustumCulled=false;root.add(batch)}
         for (let f = 0; f < 160; f++) {
           const ang = (f * 2.39996) % (Math.PI * 2);
           const rad = 4.2 + Math.sqrt(f / 160) * 14.5;
@@ -121,14 +128,9 @@ detailZone(wfX,wfZ,root=>{
           const fz = wfZ + Math.sin(ang) * rad;
           const fy = getTerrainHeight(fx, fz);
           if (fy > 3.5) {
-            const fg = new THREE.Group();
-            fg.position.set(fx, fy, fz);
-            const st = new THREE.Mesh(stemGeo, stemMat);
-            st.position.y = 0.22;
-            const bl = new THREE.Mesh(bloomGeo, flowerMats[f % flowerMats.length]);
-            bl.position.y = 0.48;
-            fg.add(st, bl);
-            root.add(fg);
+            stems.setMatrixAt(stems.count++,matrix.makeTranslation(fx,fy+.22,fz));
+            const bloom=blooms[f%blooms.length];
+            bloom.setMatrixAt(bloom.count++,matrix.makeTranslation(fx,fy+.48,fz));
           }
         }
 });
@@ -162,6 +164,8 @@ const lanternLaunchSpot = { x: -16.5, y: 2.4, z: 168.5 };
           cGroup.add(blk);
         }
 
+detailZone(cX,cZ,root=>{
+root.position.copy(cGroup.position);
         // Glowing Giant Crystal Clusters (Amethyst / Sky Cyan / Warm Amber)
         const crystalPalette = [
           { col: 0x9d7bff, em: 0x5c36cc },
@@ -193,9 +197,10 @@ const lanternLaunchSpot = { x: -16.5, y: 2.4, z: 168.5 };
           sideSpire.position.set(0.45, h * 0.3, 0.2);
           sideSpire.rotation.z = tilt - 0.32;
           cg.add(mainSpire, sideSpire);
-          cGroup.add(cg);
+          root.add(cg);
           crystalClusters.push({ mat: cMat, phase: idx * 0.8 });
         });
+},()=>{crystalClusters.length=0});
 
         // Brass Stargazing Telescope next to Scholar
         const brassMat = new THREE.MeshStandardMaterial({ color: 0xe6b85c, roughness: 0.3, metalness: 0.72 });
@@ -290,16 +295,19 @@ detailZone(tX,tZ,root=>{
           }
         }
 });
+detailZone(tX,tZ,root=>{
+const wood=cedarMat.clone(),paper=paperLanternMat.clone();
         for (let i = 0; i < 10; i++) {
           const a = (i / 10) * Math.PI * 2;
           const r = 16.0 + (i % 2) * 4.5;
           const wlG = new THREE.Group();
           wlG.position.set(tX + Math.cos(a) * r, WATER_LEVEL + 0.05, tZ + Math.sin(a) * r);
-          const base = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.55), cedarMat);
-          const cube = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.36), paperLanternMat);
+          const base = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.55), wood);
+          const cube = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.36), paper);
           cube.position.y = 0.25;
           wlG.add(base, cube);
-          scene.add(wlG);
+          root.add(wlG);
           waterLanterns.push({ group: wlG, baseX: wlG.position.x, baseZ: wlG.position.z, phase: i * 1.1 });
         }
+},()=>{waterLanterns.length=0});
       }

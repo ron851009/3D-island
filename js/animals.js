@@ -95,6 +95,7 @@ function updateWildlife(time){
           const far=distance>(compact?30:48);
           root.visible=!state.inHouse && distance<(compact?78:120);
           if(!root.visible)continue;
+          if(far && time-item.last<.15)continue;
           if(!airborne){
             const ground=getTerrainHeight(actor.x,actor.z);
             const lift=kind==='sheep'?p.y-PASTURE_Y:p.y-ground;
@@ -108,7 +109,6 @@ function updateWildlife(time){
               p.set(actor.x,floor+lift,actor.z);
             }
           }
-          if(far && time-item.last<.15)continue;
           const delta=Math.max(.001,time-item.last);
           const speed=airborne?1:Math.hypot(actor.x-item.x,actor.z-item.z)/delta;
           item.last=time;

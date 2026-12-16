@@ -204,6 +204,8 @@ blossomTreeCoords.forEach(([tx, tz, sc], idx) => {
         canopyZones.push({ x: tx, y: ty + 3.9 * sc, z: tz, r: 2.8 * sc, halfH: 1.65 * sc });
       });
 const blossomPetals = [];
+detailZone(RUINS_X,RUINS_Z,root=>{
+
 const blossomPetalGeo = new THREE.PlaneGeometry(0.24, 0.14);
 const blossomPetalMat = new THREE.MeshBasicMaterial({
         color: 0xffd1e0, side: THREE.DoubleSide, transparent: true, opacity: 0.88
@@ -222,9 +224,10 @@ for (let i = 0; i < 48; i++) {
           swirlR: 1.0 + Math.random() * 1.4
         };
         pm.position.set(pData.baseX, pData.y, pData.baseZ);
-        scene.add(pm);
+        root.add(pm);
         blossomPetals.push(pData);
       }
+},()=>{blossomPetals.length=0});
 const cats = [];
 const catOrangeMat = new THREE.MeshStandardMaterial({ color: 0xe89448, roughness: 0.82 });
 const catCreamMat = new THREE.MeshStandardMaterial({ color: 0xfff3e2, roughness: 0.82 });

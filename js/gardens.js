@@ -122,7 +122,7 @@ function seedGardens69(){
    }
   }
   if(!sites.length||!THREE.GLTFLoader)continue;
-  loadGlbSmart(new THREE.GLTFLoader(),'plant-'+kind+'.glb',asset=>{
+  streamGarden(kind,sites,asset=>{
    let m;asset.scene.updateMatrixWorld(true);asset.scene.traverse(o=>{if(o.isMesh)m=o});
    if(!m||!m.material.map)return;
    const geo=m.geometry.clone().applyMatrix4(m.matrixWorld);
@@ -169,8 +169,8 @@ function seedGardens69(){
     skirt.instanceMatrix=mesh.instanceMatrix;skirt.frustumCulled=false;skirt.count=0;
     mesh.add(skirt);
    }
-   gardens69.push({mesh,sites,flower,x:Infinity,z:Infinity});scene.add(mesh);
-  },undefined,()=>console.warn('Plant unavailable',kind));
+   return {mesh,sites,flower,x:Infinity,z:Infinity};
+  });
  }
 }
 function updateGardens69(x,z,high,indoors){

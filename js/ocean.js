@@ -216,14 +216,17 @@ const jellyfishList = [];
         underCone.position.y = -7.0;
         skyG.add(topDisk, underCone);
 
+detailZone(SKY_ISLAND_X,SKY_ISLAND_Z,root=>{
+root.position.copy(skyG.position);const cloud=skyCloudMat.clone();
         // Fluffy glowing clouds hugging the floating island
         for (let c = 0; c < 10; c++) {
           const a = (c / 10) * Math.PI * 2;
-          const cl = new THREE.Mesh(new THREE.DodecahedronGeometry(2.6 + (c % 3) * 0.65, 1), skyCloudMat);
+          const cl = new THREE.Mesh(new THREE.DodecahedronGeometry(2.6 + (c % 3) * 0.65, 1), cloud);
           cl.scale.set(1.35, 0.55, 1.2);
           cl.position.set(Math.cos(a) * 14.2, -1.8 + (c % 2) * 0.9, Math.sin(a) * 14.2);
-          skyG.add(cl);
+          root.add(cl);
         }
+});
 
         // Golden Sky Harp Monument at center
         const skyGoldMat = new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.68, roughness: 0.25, emissive: 0x664400, emissiveIntensity: 0.3 });
@@ -277,6 +280,8 @@ const jellyfishList = [];
         scene.add(jfGroup);
         addScenicBench(137, 134, 0.65, '水母灣觀海長椅');
 
+detailZone(jfX,jfZ,root=>{
+
         // 12 Animated Bioluminescent Floating Jellyfish
         const jfPalette = [0xff85c0, 0x70e4ff, 0xc77dff, 0x80ffdb];
         for (let j = 0; j < 12; j++) {
@@ -305,9 +310,10 @@ const jellyfishList = [];
             tent.position.set(Math.cos(ta) * 0.32, -0.68, Math.sin(ta) * 0.32);
             jg.add(tent);
           }
-          scene.add(jg);
+          root.add(jg);
           jellyfishList.push({ group: jg, baseY: jy, phase: j * 0.9 });
         }
+},()=>{jellyfishList.length=0});
       }
 const picnicGroup = new THREE.Group();
 {

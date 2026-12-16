@@ -1835,6 +1835,7 @@ function animate(now) {
         // V22 Wave C: Animate Leaping Flying Fish & Colorful Songbirds
         for (let i = 0; i < flyingFishList.length; i++) {
           const ff = flyingFishList[i];
+          if(!regionalTick(ff,Math.hypot(ff.cx-state.pos.x,ff.cz-state.pos.z)-ff.rad,elapsed))continue;
           const t = elapsed * 0.85 + ff.phase;
           const fx = ff.cx + Math.cos(t) * ff.rad;
           const fz = ff.cz + Math.sin(t) * ff.rad;
@@ -1846,6 +1847,7 @@ function animate(now) {
         }
         for (let i = 0; i < songbirdsList.length; i++) {
           const sb = songbirdsList[i];
+          if(!regionalTick(sb,Math.hypot(sb.cx-state.pos.x,sb.cz-state.pos.z)-sb.rad,elapsed))continue;
           const t = elapsed * 0.65 + sb.phase;
           sb.group.position.set(
             sb.cx + Math.cos(t) * sb.rad,
@@ -2173,6 +2175,7 @@ function animate(now) {
         });
         npcs.forEach((npc) => {
           const dNow = Math.hypot(npc.x - state.pos.x, npc.z - state.pos.z);
+          if(!regionalTick(npc,dNow,elapsed))return;
           if (npc.patrolRadius > 0 && dNow > 4.6) {
             const ang = elapsed * 0.28 + npc.patrolPhase;
             const nx = npc.homeX + Math.cos(ang) * npc.patrolRadius;

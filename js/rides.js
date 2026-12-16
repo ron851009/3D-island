@@ -594,22 +594,28 @@ const skyBalloons = [];
         const railSteelMat = new THREE.MeshStandardMaterial({ color: 0xcbd2d9, metalness: 0.6, roughness: 0.35 });
         const trLampMat = new THREE.MeshBasicMaterial({ color: 0xffe999 });
         const trackSamples = 150;
-        for (let i = 0; i < trackSamples; i++) {
-          const t = i / trackSamples;
-          const pt = trainCurve.getPointAt(t);
-          const tan = trainCurve.getTangentAt(t);
-          const yaw = Math.atan2(tan.x, tan.z);
-          const tie = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.16, 0.42), trackWoodMat);
-          tie.position.set(pt.x, pt.y - 0.1, pt.z);
-          tie.rotation.y = yaw;
-          scene.add(tie);
-          if (i % 5 === 0) {
-            const groundY = Math.max(-4.0, getTerrainHeight(pt.x, pt.z));
-            const hCol = Math.max(1.2, pt.y - groundY);
-            const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, hCol, 6), trackWoodMat);
-            piling.position.set(pt.x, groundY + hCol * 0.5 - 0.15, pt.z);
-            scene.add(piling);
-          }
+        // Keep the continuous rails. Ties and piles use two draws per nearby section.
+        for(let start=0;start<trackSamples;start+=10){
+          const mid=trainCurve.getPointAt((start+5)/trackSamples);
+          detailZone(mid.x,mid.z,root=>{
+            const wood=trackWoodMat.clone();
+            const ties=new THREE.InstancedMesh(new THREE.BoxGeometry(2.15,.16,.42),wood,10);
+            const piles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.22,1,6),wood,2);
+            ties.frustumCulled=piles.frustumCulled=false;
+            const matrix=new THREE.Matrix4();
+            for(let j=0;j<10;j++){
+              const t=(start+j)/trackSamples;
+              const pt=trainCurve.getPointAt(t),tan=trainCurve.getTangentAt(t);
+              matrix.makeRotationY(Math.atan2(tan.x,tan.z)).setPosition(pt.x,pt.y-.1,pt.z);
+              ties.setMatrixAt(j,matrix);
+              if(j%5===0){
+                const ground=Math.max(-4,getTerrainHeight(pt.x,pt.z));
+                const h=Math.max(1.2,pt.y-ground);
+                piles.setMatrixAt(j/5,matrix.makeScale(1,h,1).setPosition(pt.x,ground+h*.5-.15,pt.z));
+              }
+            }
+            root.add(ties,piles);
+          });
         }
         [-0.72, 0.72].forEach((side) => {
           const rPts = [];

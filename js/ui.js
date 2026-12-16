@@ -634,6 +634,7 @@ function getQuestStatus(npcId) {
       }
 function teleportToSpot(name, x, z, fixedY, stampId) {
         if(state.cinematicTimer>0)return;
+        streamScenery(x,z,true);
         clearTravel55();
         if (state.inHouse) {
           state.inHouse = false;
