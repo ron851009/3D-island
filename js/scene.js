@@ -2,7 +2,6 @@
 const canvas = document.getElementById('game-canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -10,23 +9,40 @@ renderer.toneMappingExposure = 1.08;
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xf0b294, 0.00185);
 let highQuality = window.innerWidth >= 768;
-function applyQualitySetting() {
+// The WebGL backing store must match the same rectangle as the CSS canvas.
+// Some standalone iPhone windows report a shorter viewport after rotation.
+function islandViewport(){
+  const w=window.innerWidth,h=window.innerHeight;
+  const standalone=navigator.standalone===true || window.matchMedia?.('(display-mode: standalone)').matches;
+  const display=window.screen;
+  let extra=0;
+  if(standalone && display && /iPhone|iPod/.test(navigator.userAgent) && h>w){
+    const gap=Math.max(display.height,display.width)-h;
+    if(gap>0 && gap<=96 && Math.abs(Math.min(display.width,display.height)-w)<2)extra=gap;
+  }
+  document.documentElement.style.setProperty('--island-top-fill',extra+'px');
+  return {w,h:h+extra};
+}
+function applyQualitySetting({w,h}=islandViewport()) {
         const cap = highQuality ? 2.25 : 1.5;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
-        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setSize(w,h,false);
       }
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 960);
 function updateCameraProjection() {
-        const w = window.innerWidth;
-        const h = window.innerHeight;
+        const {w,h}=islandViewport();
         const aspect = w / Math.max(1, h);
         camera.aspect = aspect;
         // Wider cinematic framing on landscape tablets, generous vertical view on portrait phones
         camera.fov = aspect >= 1.2 ? 54 : aspect < 0.75 ? 62 : 58;
         camera.updateProjectionMatrix();
-        applyQualitySetting();
+        applyQualitySetting({w,h});
       }
 updateCameraProjection();
+window.addEventListener('pageshow',updateCameraProjection);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)requestAnimationFrame(updateCameraProjection);
+});
 const hemiLight = new THREE.HemisphereLight(0xffcfa8, 0x3b4e6b, 0.88);
 scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight(0xffb56b, 1.45);

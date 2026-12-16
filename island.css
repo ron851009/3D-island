@@ -19,7 +19,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #1a1528;
+      background: linear-gradient(#fa948a,#ffd49a);
       font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
       color: var(--text);
       touch-action: none;
@@ -2703,11 +2703,18 @@
     body.viewing .v41-mini-stack {display:none!important}
   }
 /* Keep the backdrop edge-to-edge and the controls inside the safe area. */
-html,body {background:#b97169; -webkit-text-size-adjust:100%}
-#game-container,#start-screen {height:100dvh}
+html,body {-webkit-text-size-adjust:100%}
+#game-container,#start-screen {
+  top:calc(0px - var(--island-top-fill,0px));
+  bottom:0;
+  height:auto;
+}
+@media (display-mode:standalone), (display-mode:fullscreen) {
+  #game-container,#start-screen {position:absolute}
+}
 #game-canvas {height:100%!important;width:100%!important}
 #start-screen {
-  padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+  padding:max(8px,env(safe-area-inset-top),var(--island-top-fill,0px)) max(12px,env(safe-area-inset-right))
           max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
 }
 #start-screen .overlay-card {
