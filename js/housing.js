@@ -549,6 +549,7 @@ function createBuildMesh(type) {
           g.userData.carouselSpin = spinG;
         }
         if(type==='bench')fitBuildBench(g);
+        if(type==='sakura')fitBuildSakura(g);
         if(!bounds57.has(type)){
           const box=new THREE.Box3().setFromObject(g),mid=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
           bounds57.set(type,{dx:mid.x,dz:mid.z,w:size.x/2,d:size.z/2});

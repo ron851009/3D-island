@@ -192,6 +192,7 @@ function addCypress(tx, tz, s) {
           m.material.color.setHex([0x365b42,0x43694b,0x52784e][i]);
         });
         g.add(tr, t1, t2, t3);
+        islandTrees.push({group:g,kind:islandTrees.length%3===1?"cypress-b":"cypress-a",height:6});
         scene.add(g);
         colliders.push({ x: tx, z: tz, r: 0.45 * s });
       }

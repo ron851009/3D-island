@@ -200,6 +200,7 @@ blossomTreeCoords.forEach(([tx, tz, sc], idx) => {
           tg.add(registerVistaOccluder(puff,true,.2));
         });
         scene.add(tg);
+        islandTrees.push({group:tg,kind:"sakura-"+"abc"[idx%3],height:5.65*sc});
         colliders.push({ x: tx, z: tz, r: 0.55 * sc });
         canopyZones.push({ x: tx, y: ty + 3.9 * sc, z: tz, r: 2.8 * sc, halfH: 1.65 * sc });
       });

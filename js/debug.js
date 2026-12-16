@@ -147,4 +147,4 @@ window.onload = () => {
         animate(lastTime);
       };
 
-loadVillageFixtures();startModels();document.getElementById('start-btn').disabled=false;
+loadVillageFixtures();loadIslandFeatures();startModels();document.getElementById('start-btn').disabled=false;

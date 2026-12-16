@@ -1,4 +1,98 @@
 'use strict';
+// Static trees keep their original groups, yaw, collisions and petal emitters.
+const islandTrees=[];
+let sakuraSource=null;
+function featureMesh(src,name,height){
+  const mesh=src.clone();
+  mesh.name=name;
+  mesh.material=src.material.clone();
+  mesh.material.metalness=0;
+  mesh.material.roughness=1;
+  mesh.material.onBeforeCompile=plantTone69;
+  mesh.castShadow=mesh.receiveShadow=true;
+  const b=src.geometry.boundingBox;
+  mesh.scale.setScalar(height/(b.max.y-b.min.y));
+  mesh.position.set(0,-b.min.y*mesh.scale.y,0);
+  return mesh;
+}
+function fitBuildSakura(group){
+  if(!sakuraSource)return;
+  const tree=featureMesh(sakuraSource,'sakura-a',4.12);
+  tree.scale.x*=.86;
+  group.clear();
+  group.add(tree);
+}
+function mountIslandTrees(kind,src){
+  for(const {group,kind:key,height} of islandTrees){
+    if(kind!==key)continue;
+    const tree=featureMesh(src,key,height);
+    const {x,z}=group.position,h=height*group.scale.y;
+    const b=src.geometry.boundingBox;
+    group.position.y=treeGround(x,z)-.045*h;
+    fitPineBase(tree,group,b.max.y-b.min.y,b.min.y,h,0);
+    for(const old of group.children){
+      for(const list of [vistaOccluders,vistaTreeOccluders]){
+        const at=list.indexOf(old);
+        if(at>=0)list.splice(at,1);
+      }
+    }
+    group.clear();
+    group.add(registerVistaOccluder(tree,true,.18));
+    tree.material.onBeforeCompile=plantTone69;
+    batchFar(key,tree);
+  }
+  if(kind==='sakura-a'){
+    sakuraSource=src;
+    for(const entry of [...placedBuilds,...indoorBuilds]){
+      if(entry.type==='sakura')fitBuildSakura(entry.mesh);
+    }
+    if(state.selectedBuildId==='sakura'&&buildGhostHolder.children.length)refreshBuildGhost();
+  }
+}
+function mountMill(tower,rotor,pivot,h,base){
+  if(!pivot?.parent)return;
+  const parent=pivot.parent;
+  const body=featureMesh(tower,'mill-tower',h);
+  const sails=featureMesh(rotor,'mill-rotor',h*.89);
+  body.position.y+=base;
+  sails.position.y-=h*.445;
+  // Measured shaft centre in tower-height units. Only the hub overlaps it.
+  const axis=new THREE.Vector3(-.008*h,base+.703*h,.284*h);
+  for(const old of parent.children.slice()){
+    if(old!==pivot&&old!==wmFoundation)parent.remove(old);
+  }
+  parent.add(registerVistaOccluder(body,false,.22));
+  body.material.onBeforeCompile=plantTone69;
+  pivot.clear();
+  pivot.position.copy(axis);
+  pivot.add(sails);
+}
+function loadIslandFeatures(){
+  const mills={};
+  const kinds=new Set(islandTrees.map(t=>t.kind));
+  kinds.add('sakura-a');
+  kinds.add('mill-tower');
+  kinds.add('mill-rotor');
+  for(const kind of kinds){
+    const file=kind+'.glb';
+    modelFiles.add(file);
+    loadGlbSmart(new THREE.GLTFLoader(),file,asset=>{
+      const src=asset.scene.getObjectByProperty('isMesh',true);
+      if(!src?.material?.map)return;
+      src.geometry.computeBoundingBox();
+      const size=src.geometry.boundingBox.getSize(new THREE.Vector3());
+      if(!size.toArray().every(n=>Number.isFinite(n)&&n>0))return;
+      if(!kind.startsWith('mill-'))return mountIslandTrees(kind,src);
+      mills[kind]=src;
+      const tower=mills['mill-tower'],rotor=mills['mill-rotor'];
+      if(tower&&rotor){
+        mountMill(tower,rotor,wmBlades,9.55,.76);
+        mountMill(tower,rotor,outerWindmillBlades,11.2,-.12);
+      }
+    },undefined,()=>console.warn('Using original scenery',kind));
+  }
+}
+
 // Static village fixtures share geometry and textures. Retain the original
 // scene objects until their corresponding GLB has loaded and passed validation.
 const villageFixtures=new Map();
