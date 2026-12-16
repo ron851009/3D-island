@@ -1,0 +1,639 @@
+'use strict';
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4e2e20, map: woodGrainTex, bumpMap: woodGrainTex, bumpScale: 0.08, roughness: 0.92 });
+const pineLeafMat = new THREE.MeshStandardMaterial({ color: 0x2c5730, roughness: 0.86 });
+const pineLeafLightMat = new THREE.MeshStandardMaterial({ color: 0x52823c, roughness: 0.82 });
+const cypressMat = new THREE.MeshStandardMaterial({ color: 0x2a4f34, roughness: 0.88 });
+const canopyZones = [];
+const vistaOccluders = [];
+const vistaTreeOccluders = [];
+const groveMask=new Uint8Array(768*512).fill(255);
+function shadeRoot(x,z,r){
+        const cx=(x+192)*2-.5,cy=(z+160)*2-.5,R=r*2;
+        for(let j=Math.max(0,Math.floor(cy-R));j<=cy+R&&j<512;j++)
+          for(let i=Math.max(0,Math.floor(cx-R));i<=cx+R&&i<768;i++){
+            const q=Math.max(0,1-((i-cx)**2+(j-cy)**2)/(R*R));
+            groveMask[j*768+i]=Math.min(groveMask[j*768+i],255-88*q*q);
+          }
+      }
+const islandTreeNight={value:0};
+function tuneTree(shader,profile){
+        shader.uniforms.treeNight=islandTreeNight;
+        const grade={
+          pine:'mix(vec3(.80,1.00,.86),vec3(.69,.90,1.09),bark)',
+          broad:'mix(vec3(1.04,1.04,.94),vec3(.98,1.03,1.04),bark)',
+          stone:'vec3(1.0)',palm:'mix(vec3(1.02,1.04,.96),vec3(.99,1.01,1.00),bark)'
+        }[profile];
+        const strength=profile==='stone'?'0.0':profile==='pine'?'.53':profile==='broad'?'.23':'.14';
+        shader.fragmentShader='uniform float treeNight;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+          #include <map_fragment>
+          vec3 pigment=sqrt(max(diffuseColor.rgb,vec3(0.0)));
+          float bark=smoothstep(.0,.10,pigment.r-pigment.g);
+          float tone=dot(pigment,vec3(.27,.62,.11));
+          vec3 paint=pigment*${grade};
+          vec3 foliage=mix(vec3(.215,.32,.245),vec3(.80,.86,.43),smoothstep(.14,.91,tone));
+          vec3 timber=mix(vec3(.32,.239,.183),vec3(.83,.65,.40),smoothstep(.14,.92,tone));
+          paint=mix(paint,mix(foliage,timber,bark),${strength});
+          paint=mix(paint,vec3(dot(paint,vec3(.27,.62,.11))),.11);
+          paint=paint*.86+vec3(.093,.093,.083);
+          diffuseColor.rgb=paint*paint;
+        `).replace('#include <fog_fragment>',`
+          vec3 duskTint=mix(vec3(1.),vec3(.39,.50,.74),treeNight);
+          vec3 basePaint=paint*duskTint;
+          float sceneLight=dot(gl_FragColor.rgb,vec3(.27,.62,.11));
+          float paperLight=dot(basePaint,vec3(.27,.62,.11));
+          float relief=clamp((sceneLight+.10)/(paperLight+.10),.84,1.17);
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,basePaint*relief,.78);
+          #include <fog_fragment>
+        `);
+      }
+function pineTone(shader){tuneTree(shader,'pine')}
+function broadTone(shader){tuneTree(shader,'broad')}
+function palmTone(shader){tuneTree(shader,'palm')}
+function fitPineBase(tree,group,unit,base,h,offset){
+        // Share crown data; deform only the per-instance position stream.
+        const original=tree.geometry, geo=new THREE.BufferGeometry();
+        geo.setIndex(original.index);
+        for(const [name,attr] of Object.entries(original.attributes))
+          geo.setAttribute(name,name==='position'?attr.clone():attr);
+        const p=geo.attributes.position,cos=Math.cos(group.rotation.y),sin=Math.sin(group.rotation.y);
+        const {x,z}=group.position,center=treeGround(x,z);
+        for(let i=0;i<p.count;i++){
+          const f=(p.getY(i)-base)/unit;
+          if(f>=.22)continue;
+          const dx=(p.getX(i)/unit-offset)*h,dz=p.getZ(i)*h/unit;
+          const fall=treeGround(x+dx*cos+dz*sin,z+dz*cos-dx*sin)-center;
+          const weight=1-smoothstep(.035,.22,f);
+          p.setY(i,p.getY(i)+Math.min(.075*h,fall)*unit/h*weight);
+        }
+        geo.computeBoundingSphere();
+        tree.geometry=geo;
+      }
+function softenCrown(mesh,phase){
+        const p=mesh.geometry.attributes.position;
+        for(let i=0;i<p.count;i++){
+          const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+          const k=1+.065*Math.sin(x*5+phase)*Math.cos(4*z-y*3);
+          p.setXYZ(i,x*k,y*k,z*k);
+        }
+        // Smooth duplicate vertices along the rounded foliage surface.
+        const normals=mesh.geometry.attributes.normal;
+        for(let i=0;i<p.count;i++){
+          const v=new THREE.Vector3().fromBufferAttribute(p,i).normalize();
+          normals.setXYZ(i,v.x,v.y,v.z);
+        }
+        mesh.receiveShadow=true;
+      }
+function palmCrown(group,x,y,r){
+        const coords=[],colors=[];
+        for(let i=0;i<9;i++){
+          const angle=i*2.4,span=r*(i<6?1:.72);
+          const geo=new THREE.PlaneGeometry(1,1,4,12),p=geo.attributes.position;
+          for(let j=0;j<p.count;j++){
+            const u=p.getX(j)*2,t=.5-p.getY(j);
+            const width=(.025+.36*Math.pow(Math.sin(Math.PI*t),.65))*(j%2?.87:1);
+            p.setXYZ(j,u*width,span*((i<6?.46:.63)*Math.sin(t*2.8)-t*t*(i<6?.48:.12))-.13*Math.abs(u),t*span);
+          }
+          geo.rotateY(angle);
+          const tint=.84+.078*(i%3);
+          for(const n of geo.index.array){
+            coords.push(p.getX(n),p.getY(n),p.getZ(n));
+            colors.push(tint,tint,1);
+          }
+          geo.dispose();
+        }
+        const fan=new THREE.BufferGeometry();
+        fan.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
+        fan.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+        fan.computeVertexNormals();
+        const leaf=new THREE.Mesh(fan,palmLeafMat);
+        leaf.position.set(x,y,0);
+        leaf.castShadow=leaf.receiveShadow=true;
+        registerVistaOccluder(leaf,true,.24);
+        leaf.material.vertexColors=true;
+        group.add(leaf);
+      }
+const pineSites = [];
+function addUmbrellaPine(tx, tz, s, kind, yaw) {
+        const ty = treeGround(tx, tz);
+        if (ty < 1.8) return;
+        shadeRoot(tx,tz,2.55*s);
+        const g = new THREE.Group();
+        g.position.set(tx, ty - 0.25, tz);
+        g.rotation.y = Math.random() * Math.PI * 2;
+        g.scale.setScalar(s);
+
+        // Taller graceful leaning trunk so traveler walks cleanly underneath without camera clipping
+        const lowerTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.48, 3.8, 8), trunkMat);
+        lowerTrunk.position.set(0, 1.1, 0);
+        lowerTrunk.rotation.z = 0.08;
+        lowerTrunk.castShadow = true;
+        const upperTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 2.8, 8), trunkMat);
+        upperTrunk.position.set(-0.24, 3.85, 0.06);
+        upperTrunk.rotation.z = -0.14;
+        upperTrunk.castShadow = true;
+
+        // Wide layered umbrella canopy pads raised for clear third-person sightlines
+        const pad1 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.15, 0), pineLeafMat);
+        pad1.position.set(-0.1, 5.35, 0.1);
+        pad1.scale.set(1.25, 0.42, 1.1);
+        pad1.castShadow = true;
+        const pad2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55, 0), pineLeafLightMat);
+        pad2.position.set(1.3, 4.8, -0.5);
+        pad2.scale.set(1.15, 0.38, 1.0);
+        pad2.castShadow = true;
+        const pad3 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35, 0), pineLeafLightMat);
+        pad3.position.set(-1.35, 5.0, 0.55);
+        pad3.scale.set(1.1, 0.36, 0.95);
+        {
+          registerVistaOccluder(lowerTrunk,true,0.16); registerVistaOccluder(upperTrunk,true,0.16);
+          registerVistaOccluder(pad1, true, 0.22);
+          registerVistaOccluder(pad2, true, 0.22);
+          registerVistaOccluder(pad3, true, 0.22);
+        }
+        g.add(lowerTrunk, upperTrunk, pad1, pad2, pad3);
+        scene.add(g);
+        const body = {x:tx,z:tz,r:0.7*s};
+        const crown = {x:tx,y:ty+4.9*s,z:tz,r:2.9*s,halfH:1.55*s};
+        colliders.push(body);
+        canopyZones.push(crown);
+        pineSites.push({g,tx,ty,tz,s,kind,yaw,body,crown});
+      }
+function addCypress(tx, tz, s) {
+        const ty = treeGround(tx, tz);
+        if (ty < 1.8) return;
+        const g = new THREE.Group();
+        shadeRoot(tx,tz,1.45*s);
+        g.position.set(tx, ty - 0.35, tz);
+        g.rotation.y=tx*1.45+tz;
+        g.scale.setScalar(s);
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 2.2, 5), trunkMat);
+        tr.position.y = 0.5;
+        // Organic 3-tier sculpted cypress foliage (no traffic-cone look!)
+        const t1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.76, 1), cypressMat);
+        t1.scale.set(0.95, 2.1, 0.95);
+        t1.position.y = 2.45;
+        t1.castShadow = true;
+        const t2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.62, 1), cypressMat);
+        t2.scale.set(0.9, 2.0, 0.9);
+        t2.position.set(0.05, 4.15, -0.04);
+        t2.castShadow = true;
+        const t3 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.38, 1), cypressMat);
+        t3.scale.set(0.85, 1.9, 0.85);
+        t3.position.set(-0.03, 5.45, 0.02);
+        {
+          registerVistaOccluder(tr,true,0.16);
+          registerVistaOccluder(t1, true, 0.22);
+          registerVistaOccluder(t2, true, 0.22);
+          registerVistaOccluder(t3, true, 0.22);
+        }
+        [t1,t2,t3].forEach((m,i)=>{
+          softenCrown(m,tx+i);
+          m.scale.x*=1.19;m.scale.z*=1.15;
+          m.material.color.setHex([0x365b42,0x43694b,0x52784e][i]);
+        });
+        g.add(tr, t1, t2, t3);
+        scene.add(g);
+        colliders.push({ x: tx, z: tz, r: 0.45 * s });
+      }
+const pineSpots = [
+        [6.5, 19.5, 1.35], [-11, 13, 1.05], [-16, 6, 1.15], [14, 6, 1.0],
+        [-24, -22, 1.2], [-16, -28, 1.1], [22, -22, 1.05], [27, -7, 1.1],
+        [-5, -18, 0.95], [-34, 4, 1.1], [19, -30, 0.95], [7, -30, 0.9]
+      ];
+const pineLayout = [['b',0.7],['b',2.9],['b',2.2],['b',-0.5],
+        ['c',0.4],['b',0.31],['a',-1.1],['b',0.2],
+        ['b',2.7],['a',3.4],['d',0],['a',1.3]];
+pineSpots.forEach((p,i)=>addUmbrellaPine(...p,...pineLayout[i]));
+function loadIslandPines(){
+        if(!THREE.GLTFLoader)return;
+        const loader=new THREE.GLTFLoader();
+        // Height and lower trunk center in units of total model height.
+        const shape={a:[6.36,-0.35],b:[6.35,0],c:[7.5,0],d:[4.68,0.46]};
+        for(const kind of Object.keys(shape)){
+          loadGlbSmart(loader,'pine-'+kind+'.glb',asset=>{
+            const source=asset.scene.getObjectByProperty('isMesh',true);
+            if(!source || !source.material.map)return;
+            const geo=source.geometry;
+            geo.computeBoundingBox();
+            const box=geo.boundingBox, unit=box.max.y-box.min.y;
+            if(!(unit>0))return;
+            const [height,offset]=shape[kind];
+            for(const {g,tx,ty,tz,s,kind:k,yaw,body,crown} of pineSites){
+              if(k!==kind)continue;
+              const h=height*s;
+              const dx=(getTerrainHeight(tx+1,tz)-getTerrainHeight(tx-1,tz))/2;
+              const dz=(getTerrainHeight(tx,tz+1)-getTerrainHeight(tx,tz-1))/2;
+              // D reaches along local -X, out over the falling ground.
+              const angle=(kind==='d'||(kind==='c'&&Math.hypot(dx,dz)>0.32))?Math.atan2(-dz,dx):yaw;
+              const tree=source.clone();
+              tree.scale.setScalar(height/unit);
+              tree.position.set(-offset*height,-box.min.y*height/unit,0);
+              tree.castShadow=tree.receiveShadow=true;
+              tree.name='IslandPine-'+kind;
+              const old=g.children.slice();
+              for(const part of old){
+                for(const list of [vistaOccluders,vistaTreeOccluders]){
+                  const ix=list.indexOf(part);
+                  if(ix>=0)list.splice(ix,1);
+                }
+                g.remove(part);
+                part.geometry.dispose();
+                part.material.dispose();
+              }
+              g.rotation.y=angle;
+              g.position.y=ty-h*.053;
+              fitPineBase(tree,g,unit,box.min.y,h,offset);
+              g.add(registerVistaOccluder(tree,true,0.17));
+              tree.material.onBeforeCompile=pineTone;
+              tree.material.roughness=1;batchFar('pine'+kind,tree);
+              body.r=h*(kind==='d'?0.205:0.166);
+              body.maxY=g.position.y+h*0.82;
+              body.minY=ty-1.5;
+              crown.y=g.position.y+h*0.7;
+              crown.r=h*0.61;
+              crown.halfH=h*0.31;
+              crown.x=tx-offset*h*Math.cos(angle);
+              crown.z=tz+offset*h*Math.sin(angle);
+              // Low limbs: local center, radius and vertical interval as fractions of height.
+              const limbs={
+                a:[[0.23,0.11,0.31,0.49],[0.41,0.11,0.34,0.51]],
+                b:[],
+                c:[[-0.22,0.115,0.24,0.42],[-0.39,0.10,0.26,0.43]],
+                d:[[-0.22,0.13,0.28,0.57],[-0.43,0.13,0.27,0.55],
+                   [-0.64,0.13,0.28,0.57],[-0.85,0.12,0.22,0.5],
+                   [-1.04,0.12,0.16,0.37],[-1.18,0.09,0.12,0.30]]
+              };
+              for(const [t,r,lo,hi] of limbs[kind]){
+                colliders.push({x:tx+t*h*Math.cos(angle),z:tz-t*h*Math.sin(angle),
+                  r:h*r,minY:g.position.y+h*lo,maxY:g.position.y+h*hi});
+              }
+            }
+          },undefined,err=>console.warn('Keeping original pine',kind,err));
+        }
+      }
+loadIslandPines();
+const cypressSpots = [
+        [17, 10, 1.1], [20, 8, 0.95], [23, 12, 1.05], [-17, 21, 1.0],
+        [-13, 23, 0.85], [16, -25, 0.9], [2, -26, 0.95], [-26, -14, 1.05],
+        [-32, -16, 0.9], [29, -17, 1.1], [32, -13, 0.9]
+      ];
+cypressSpots.forEach(([x, z, s]) => addCypress(x, z, s));
+const flowerColors = [0xff5e4d, 0xffd15c, 0xfff7e6, 0xba8cff, 0xff94b4];
+const stemGeo = new THREE.CylinderGeometry(0.02, 0.028, 0.52, 4);
+stemGeo.translate(0, 0.2, 0);
+const stemMat = new THREE.MeshStandardMaterial({ color: 0x3b6e32, roughness: 0.9 });
+const petalGeo = new THREE.CylinderGeometry(0.18, 0.05, 0.06, 5);
+const petalMat = new THREE.MeshStandardMaterial({ roughness: 0.65, flatShading: true });
+const centerGeo = new THREE.SphereGeometry(0.055, 6, 5);
+const centerMat = new THREE.MeshStandardMaterial({ color: 0xffc436, emissive: 0x553300, roughness: 0.5 });
+const flowerMax = 1500;
+const stemInst = new THREE.InstancedMesh(stemGeo, stemMat, flowerMax);
+const petalInst = new THREE.InstancedMesh(petalGeo, petalMat, flowerMax);
+const centerInst = new THREE.InstancedMesh(centerGeo, centerMat, flowerMax);
+const dummy = new THREE.Object3D();
+const tmpColor = new THREE.Color();
+const upVec = new THREE.Vector3(0, 1, 0);
+let placed = 0;
+const richFlowerPalette = [0xff5834, 0xffc832, 0x7b74ff, 0xff78a8, 0xfff5dc, 0xff8c2b];
+for (let patch = 0; patch < 260 && placed < flowerMax; patch++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 3 + Math.random() * 54;
+        let cx, cz;
+        if (patch < 55) {
+          cx = (Math.random() - 0.5) * 32;
+          cz = 8 + Math.random() * 24;
+        } else if (patch < 85) {
+          cx = 24 + (Math.random() - 0.5) * 24;
+          cz = 68 + (Math.random() - 0.5) * 24;
+        } else if (patch < 115) {
+          cx = -76 + (Math.random() - 0.5) * 32;
+          cz = 12 + (Math.random() - 0.5) * 32;
+        } else {
+          cx = Math.cos(a) * r;
+          cz = Math.sin(a) * r;
+        }
+        const cy = getTerrainHeight(cx, cz);
+        if (cy < 1.75 || cy > 18.5) continue;
+        const patchHex = richFlowerPalette[patch % richFlowerPalette.length];
+        const perPatch = 5 + Math.floor(Math.random() * 6);
+        for (let k = 0; k < perPatch && placed < flowerMax; k++) {
+          const fx = cx + (Math.random() - 0.5) * 3.0;
+          const fz = cz + (Math.random() - 0.5) * 3.0;
+          if (getPathDistance(fx, fz) < 1.75) continue; // Keep dirt trail clean
+          const fy = getTerrainHeight(fx, fz);
+          if (fy < 1.8 || fy > 16.0) continue;
+          const norm = getTerrainNormal(fx, fz);
+          if (norm.y < 0.72) continue;
+          const sc = 0.75 + Math.random() * 0.55;
+
+          dummy.position.set(fx, fy - 0.06, fz);
+          dummy.quaternion.setFromUnitVectors(upVec, norm);
+          dummy.rotateY(Math.random() * Math.PI * 2);
+          dummy.scale.setScalar(sc);
+          dummy.updateMatrix();
+          stemInst.setMatrixAt(placed, dummy.matrix);
+
+          // Blossom sits at top of stem
+          const topPos = new THREE.Vector3(fx, fy - 0.06, fz).addScaledVector(norm, 0.45 * sc);
+          dummy.position.copy(topPos);
+          dummy.updateMatrix();
+          petalInst.setMatrixAt(placed, dummy.matrix);
+          tmpColor.setHex(patchHex);
+          petalInst.setColorAt(placed, tmpColor);
+
+          dummy.position.copy(topPos).addScaledVector(norm, 0.03 * sc);
+          dummy.updateMatrix();
+          centerInst.setMatrixAt(placed, dummy.matrix);
+          placed++;
+        }
+      }
+stemInst.count = placed;
+petalInst.count = placed;
+centerInst.count = placed;
+scene.add(stemInst, petalInst, centerInst);
+function createGrassTuftGeometry() {
+        const positions = [];
+        const heights = [];
+        const blades = 4;
+        for (let b = 0; b < blades; b++) {
+          const ang = (b / blades) * Math.PI * 2 + (b % 2) * 0.4;
+          const lean = 0.14 + (b % 2) * 0.08;
+          const h = 0.52 + (b % 3) * 0.13;
+          const w = 0.048;
+          const ox = Math.cos(ang) * 0.07;
+          const oz = Math.sin(ang) * 0.07;
+          const px = -Math.sin(ang) * w;
+          const pz = Math.cos(ang) * w;
+          const tx = ox + Math.cos(ang) * lean;
+          const tz = oz + Math.sin(ang) * lean;
+          // Triangle blade
+          positions.push(
+            ox - px, -0.08, oz - pz,
+            ox + px, -0.08, oz + pz,
+            tx, h, tz
+          );
+          heights.push(0.0, 0.0, 1.0);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('aHeight', new THREE.Float32BufferAttribute(heights, 1));
+        return geo;
+      }
+const grassUniforms = {
+        uTime: { value: 0 },
+        uNightMix: { value: 0 },
+        uPlayerPos: { value: new THREE.Vector3(0, 5, 25) }
+      };
+const grassTuftGeo = createGrassTuftGeometry();
+const grassMat = new THREE.ShaderMaterial({
+        uniforms: grassUniforms,
+        side: THREE.DoubleSide,
+        vertexShader: `
+          uniform float vista; attribute float aHeight;
+          uniform float uTime;
+          uniform vec3 uPlayerPos;
+          varying float vH;
+          varying vec3 vWorldP;
+          void main() {
+            vH = aHeight;
+            vec4 worldInst = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+            vec3 pos = position;
+            if(vista>.5 && worldInst.z>25. && worldInst.z<42. && abs(worldInst.x+clamp((32.-worldInst.z)*.33,0.,2.))<1.35){gl_Position=vec4(2.,2.,2.,1.);return;}
+            float wave = sin(uTime * 2.3 + worldInst.x * 0.24 + worldInst.z * 0.19) * 0.19 * vH * vH;
+            float gust = sin(uTime * 1.15 + worldInst.x * 0.075 - worldInst.z * 0.055) * 0.13 * vH * vH;
+            vec2 toBlade = worldInst.xz - uPlayerPos.xz;
+            float pDist = length(toBlade);
+            float pushAmt = (1.0-smoothstep(0.25,1.85,pDist)) * 0.46 * vH;
+            vec2 pushDir = pDist > 0.01 ? (toBlade / pDist) : vec2(1.0, 0.0);
+            pos.x += wave + gust + pushDir.x * pushAmt;
+            pos.z += (wave + gust) * 0.55 + pushDir.y * pushAmt;
+            pos.y -= pushAmt * 0.22;
+            vec4 wp = modelMatrix * instanceMatrix * vec4(pos, 1.0);
+            vWorldP = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float vista; uniform float uNightMix;
+          uniform vec3 uPlayerPos;
+          varying float vH;
+          varying vec3 vWorldP;
+          void main() {
+            vec3 dayBase = vec3(0.15, 0.34, 0.15);
+            vec3 dayTip = mix(vec3(.51,.69,.34),vec3(.77,.81,.41),.5+.5*sin(vWorldP.x*.43+sin(vWorldP.z*.57)));
+            vec3 nightBase = vec3(0.06, 0.13, 0.20);
+            vec3 nightTip = vec3(0.18, 0.35, 0.42);
+            vec3 base = mix(dayBase, nightBase, uNightMix);
+            vec3 tip = mix(dayTip, nightTip, uNightMix);
+            vec3 col = mix(base, tip, pow(vH, 0.85));
+            float dLantern = length(vWorldP - uPlayerPos);
+            float lanternGlow = smoothstep(8.5, 0.6, dLantern) * (0.28 + uNightMix * 0.65);
+            col += vec3(0.95, 0.64, 0.24) * lanternGlow * (0.35 + vH * 0.65);
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+const grassMax = 5600;
+const grassInst = new THREE.InstancedMesh(grassTuftGeo, grassMat, grassMax);
+let grassPlaced = 0;
+for (let i = 0; i < 12000 && grassPlaced < grassMax; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 2.0 + Math.random() * 58;
+        let gx, gz;
+        if (i < 1800) {
+          gx = (Math.random() - 0.5) * 38;
+          gz = 4 + Math.random() * 28;
+        } else if (i < 2600) {
+          gx = 24 + (Math.random() - 0.5) * 30;
+          gz = 68 + (Math.random() - 0.5) * 30;
+        } else if (i < 3500) {
+          gx = -76 + (Math.random() - 0.5) * 42;
+          gz = 12 + (Math.random() - 0.5) * 42;
+        } else {
+          gx = Math.cos(a) * r;
+          gz = Math.sin(a) * r;
+        }
+        if (getPathDistance(gx, gz) < 1.55) continue;
+        if (Math.hypot(gx + 10.5, gz - 13.5) < 4.5) continue;
+        if (Math.hypot(gx + 76, gz - 12) < 12.2) continue;
+        const gy = getTerrainHeight(gx, gz);
+        if (gy < 1.65 || gy > 19.5) continue;
+        const norm = getTerrainNormal(gx, gz);
+        if (norm.y < 0.72) continue;
+        dummy.position.set(gx, gy - 0.05, gz);
+        dummy.quaternion.setFromUnitVectors(upVec, norm);
+        dummy.rotateY(Math.random() * Math.PI * 2);
+        dummy.scale.set(0.95 + Math.random() * 0.85, 1.05 + Math.random() * 1.15, 0.95 + Math.random() * 0.85);
+        dummy.updateMatrix();
+        grassInst.setMatrixAt(grassPlaced, dummy.matrix);
+        grassPlaced++;
+      }
+grassInst.count = grassPlaced;
+scene.add(grassInst);
+const fencePostMat = new THREE.MeshStandardMaterial({ color: 0x6b432b, roughness: 0.9 });
+const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd6b582, roughness: 0.85 });
+function addRopeFence(points) {
+        const postTops = [];
+        points.forEach(([fx, fz]) => {
+          const fy = getTerrainHeight(fx, fz);
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 2.0, 6), fencePostMat);
+          post.position.set(fx, fy + 0.1, fz);
+          post.castShadow = true;
+          scene.add(post);
+          postTops.push(new THREE.Vector3(fx, fy + 0.88, fz));
+        });
+        for (let i = 0; i < postTops.length - 1; i++) {
+          const a = postTops[i], b = postTops[i + 1];
+          const segs = 5;
+          let prevPt = a;
+          for (let s = 1; s <= segs; s++) {
+            const t = s / segs;
+            const pt = a.clone().lerp(b, t);
+            pt.y -= Math.sin(t * Math.PI) * 0.24;
+            const segLen = prevPt.distanceTo(pt);
+            const segMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, segLen + 0.03, 5), ropeMat);
+            segMesh.position.copy(prevPt).lerp(pt, 0.5);
+            segMesh.quaternion.setFromUnitVectors(upVec, pt.clone().sub(prevPt).normalize());
+            scene.add(segMesh);
+            prevPt = pt;
+          }
+        }
+      }
+addRopeFence([[6.2, 22.5], [7.8, 19.5], [9.2, 16.5]]);
+addRopeFence([[-4.8, 17.5], [-6.8, 14.5], [-8.8, 11.5]]);
+function addSignpost(sx, sz, rotY) {
+        const sy = getTerrainHeight(sx, sz);
+        const sg = new THREE.Group();
+        sg.position.set(sx, sy, sz);
+        sg.rotation.y = rotY;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.9, 6), fencePostMat);
+        pole.position.y = 0.65;
+        const board1 = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.28, 0.09), fencePostMat);
+        board1.position.set(0.32, 1.82, 0);
+        const board2 = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.25, 0.09), fencePostMat);
+        board2.position.set(-0.28, 1.44, 0);
+        board2.rotation.y = 0.35;
+        sg.add(pole, board1, board2);
+        scene.add(sg);
+      }
+addSignpost(5.8, 11.5, -0.3);
+addSignpost(14.5, -22.5, 0.5);
+const lanternPosts = [];
+const lanternSpots = [
+        [-2.2, 21], [3.5, 11], [7.8, -6], [10.8, -16], [8.5, -23.5],
+        [-24.5, -8.5], [15.2, 15.8], [-11.5, 18.5]
+      ];
+const postMat = new THREE.MeshStandardMaterial({ color: 0x4f3526, roughness: 0.9 });
+const lanternBulbMat = new THREE.MeshStandardMaterial({
+        color: 0xffebb3,
+        emissive: 0xffa630,
+        emissiveIntensity: 0.95,
+        roughness: 0.25
+      });
+const haloMat = new THREE.MeshBasicMaterial({
+        color: 0xffcf70,
+        transparent: true,
+        opacity: 0.26,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+lanternSpots.forEach(([lx, lz]) => {
+        const ly = getTerrainHeight(lx, lz);
+        if (ly < 0.5) return;
+        const lg = new THREE.Group();
+        lg.position.set(lx, ly, lz);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 3.6, 6), postMat);
+        pole.position.y = 0.6;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 0.08), postMat);
+        arm.position.set(0.28, 2.32, 0);
+        const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), lanternBulbMat);
+        bulb.position.set(0.54, 2.08, 0);
+        const halo = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 10), haloMat);
+        halo.position.copy(bulb.position);
+        lg.add(pole, arm, bulb, halo);
+        scene.add(lg);
+        lanternPosts.push({ halo });
+      });
+const rockGeo = new THREE.DodecahedronGeometry(1.0, 1);
+const rockMat = new THREE.MeshStandardMaterial({ color: 0x7b7882, map: terrainDetailTex, bumpMap: terrainDetailTex, bumpScale: 0.08, roughness: 0.94 });
+const mossCapGeo = new THREE.SphereGeometry(0.98, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.54);
+const mossCapMat = new THREE.MeshStandardMaterial({ color: 0x5d8d42, map: terrainDetailTex, roughness: 0.92 });
+const rockSpots = [
+        [24, 10, 2.1], [32, 16, 1.8], [-28, 18, 2.0], [-36, -2, 1.9],
+        [18, -32, 2.4], [4, -34, 2.0], [-14, -38, 2.2], [40, -6, 2.3],
+        [-8, 36, 1.6], [14, 26, 1.4], [22, -24, 1.8], [-34, -24, 2.0],
+        [74,22,1.25],[62,23,1.65],[59,29,2.35]
+      ];
+const stoneSites=[];
+const coastalBlocks=[];
+function clearOfRocks(x,z){
+        return coastalBlocks.every(c=>Math.hypot(x-c.x,z-c.z)>c.r+2.6);
+      }
+function stoneTone(shader){tuneTree(shader,'stone')}
+rockSpots.forEach(([rx, rz, rs], idx) => {
+        const ry = getTerrainHeight(rx, rz);
+        const rg = new THREE.Group();
+        // Sink boulder deeply into hillside so bottom never sticks out
+        rg.position.set(rx, ry - rs * 0.22, rz);
+        rg.rotation.y = idx * 1.1;
+        const baseRock = new THREE.Mesh(rockGeo, rockMat);
+        baseRock.scale.set(rs * 1.22, rs * 0.68, rs * 1.05);
+        baseRock.receiveShadow = true;
+        baseRock.castShadow = true;
+        const grassCap = new THREE.Mesh(mossCapGeo, mossCapMat);
+        grassCap.scale.set(rs * 1.18, rs * 0.64, rs * 1.02);
+        grassCap.position.y = rs * 0.08;
+        grassCap.receiveShadow = true;
+        rg.add(baseRock, grassCap);
+        vistaTreeOccluders.push(registerVistaOccluder(baseRock,false,0.17),registerVistaOccluder(grassCap,false,0.17));
+        scene.add(rg);
+        const kind='acdbbddcaabdace'[idx];
+        const sea=kind==='e';
+        if(sea){
+          rg.position.y=1;
+          baseRock.scale.set(1.85,4,1.85);
+          grassCap.visible=false;
+        }
+        const wall={x:rx,z:rz,r:rs*.85,minY:ry-2,maxY:sea?5:ry+.56*rs};
+        colliders.push(wall);
+        if(idx>=12)coastalBlocks.push(wall);
+        stoneSites.push({kind,rg,baseRock,grassCap,wall,rs});
+      });
+if(THREE.GLTFLoader)for(const kind of 'abcde'){
+        loadGlbSmart(new THREE.GLTFLoader(),'rock-'+kind+'.glb',asset=>{
+          let src;
+          asset.scene.updateMatrixWorld(true);
+          asset.scene.traverse(o=>{if(o.isMesh)src=o});
+          if(!src || !src.material.map)return;
+          const geo=src.geometry.clone().applyMatrix4(src.matrixWorld);
+          geo.computeBoundingBox();
+          const box=geo.boundingBox,mid=box.getCenter(new THREE.Vector3());
+          geo.translate(-mid.x,-box.min.y,-mid.z);
+          const p=geo.attributes.position;
+          let radius=0;
+          for(let i=0;i<p.count;i++)radius=Math.max(radius,Math.hypot(p.getX(i),p.getZ(i)));
+          const h=box.max.y-box.min.y;
+          if(!(radius>0 && h>0))return;
+          for(const site of stoneSites){
+            if(site.kind!==kind)continue;
+            const {rg,baseRock,grassCap,wall,rs}=site;
+            const sea=kind==='e',scale=wall.r/radius;
+            const ground=treeGround(wall.x,wall.z);
+            const height=sea?9:Math.min(h*scale,rs*(kind==='b'?1.23:1.0));
+            rg.position.y=sea?-4.2:ground-height*.32;
+            wall.maxY=rg.position.y+height;
+            wall.minY=Math.min(wall.minY,rg.position.y);
+            baseRock.geometry=geo;
+            baseRock.scale.set(scale,height/h,scale);
+            const mat=baseRock.material;
+            mat.map=src.material.map;mat.bumpMap=null;mat.color.set(0xffffff);
+            mat.roughness=1;mat.onBeforeCompile=stoneTone;mat.needsUpdate=true;
+            rg.remove(grassCap);
+            for(const list of [vistaOccluders,vistaTreeOccluders]){
+              const k=list.indexOf(grassCap);if(k>=0)list.splice(k,1);
+            }
+            grassCap.material.dispose();
+            rg.updateMatrixWorld(true);batchFar('rock'+kind,baseRock);
+          }
+        },undefined,()=>console.warn('Using fallback rock',kind));
+      }

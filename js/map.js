@@ -1,0 +1,262 @@
+'use strict';
+document.getElementById('restart-btn').addEventListener('click', resetGame);
+const MAP_BG_DATA_URI='./map.jpg?v=0c43e9901570';
+const mapBgImg = new Image();
+let mapBgReady = false;
+mapBgImg.onload = () => {
+        mapBgReady = true;
+        if (mapModal.classList.contains('open')) drawMinimap();
+      };
+mapBgImg.src = MAP_BG_DATA_URI;
+const MAP_LANDMARKS = [
+        { id: 'skyisland',   label: '雲端浮空島', name: '雲端浮空島',       wx: -48,  wz: 44,   fixedY: 44.8, u: 0.175, v: 0.19,  lu: 0.175, lv: 0.29,  skipIdw: true },
+        { id: 'crystal',     label: '水晶洞',     name: '星光水晶洞窟島',   wx: 146,  wz: -138, u: 0.65,  v: 0.13,  lu: 0.65,  lv: 0.215 },
+        { id: 'waterfall',   label: '飛瀑峰',     name: '北峰飛瀑懸崖',     wx: -8,   wz: -72,  u: 0.44,  v: 0.28,  lu: 0.44,  lv: 0.355 },
+        { id: 'lighthouse',  label: '燈塔岬',     name: '山頂燈塔岬',       wx: 22,   wz: -44,  u: 0.68,  v: 0.31,  lu: 0.68,  lv: 0.395 },
+        { id: 'flowerfield', label: '風車丘',     name: '海上風車花田島',   wx: -154, wz: -126, u: 0.28,  v: 0.39,  lu: 0.28,  lv: 0.455 },
+        { id: 'village',     label: '小屋農莊',   name: '海灣小村落',       wx: 0,    wz: 22,   u: 0.51,  v: 0.45,  lu: 0.51,  lv: 0.545 },
+        { id: 'ruins',       label: '花樹遺跡',   name: '西岸櫻花遺跡',     wx: -76,  wz: 12,   u: 0.31,  v: 0.58,  lu: 0.31,  lv: 0.655 },
+        { id: 'carnival',    label: '夕陽嘉年華', name: '夕陽摩天輪嘉年華', wx: 102,  wz: -38,  u: 0.73,  v: 0.59,  lu: 0.73,  lv: 0.67  },
+        { id: 'train',       label: '海灣小火車', name: '海灣小火車車站',   wx: 8,    wz: 52,   u: 0.39,  v: 0.71,  lu: 0.39,  lv: 0.775 },
+        { id: 'shipwreck',   label: '沉船秘境',   name: '東岸沉船秘境',     wx: 140,  wz: 16,   u: 0.86,  v: 0.42,  lu: 0.86,  lv: 0.498 },
+        { id: 'hotspring',   label: '溫泉島',     name: '露天溫泉火山島',   wx: -148, wz: 138,  u: 0.18,  v: 0.80,  lu: 0.18,  lv: 0.892 },
+        { id: 'coral',       label: '珊瑚島',     name: '南海珊瑚離島',     wx: 24,   wz: 68,   u: 0.59,  v: 0.86,  lu: 0.59,  lv: 0.945 },
+        { id: 'jellyfish',   label: '水母灣',     name: '發光水母灣',       wx: 142,  wz: 134,  u: 0.82,  v: 0.80,  lu: 0.82,  lv: 0.905 }
+      ];
+const IDW_ANCHORS = MAP_LANDMARKS.filter((lm) => !lm.skipIdw);
+function worldToIllustratedMap(wx, wz, w, h, wy) {
+        // Special cases: indoor cottage or high-altitude Sky Sanctuary
+        if (typeof wy === 'number' && wy > 32) {
+          return { x: 0.175 * w, y: 0.19 * h };
+        }
+        let sumW = 0;
+        let sumU = 0;
+        let sumV = 0;
+        for (let i = 0; i < IDW_ANCHORS.length; i++) {
+          const a = IDW_ANCHORS[i];
+          const dx = wx - a.wx;
+          const dz = wz - a.wz;
+          const distSq = dx * dx + dz * dz;
+          if (distSq < 9) {
+            return { x: a.u * w, y: a.v * h };
+          }
+          const weight = 1 / (distSq + 420);
+          sumW += weight;
+          sumU += weight * a.u;
+          sumV += weight * a.v;
+        }
+        // Blend slightly with linear span for far-out sea positions
+        const linU = Math.max(0.06, Math.min(0.94, wx / 440 + 0.5));
+        const linV = Math.max(0.06, Math.min(0.94, wz / 440 + 0.5));
+        const idwU = sumU / sumW;
+        const idwV = sumV / sumW;
+        const distOrigin = Math.hypot(wx, wz);
+        const blendLin = Math.max(0, Math.min(0.45, (distOrigin - 165) / 180));
+        const finalU = Math.max(0.06, Math.min(0.94, idwU * (1 - blendLin) + linU * blendLin));
+        const finalV = Math.max(0.06, Math.min(0.94, idwV * (1 - blendLin) + linV * blendLin));
+        return { x: finalU * w, y: finalV * h };
+      }
+function drawMapDiamond(ctx, x, y, rx, ry, fill, glowColor, pulse) {
+        ctx.save();
+        // Soft outer glow
+        const grad = ctx.createRadialGradient(x, y, 1, x, y, ry * (2.1 + pulse * 0.5));
+        grad.addColorStop(0, glowColor);
+        grad.addColorStop(1, 'rgba(255, 220, 120, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, ry * (2.1 + pulse * 0.5), 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp 4-point diamond gem
+        ctx.beginPath();
+        ctx.moveTo(x, y - ry);
+        ctx.lineTo(x + rx, y);
+        ctx.lineTo(x, y + ry);
+        ctx.lineTo(x - rx, y);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#fff9df';
+        ctx.stroke();
+
+        // Bright center sparkle
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(x, y - ry * 0.12, rx * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+function drawPlayerPin(ctx, x, y, pulse) {
+        ctx.save();
+        // Expanding soft ring on ground
+        ctx.strokeStyle = `rgba(255, 118, 102, ${0.65 - pulse * 0.45})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(x, y, 10 + pulse * 14, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Drop shadow under pin tip
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+        ctx.beginPath();
+        ctx.ellipse(x, y + 2, 10, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Coral-red teardrop pin
+        const pinH = 34;
+        const pinR = 13.5;
+        const cy = y - pinH + pinR;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.bezierCurveTo(x - pinR * 1.15, y - pinH * 0.35, x - pinR, cy + 2, x - pinR, cy);
+        ctx.arc(x, cy, pinR, Math.PI, 0, false);
+        ctx.bezierCurveTo(x + pinR, cy + 2, x + pinR * 1.15, y - pinH * 0.35, x, y);
+        ctx.closePath();
+        const pinGrad = ctx.createLinearGradient(x, cy - pinR, x, y);
+        pinGrad.addColorStop(0, '#ff7364');
+        pinGrad.addColorStop(1, '#d9382e');
+        ctx.fillStyle = pinGrad;
+        ctx.fill();
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = '#fff6e8';
+        ctx.stroke();
+
+        // White inner dot
+        ctx.fillStyle = '#fffaf0';
+        ctx.beginPath();
+        ctx.arc(x, cy, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp "你" label directly beneath pin
+        ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.lineWidth = 5.5;
+        ctx.strokeStyle = 'rgba(18, 22, 34, 0.9)';
+        ctx.lineJoin = 'round';
+        ctx.strokeText('你', x, y + 6);
+        ctx.fillStyle = '#fff7e6';
+        ctx.fillText('你', x, y + 6);
+        ctx.restore();
+      }
+function drawMinimap() {
+        const w = mapCanvas.width;
+        const h = mapCanvas.height;
+        const now = performance.now() * 0.001;
+        const pulse = (Math.sin(now * 3.2) + 1) * 0.5;
+        mapCtx.clearRect(0, 0, w, h);
+
+        // 1. Illustrated Ghibli Nautical Base Map
+        if (mapBgReady) {
+          mapCtx.drawImage(mapBgImg, 0, 0, w, h);
+        } else {
+          mapCtx.fillStyle = '#194558';
+          mapCtx.fillRect(0, 0, w, h);
+        }
+
+        // 2. Pulsing Lighthouse Warm Beacon Glow
+        const lhX = 0.68 * w;
+        const lhY = 0.265 * h;
+        const lhGrad = mapCtx.createRadialGradient(lhX, lhY, 2, lhX, lhY, 34 + pulse * 12);
+        lhGrad.addColorStop(0, 'rgba(255, 240, 170, 0.85)');
+        lhGrad.addColorStop(0.45, 'rgba(255, 185, 72, 0.32)');
+        lhGrad.addColorStop(1, 'rgba(255, 170, 60, 0)');
+        mapCtx.fillStyle = lhGrad;
+        mapCtx.beginPath();
+        mapCtx.arc(lhX, lhY, 34 + pulse * 12, 0, Math.PI * 2);
+        mapCtx.fill();
+
+        // 3. Crisp Region Labels with Dark Outline
+        mapCtx.save();
+        mapCtx.font = '700 21px -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif';
+        mapCtx.textAlign = 'center';
+        mapCtx.textBaseline = 'middle';
+        mapCtx.lineJoin = 'round';
+        MAP_LANDMARKS.forEach((lm) => {
+          const lx = lm.lu * w;
+          const ly = lm.lv * h;
+          mapCtx.lineWidth = 5.5;
+          mapCtx.strokeStyle = 'rgba(14, 24, 38, 0.86)';
+          mapCtx.strokeText(lm.label, lx, ly);
+          mapCtx.fillStyle = '#fff9ec';
+          mapCtx.fillText(lm.label, lx, ly);
+        });
+        mapCtx.restore();
+
+        // 4. Live Starlight Whale Indicator
+        if (typeof whaleState !== 'undefined') {
+          const whWx = Math.cos(whaleState.angle) * whaleState.radius;
+          const whWz = Math.sin(whaleState.angle) * whaleState.radius;
+          const whMap = worldToIllustratedMap(whWx, whWz, w, h);
+          mapCtx.save();
+          const wg = mapCtx.createRadialGradient(whMap.x, whMap.y, 1, whMap.x, whMap.y, 16);
+          wg.addColorStop(0, 'rgba(158, 240, 255, 0.85)');
+          wg.addColorStop(1, 'rgba(158, 240, 255, 0)');
+          mapCtx.fillStyle = wg;
+          mapCtx.beginPath();
+          mapCtx.arc(whMap.x, whMap.y, 16, 0, Math.PI * 2);
+          mapCtx.fill();
+          mapCtx.fillStyle = '#bff6ff';
+          mapCtx.beginPath();
+          mapCtx.arc(whMap.x, whMap.y, 5.5, 0, Math.PI * 2);
+          mapCtx.fill();
+          mapCtx.strokeStyle = '#ffffff';
+          mapCtx.lineWidth = 1.6;
+          mapCtx.stroke();
+          mapCtx.restore();
+        }
+
+        // 5. Live Sailboat Indicator
+        if (typeof boatState !== 'undefined') {
+          const bpMap = worldToIllustratedMap(boatState.x, boatState.z, w, h);
+          mapCtx.save();
+          mapCtx.fillStyle = '#fff5d6';
+          mapCtx.strokeStyle = '#1a384c';
+          mapCtx.lineWidth = 2;
+          mapCtx.beginPath();
+          mapCtx.moveTo(bpMap.x, bpMap.y - 10);
+          mapCtx.lineTo(bpMap.x + 8, bpMap.y + 4);
+          mapCtx.lineTo(bpMap.x - 6, bpMap.y + 4);
+          mapCtx.closePath();
+          mapCtx.fill();
+          mapCtx.stroke();
+          mapCtx.restore();
+        }
+
+        // 6. Uncollected Sun Shards (Glowing Golden Diamonds)
+        shards.forEach((s, idx) => {
+          if (s.collected) return;
+          const p = worldToIllustratedMap(s.x, s.z, w, h, s.y);
+          const sPulse = (Math.sin(now * 3.6 + idx * 0.9) + 1) * 0.5;
+          drawMapDiamond(mapCtx, p.x, p.y, 8.5, 12.5, '#ffd666', 'rgba(255, 218, 102, 0.72)', sPulse);
+        });
+
+        // 7. Player Coral-Red Teardrop Pin + "你"
+        const pxPos = state.inHouse ? 0 : state.pos.x;
+        const pzPos = state.inHouse ? 22 : state.pos.z;
+        const pyPos = state.inHouse ? 2 : state.pos.y;
+        const pl = worldToIllustratedMap(pxPos, pzPos, w, h, pyPos);
+        drawPlayerPin(mapCtx, pl.x, pl.y, pulse);
+      }
+mapCanvas.addEventListener('click', (e) => {
+        const rect = mapCanvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const u = (e.clientX - rect.left) / rect.width;
+        const v = (e.clientY - rect.top) / rect.height;
+        let best = null;
+        let bestDist = 0.088;
+        for (let i = 0; i < MAP_LANDMARKS.length; i++) {
+          const lm = MAP_LANDMARKS[i];
+          const d1 = Math.hypot(u - lm.u, v - lm.v);
+          const d2 = Math.hypot(u - lm.lu, v - lm.lv);
+          const d = Math.min(d1, d2);
+          if (d < bestDist) {
+            bestDist = d;
+            best = lm;
+          }
+        }
+        if (best) {
+          closeMapModal();
+          teleportToSpot(best.name, best.wx, best.wz, best.fixedY, best.id === 'train' ? 'village' : best.id);
+        }
+      });

@@ -1,0 +1,541 @@
+'use strict';
+'use strict';
+class IslandAudio {
+        constructor() {
+          this.ctx = null;
+          this.master = null;
+          this.musicGain = null;
+          this.sfxGain = null;
+          this.windGain = null;
+          this.windFilter = null;
+          this.waveGain = null;
+          this.enabled = true;
+          this.started = false;
+          this.shards = 0;
+          this.lighthouseLit = false;
+          this.stepIndex = 0;
+          this.musicTimer = null;
+          this.footstepTimer = 0;
+          this.currentTrack = 'sunset';
+          this.lastSceneTrack = 'sunset';
+          this.lockedTrack = 'auto'; // 'auto' or specific track id
+          this.trackElapsed = 0;
+          this.trackOrder = ['sunset', 'ruins', 'night', 'village', 'rainpiano'];
+          this.rainGain = null;
+        }
+
+        init() {
+          if (this.started) {
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            return;
+          }
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+
+          this.ctx = new AudioCtx();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = this.enabled ? 0.72 : 0;
+          this.master.connect(this.ctx.destination);
+
+          // Soft stereo-like delay for lush sunset ambience
+          this.delay = this.ctx.createDelay(1.0);
+          this.delay.delayTime.value = 0.34;
+          this.delayFeedback = this.ctx.createGain();
+          this.delayFeedback.gain.value = 0.32;
+          this.delayFilter = this.ctx.createBiquadFilter();
+          this.delayFilter.type = 'lowpass';
+          this.delayFilter.frequency.value = 1800;
+
+          this.delay.connect(this.delayFilter);
+          this.delayFilter.connect(this.delayFeedback);
+          this.delayFeedback.connect(this.delay);
+          this.delayFilter.connect(this.master);
+
+          this.musicGain = this.ctx.createGain();
+          this.musicGain.gain.value = 0.42;
+          this.musicGain.connect(this.master);
+          this.musicGain.connect(this.delay);
+
+          this.sfxGain = this.ctx.createGain();
+          this.sfxGain.gain.value = 0.65;
+          this.sfxGain.connect(this.master);
+
+          this._setupNoiseLoops();
+          this._startMusicLoop();
+          this.started = true;
+        }
+
+        _createNoiseBuffer() {
+          const sr = this.ctx.sampleRate;
+          const len = sr * 2.5;
+          const buf = this.ctx.createBuffer(1, len, sr);
+          const data = buf.getChannelData(0);
+          let last = 0;
+          for (let i = 0; i < len; i++) {
+            const white = Math.random() * 2 - 1;
+            last = (last + 0.04 * white) / 1.04;
+            data[i] = last * 3.2;
+          }
+          return buf;
+        }
+
+        _setupNoiseLoops() {
+          const noiseBuf = this._createNoiseBuffer();
+
+          // Ocean waves
+          const waveSrc = this.ctx.createBufferSource();
+          waveSrc.buffer = noiseBuf;
+          waveSrc.loop = true;
+          const waveFilter = this.ctx.createBiquadFilter();
+          waveFilter.type = 'lowpass';
+          waveFilter.frequency.value = 340;
+          this.waveGain = this.ctx.createGain();
+          this.waveGain.gain.value = 0.08;
+          waveSrc.connect(waveFilter);
+          waveFilter.connect(this.waveGain);
+          this.waveGain.connect(this.master);
+          waveSrc.start();
+
+          // Gliding & hilltop wind
+          const windSrc = this.ctx.createBufferSource();
+          windSrc.buffer = noiseBuf;
+          windSrc.loop = true;
+          this.windFilter = this.ctx.createBiquadFilter();
+          this.windFilter.type = 'bandpass';
+          this.windFilter.frequency.value = 520;
+          this.windFilter.Q.value = 1.4;
+          this.windGain = this.ctx.createGain();
+          this.windGain.gain.value = 0.015;
+          windSrc.connect(this.windFilter);
+          this.windFilter.connect(this.windGain);
+          this.windGain.connect(this.master);
+          windSrc.start();
+
+          // Gentle Cozy Rain Ambience
+          const rainSrc = this.ctx.createBufferSource();
+          rainSrc.buffer = noiseBuf;
+          rainSrc.loop = true;
+          const rainFilter = this.ctx.createBiquadFilter();
+          rainFilter.type = 'bandpass';
+          rainFilter.frequency.value = 1150;
+          rainFilter.Q.value = 0.6;
+          this.rainGain = this.ctx.createGain();
+          this.rainGain.gain.value = 0.0001;
+          rainSrc.connect(rainFilter);
+          rainFilter.connect(this.rainGain);
+          this.rainGain.connect(this.master);
+          rainSrc.start();
+        }
+
+        _playTone(freq, duration, type, volume, target, attack = 0.03) {
+          if (!this.ctx || !this.enabled) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + attack);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(target || this.musicGain);
+          osc.start(now);
+          osc.stop(now + duration + 0.05);
+        }
+
+        _playFilteredTone(freq, duration, type, volume, attack = 0.03, cutoff = 2400) {
+          if (!this.ctx || !this.enabled || freq <= 0) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(cutoff, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + attack);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.musicGain);
+          osc.start(now);
+          osc.stop(now + duration + 0.05);
+        }
+
+        _switchTrack(trackId) {
+          if (this.currentTrack === trackId) return;
+          this.currentTrack = trackId;
+          this.trackElapsed = 0;
+          this.stepIndex = 0;
+          if (this.started) this._startMusicLoop();
+        }
+
+        _startMusicLoop() {
+          // Track 0: Original Warm F Lydian / D minor pentatonic sunset progression (unchanged)
+          const sunsetChords = [
+            [174.61, 220.0, 261.63, 329.63], // Fmaj7
+            [196.0, 246.94, 293.66, 392.0],  // G6
+            [146.83, 220.0, 261.63, 329.63], // Dm9
+            [130.81, 196.0, 246.94, 329.63]  // Cmaj7
+          ];
+          const sunsetMelodyScale = [329.63, 392.0, 440.0, 493.88, 523.25, 587.33, 659.25, 783.99];
+
+          // Track 2: Blossom Ruins Music Box
+          const ruinsChords = [
+            [146.83, 220.0, 261.63, 349.23],
+            [116.54, 174.61, 220.0, 293.66],
+            [130.81, 196.0, 261.63, 329.63],
+            [146.83, 220.0, 293.66, 329.63]
+          ];
+          const ruinsMelody = [
+            587.33, 0, 659.25, 0, 698.46, 0, 880.0, 0, 783.99, 0, 698.46, 0, 659.25, 0, 0, 0,
+            587.33, 0, 523.25, 0, 440.0, 0, 466.16, 0, 523.25, 0, 587.33, 0, 440.0, 0, 0, 0,
+            523.25, 0, 587.33, 0, 659.25, 0, 783.99, 0, 659.25, 0, 587.33, 0, 523.25, 0, 0, 0,
+            659.25, 0, 698.46, 0, 880.0, 0, 659.25, 0, 587.33, 0, 0, 0, 440.0, 0, 0, 0
+          ];
+
+          // Track 4: Starlight Lullaby
+          const nightChords = [
+            [155.56, 233.08, 293.66, 349.23],
+            [130.81, 196.0, 233.08, 311.13],
+            [103.83, 155.56, 196.0, 261.63],
+            [116.54, 174.61, 233.08, 293.66]
+          ];
+          const nightMelody = [
+            466.16, 0, 0, 587.33, 622.25, 0, 0, 466.16, 523.25, 0, 0, 392.0, 466.16, 0, 0, 0,
+            392.0, 0, 466.16, 0, 523.25, 0, 622.25, 0, 587.33, 0, 0, 466.16, 392.0, 0, 0, 0,
+            349.23, 0, 392.0, 0, 466.16, 0, 523.25, 0, 622.25, 0, 587.33, 0, 466.16, 0, 0, 0,
+            523.25, 0, 466.16, 0, 392.0, 0, 349.23, 0, 311.13, 0, 0, 0, 0, 0, 0, 0
+          ];
+
+          // Track 1: Harbor Morning Guitar
+          const villageChords = [
+            [130.81, 196.0, 261.63, 329.63],
+            [196.0, 246.94, 293.66, 392.0],
+            [220.0, 261.63, 329.63, 392.0],
+            [174.61, 220.0, 261.63, 349.23]
+          ];
+          const villageMelody = [
+            523.25, 0, 587.33, 659.25, 0, 523.25, 659.25, 0, 783.99, 0, 659.25, 587.33, 523.25, 0, 0, 0,
+            587.33, 0, 659.25, 783.99, 0, 659.25, 587.33, 0, 493.88, 0, 587.33, 523.25, 493.88, 0, 392.0, 0,
+            440.0, 0, 523.25, 659.25, 0, 587.33, 523.25, 0, 440.0, 0, 523.25, 587.33, 523.25, 0, 0, 0,
+            698.46, 0, 659.25, 587.33, 0, 523.25, 440.0, 0, 523.25, 0, 587.33, 0, 523.25, 0, 0, 0
+          ];
+          // Track 5: Rainy Window Felt Piano
+          const rainChords = [
+            [174.61, 220.0, 261.63, 329.63],
+            [164.81, 196.0, 246.94, 293.66],
+            [146.83, 174.61, 220.0, 261.63],
+            [130.81, 196.0, 246.94, 293.66]
+          ];
+          const rainMelody = [
+            523.25, 0, 0, 659.25, 0, 587.33, 0, 0, 493.88, 0, 523.25, 0, 440.0, 0, 0, 0,
+            493.88, 0, 0, 587.33, 0, 523.25, 0, 0, 392.0, 0, 440.0, 0, 493.88, 0, 0, 0,
+            440.0, 0, 523.25, 0, 587.33, 0, 0, 523.25, 440.0, 0, 392.0, 0, 349.23, 0, 0, 0,
+            392.0, 0, 493.88, 0, 523.25, 0, 0, 0, 493.88, 0, 0, 0, 392.0, 0, 0, 0
+          ];
+
+          const stepMs = this.currentTrack === 'ruins' ? 420
+            : this.currentTrack === 'night' ? 480
+            : this.currentTrack === 'village' ? 325
+            : this.currentTrack === 'rainpiano' ? 450 : 360;
+          if (this.musicTimer) clearInterval(this.musicTimer);
+          this.musicTimer = setInterval(() => {
+            if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
+            const step64 = this.stepIndex % 64;
+            const beat = this.stepIndex % 16;
+
+            if (this.currentTrack === 'sunset') {
+              const chordIdx = Math.floor(this.stepIndex / 16) % sunsetChords.length;
+              const chord = sunsetChords[chordIdx];
+
+              // Warm pad on bar start
+              if (beat === 0) {
+                chord.forEach((f, idx) => {
+                  if (idx < 3 || this.shards >= 2) {
+                    this._playTone(f, 4.4, 'sine', 0.065, this.musicGain, 0.55);
+                  }
+                });
+              }
+
+              // Gentle harp arpeggio
+              if (beat % 2 === 0) {
+                const note = chord[(beat / 2) % chord.length] * 2;
+                this._playTone(note, 1.35, 'triangle', 0.045, this.musicGain, 0.02);
+              }
+
+              // Extra melodic sparkle as player gathers shards
+              if ((this.shards >= 1 || this.lighthouseLit) && (beat === 4 || beat === 10 || beat === 14)) {
+                const prob = this.lighthouseLit ? 0.9 : 0.35 + this.shards * 0.08;
+                if (Math.random() < prob) {
+                  const idx = Math.floor(Math.random() * sunsetMelodyScale.length);
+                  const octave = this.shards >= 4 || this.lighthouseLit ? 1 : 0.5;
+                  this._playTone(sunsetMelodyScale[idx] * octave, 1.6, 'sine', 0.042, this.musicGain, 0.03);
+                }
+              }
+            } else if (this.currentTrack === 'ruins') {
+              const chordIdx = Math.floor(step64 / 16) % ruinsChords.length;
+              const chord = ruinsChords[chordIdx];
+              const melFreq = ruinsMelody[step64] || 0;
+              if (beat === 0) {
+                chord.forEach((f) => this._playFilteredTone(f, 5.2, 'sine', 0.05, 0.65, 1400));
+              }
+              if (beat === 0 || beat === 6 || beat === 10) {
+                const n = chord[(beat / 2) % chord.length] * 2;
+                this._playFilteredTone(n, 1.6, 'triangle', 0.048, 0.008, 2800);
+              }
+              if (melFreq > 0) {
+                this._playFilteredTone(melFreq, 1.8, 'sine', 0.068, 0.006, 4800);
+                this._playFilteredTone(melFreq * 2, 0.7, 'sine', 0.02, 0.005, 5200);
+              }
+            } else if (this.currentTrack === 'night') {
+              const chordIdx = Math.floor(step64 / 16) % nightChords.length;
+              const chord = nightChords[chordIdx];
+              const melFreq = nightMelody[step64] || 0;
+              if (beat === 0) {
+                chord.forEach((f) => this._playFilteredTone(f, 6.2, 'sine', 0.055, 0.8, 1100));
+                this._playFilteredTone(chord[0] * 0.5, 4.5, 'sine', 0.075, 0.4, 500);
+              }
+              if (beat === 2 || beat === 6 || beat === 12) {
+                const n = chord[(beat / 2) % chord.length] * 2;
+                this._playFilteredTone(n, 1.5, 'sine', 0.045, 0.008, 1900);
+              }
+              if (melFreq > 0) {
+                this._playFilteredTone(melFreq, 2.2, 'sine', 0.064, 0.025, 2200);
+              }
+            } else if (this.currentTrack === 'village') {
+              const chordIdx = Math.floor(step64 / 16) % villageChords.length;
+              const chord = villageChords[chordIdx];
+              const melFreq = villageMelody[step64] || 0;
+              if (beat === 0 || beat === 8) this._playFilteredTone(chord[0] * 0.5, 1.2, 'triangle', 0.09, 0.02, 700);
+              const arpOrder = [0, 1, 2, 3, 2, 1, 2, 3];
+              if (beat % 2 === 0) {
+                const n = chord[arpOrder[(beat / 2) % arpOrder.length]] * 2;
+                this._playFilteredTone(n, 0.85, 'triangle', 0.05, 0.01, 2400);
+              }
+              if (melFreq > 0) this._playFilteredTone(melFreq, 0.95, 'sine', 0.068, 0.035, 3000);
+            } else if (this.currentTrack === 'rainpiano') {
+              const chordIdx = Math.floor(step64 / 16) % rainChords.length;
+              const chord = rainChords[chordIdx];
+              const melFreq = rainMelody[step64] || 0;
+              if (beat === 0) {
+                chord.forEach((f, idx) => {
+                  setTimeout(() => this._playFilteredTone(f, 4.2, 'triangle', 0.042, 0.04, 980), idx * 55);
+                });
+              }
+              if (beat === 8) {
+                this._playFilteredTone(chord[1] * 2, 2.2, 'sine', 0.038, 0.02, 1300);
+              }
+              if (melFreq > 0) {
+                this._playFilteredTone(melFreq, 2.1, 'triangle', 0.056, 0.02, 1450);
+              }
+            }
+
+            this.stepIndex++;
+          }, stepMs);
+        }
+
+        setTrackLock(trackId) {
+          this.lockedTrack = trackId;
+          if (trackId !== 'auto') {
+            this._switchTrack(trackId);
+          }
+        }
+
+        playWhaleSong() {
+          if (!this.ctx || !this.enabled) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(165, now);
+          osc.frequency.exponentialRampToValueAtTime(118, now + 1.8);
+          osc.frequency.exponentialRampToValueAtTime(142, now + 3.2);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.085, now + 0.65);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
+          osc.connect(gain);
+          gain.connect(this.musicGain);
+          osc.start(now);
+          osc.stop(now + 3.5);
+        }
+
+        updateEnvironment(time, waterProximity, glideSpeed, altitude, dt = 0.016, sceneTrack = 'sunset', isRaining = false) {
+          if (!this.ctx || !this.started) return;
+          if (this.lockedTrack !== 'auto') {
+            if (this.currentTrack !== this.lockedTrack) this._switchTrack(this.lockedTrack);
+          } else if (sceneTrack !== this.lastSceneTrack) {
+            this.lastSceneTrack = sceneTrack;
+            this._switchTrack(sceneTrack);
+          } else {
+            this.trackElapsed += dt;
+            if (this.trackElapsed >= 58 && (this.stepIndex % 16 === 0)) {
+              const nextIdx = (this.trackOrder.indexOf(this.currentTrack) + 1) % this.trackOrder.length;
+              this._switchTrack(this.trackOrder[nextIdx]);
+            }
+          }
+          const now = this.ctx.currentTime;
+          if (this.rainGain) {
+            this.rainGain.gain.setTargetAtTime(isRaining ? 0.095 : 0.0001, now, 0.6);
+          }
+          // Wave swell
+          const waveLfo = 0.65 + 0.35 * Math.sin(time * 0.7);
+          const waveTarget = (0.03 + waterProximity * 0.14) * waveLfo;
+          this.waveGain.gain.setTargetAtTime(waveTarget, now, 0.25);
+
+          // Wind swell when gliding or high up
+          const windTarget = 0.012 + Math.min(0.18, glideSpeed * 0.012 + Math.max(0, altitude - 8) * 0.004);
+          this.windGain.gain.setTargetAtTime(windTarget, now, 0.15);
+          this.windFilter.frequency.setTargetAtTime(420 + glideSpeed * 38, now, 0.15);
+        }
+
+        playFootstep(inWater) {
+          if (!this.ctx || !this.enabled) return;
+          if (inWater) {
+            this._playTone(210 + Math.random() * 80, 0.14, 'sine', 0.07, this.sfxGain, 0.01);
+          } else {
+            this._playTone(95 + Math.random() * 35, 0.07, 'triangle', 0.055, this.sfxGain, 0.005);
+          }
+        }
+
+        playJump(isDouble) {
+          if (!this.ctx || !this.enabled) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const base = isDouble ? 360 : 220;
+          osc.frequency.setValueAtTime(base, now);
+          osc.frequency.exponentialRampToValueAtTime(base * 1.85, now + 0.16);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(this.sfxGain);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        }
+
+        playGlideOpen() {
+          if (!this.ctx || !this.enabled) return;
+          this._playTone(440, 0.25, 'triangle', 0.09, this.sfxGain, 0.02);
+          this._playTone(659.25, 0.35, 'sine', 0.07, this.sfxGain, 0.04);
+        }
+
+        playPianoNote(freq) {
+          if (!this.ctx || !this.enabled) return;
+          this._playTone(freq, 1.35, 'triangle', 0.14, this.musicGain, 0.012);
+          this._playTone(freq * 2.0, 0.85, 'sine', 0.055, this.musicGain, 0.015);
+        }
+
+        playShardCollect(count) {
+          if (!this.ctx || !this.enabled) return;
+          this.shards = count;
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, i) => {
+            setTimeout(() => {
+              this._playTone(n * (1 + count * 0.02), 0.75, 'sine', 0.13, this.musicGain, 0.015);
+            }, i * 75);
+          });
+        }
+
+        playLighthouseRekindle() {
+          if (!this.ctx || !this.enabled) return;
+          this.lighthouseLit = true;
+          const fanfare = [261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1046.5];
+          fanfare.forEach((n, i) => {
+            setTimeout(() => {
+              this._playTone(n, 2.8, 'triangle', 0.11, this.musicGain, 0.04);
+              this._playTone(n * 0.5, 3.0, 'sine', 0.09, this.musicGain, 0.06);
+            }, i * 110);
+          });
+        }
+
+        playRingPass(index, complete) {
+          if (!this.ctx || !this.enabled) return;
+          const scale = [523.25, 587.33, 659.25, 783.99, 1046.5];
+          const base = scale[Math.min(index, scale.length - 1)];
+          this._playTone(base, 0.45, 'triangle', 0.14, this.musicGain, 0.01);
+          this._playTone(base * 1.5, 0.55, 'sine', 0.09, this.musicGain, 0.02);
+          if (complete) {
+            [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => {
+              setTimeout(() => this._playTone(n, 1.1, 'sine', 0.12, this.musicGain, 0.02), i * 80);
+            });
+          }
+        }
+
+        playSplash() {
+          if (!this.ctx || !this.enabled) return;
+          this._playTone(170, 0.18, 'sine', 0.1, this.sfxGain, 0.008);
+          this._playTone(320, 0.12, 'triangle', 0.06, this.sfxGain, 0.01);
+        }
+
+        playAnimalSound(species) {
+          if (!this.ctx || !this.enabled) return;
+          const now = this.ctx.currentTime;
+          if (species === 'fox') {
+            // Playful fox yip / chirp
+            this._playTone(680, 0.12, 'triangle', 0.12, this.sfxGain, 0.01);
+            setTimeout(() => this._playTone(940, 0.16, 'sine', 0.11, this.sfxGain, 0.01), 95);
+          } else if (species === 'deer') {
+            // Gentle warm bell-like deer chime
+            this._playTone(523.25, 0.32, 'sine', 0.11, this.musicGain, 0.02);
+            setTimeout(() => this._playTone(659.25, 0.42, 'triangle', 0.1, this.musicGain, 0.02), 110);
+          } else if (species === 'crab') {
+            // Cute double pincer clack
+            this._playTone(420, 0.06, 'square', 0.06, this.sfxGain, 0.005);
+            setTimeout(() => this._playTone(560, 0.06, 'square', 0.06, this.sfxGain, 0.005), 75);
+          } else if (species === 'cat') {
+            // Warm melodic shrine-cat meow chime
+            this._playTone(620, 0.16, 'sine', 0.12, this.sfxGain, 0.015);
+            setTimeout(() => this._playTone(790, 0.22, 'triangle', 0.11, this.sfxGain, 0.015), 95);
+            setTimeout(() => this._playTone(660, 0.18, 'sine', 0.08, this.sfxGain, 0.015), 210);
+          } else if (species === 'sheep') {
+            // Gentle soft sheep baa
+            this._playTone(340, 0.18, 'triangle', 0.11, this.sfxGain, 0.015);
+            setTimeout(() => this._playTone(310, 0.22, 'sine', 0.10, this.sfxGain, 0.015), 110);
+          } else if (species === 'hen') {
+            // Cute double hen cluck
+            this._playTone(540, 0.08, 'triangle', 0.09, this.sfxGain, 0.008);
+            setTimeout(() => this._playTone(680, 0.10, 'triangle', 0.09, this.sfxGain, 0.008), 85);
+          } else if (species === 'farm') {
+            // Cozy sparkling garden chime
+            this._playTone(523.25, 0.18, 'sine', 0.11, this.musicGain, 0.01);
+            setTimeout(() => this._playTone(783.99, 0.26, 'sine', 0.11, this.musicGain, 0.01), 80);
+          } else {
+            // Happy rabbit hop chirp
+            this._playTone(587.33, 0.14, 'sine', 0.11, this.sfxGain, 0.01);
+            setTimeout(() => this._playTone(880, 0.18, 'sine', 0.1, this.sfxGain, 0.01), 85);
+          }
+        }
+
+        playSeagull() {
+          if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const base = 1350 + Math.random() * 280;
+          osc.frequency.setValueAtTime(base, now);
+          osc.frequency.exponentialRampToValueAtTime(base * 1.24, now + 0.14);
+          osc.frequency.exponentialRampToValueAtTime(base * 0.72, now + 0.44);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.022, now + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
+          osc.connect(gain);
+          gain.connect(this.delay);
+          osc.start(now);
+          osc.stop(now + 0.5);
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          if (this.master && this.ctx) {
+            this.master.gain.setTargetAtTime(this.enabled ? 0.72 : 0, this.ctx.currentTime, 0.08);
+          }
+          return this.enabled;
+        }
+      }
+const audio = new IslandAudio();

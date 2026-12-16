@@ -1,0 +1,128 @@
+'use strict';
+function intersectRayOBB3D(ox, oy, oz, dx, dy, dz, c, pad) {
+        const cosR = Math.cos(c.rot || 0);
+        const sinR = Math.sin(c.rot || 0);
+        const rOx = (ox - c.x) * cosR - (oz - c.z) * sinR;
+        const rOz = (ox - c.x) * sinR + (oz - c.z) * cosR;
+        const rDx = dx * cosR - dz * sinR;
+        const rDz = dx * sinR + dz * cosR;
+        let tmin = 0.0, tmax = 1.0;
+        const axes = [
+          [rOx, rDx, -(c.hx + pad), c.hx + pad],
+          [oy, dy, c.minY - pad, c.maxY + pad],
+          [rOz, rDz, -(c.hz + pad), c.hz + pad]
+        ];
+        for (let a = 0; a < 3; a++) {
+          const [o, d, bmin, bmax] = axes[a];
+          if (Math.abs(d) < 1e-8) {
+            if (o < bmin || o > bmax) return null;
+          } else {
+            let t1 = (bmin - o) / d;
+            let t2 = (bmax - o) / d;
+            if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+            tmin = Math.max(tmin, t1);
+            tmax = Math.min(tmax, t2);
+            if (tmin > tmax) return null;
+          }
+        }
+        return tmin >= 0 && tmin <= 1 ? tmin : null;
+      }
+function intersectRayCylinder3D(ox, oy, oz, dx, dy, dz, c, pad) {
+        const R = c.r + pad;
+        const rx = ox - c.x;
+        const rz = oz - c.z;
+        const A = dx * dx + dz * dz;
+        const B = 2 * (rx * dx + rz * dz);
+        const C = rx * rx + rz * rz - R * R;
+        // Intersect radial and vertical intervals, including both end caps.
+        let lo=0, hi=1;
+        if(A<1e-8){ if(C>0)return null; }
+        else {
+          const disc=B*B-4*A*C;
+          if(disc<0)return null;
+          const q=Math.sqrt(disc);
+          lo=Math.max(lo,(-B-q)/(2*A));
+          hi=Math.min(hi,(-B+q)/(2*A));
+        }
+        if(Math.abs(dy)<1e-8){
+          if(oy<c.minY-pad||oy>c.maxY+pad)return null;
+        }else{
+          const a=(c.minY-pad-oy)/dy,b=(c.maxY+pad-oy)/dy;
+          lo=Math.max(lo,Math.min(a,b)); hi=Math.min(hi,Math.max(a,b));
+        }
+        return lo<=hi?lo:null;
+      }
+function clampCameraAgainstObstacles(origin, camPos, skipFerris) {
+        const segX = camPos.x - origin.x;
+        const segY = camPos.y - origin.y;
+        const segZ = camPos.z - origin.z;
+        const segLen = Math.hypot(segX, segY, segZ);
+        if (segLen < 0.0001) return null;
+
+        const horizLen = Math.hypot(segX, segZ) || 1;
+        const rightX = -segZ / horizLen;
+        const rightZ = segX / horizLen;
+        const rayOffsets = [
+          [0, 0, 0],
+          [rightX * 0.34, 0, rightZ * 0.34],
+          [-rightX * 0.34, 0, -rightZ * 0.34],
+          [0, 0.24, 0],
+          [0, -0.22, 0]
+        ];
+
+        let bestT = 1.0;
+        let hitKind = null;
+        const pad = 0.20;
+
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i];
+          if (!c.solidCam) continue;
+          if (skipFerris && c.tag === 'ferris') continue;
+          ensureColliderVerticalBounds(c);
+          const midX = origin.x + segX * 0.5;
+          const midZ = origin.z + segZ * 0.5;
+          const maxBound = (c.type === 'box' ? Math.hypot(c.hx, c.hz) : c.r) + segLen * 0.55 + 1.0;
+          if (Math.hypot(c.x - midX, c.z - midZ) > maxBound) continue;
+
+          for (let r = 0; r < rayOffsets.length; r++) {
+            const [oxOff, oyOff, ozOff] = rayOffsets[r];
+            const ox = origin.x + oxOff;
+            const oy = origin.y + oyOff;
+            const oz = origin.z + ozOff;
+            const tHit = (c.type === 'box')
+              ? intersectRayOBB3D(ox, oy, oz, segX, segY, segZ, c, pad)
+              : intersectRayCylinder3D(ox, oy, oz, segX, segY, segZ, c, pad);
+            if (r && tHit === 0) continue; // offset already inside: centre ray remains authoritative
+            if (tHit !== null && tHit >= 0.0 && tHit < bestT) {
+              bestT = tHit;
+              hitKind = c.tag || 'solid';
+            }
+          }
+        }
+
+        for (let step = 2; step <= 6; step++) {
+          const t = step / 6;
+          if (t >= bestT) break;
+          const sx = origin.x + segX * t;
+          const sy = origin.y + segY * t;
+          const sz = origin.z + segZ * t;
+          const gY = getTerrainHeight(sx, sz) + 0.55;
+          if (sy < gY) {
+            bestT = t;
+            hitKind = 'terrain';
+            break;
+          }
+        }
+
+        if (bestT < 1.0) {
+          // V5.3: never extend past the hit to maintain a preferred zoom.
+          const hitDist=bestT*segLen;
+          const safeDist=Math.max(0,hitDist-0.09);
+          const safeT=safeDist/segLen;
+          const hitPt=new THREE.Vector3(origin.x+segX*bestT,origin.y+segY*bestT,origin.z+segZ*bestT);
+          const rise=Math.sqrt(Math.max(0,2.5*2.5-safeDist*safeDist));
+          camPos.set(origin.x+segX*safeT,origin.y+Math.max(segY*safeT,rise),origin.z+segZ*safeT);
+          return { hit: true, hitPt, safeT, hitKind };
+        }
+        return { hit: false, hitPt: null, safeT: 1.0, hitKind: null };
+      }
