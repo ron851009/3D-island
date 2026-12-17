@@ -564,7 +564,7 @@ function villagePart614(name,draw) {
   }
   const oval=(c,x,y,z,w,h,d,roll=0,yaw=0,pitch=0)=>add(villageShapes614[Math.max(w,d)>.24?2:Math.max(w,h,d)>.11?1:0],c,x,y,z,w,h,d,roll,yaw,pitch);
   const turned=(c,profile,depth=1,x=0,z=0)=>add(new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),16),c,x,0,z,1,1,depth);
-  draw(oval,turned,add);
+  draw(oval,turned,add,()=>pos.length/3);
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
@@ -581,7 +581,9 @@ function lighthouseKeeper614(){
     leather=0xb77738, edge=0x754225, gold=0xffc560, blue=0x354c69, navy=0x202c40,
     red=0xbe4936, ink=0x402224, silver=0xd7c8ac;
   function part(name,draw){
-    return villagePart614(name,(_,__,add)=>{
+    const ranges=[];
+    const mesh=villagePart614(name,(_,__,add,cursor)=>{
+      const mark=region=>ranges.push([cursor(),region]);
       const ball=(c,x,y,z,a,b,d,r=0,t=0,p=0)=>add(new THREE.SphereGeometry(1,a>90?22:a>23?12:8,a>90?14:a>23?8:5),c,x/1000,y/1000,z/1000,a/1000,b/1000,d/1000,r,t,p);
       function line(c,r,pts){
         const path=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));
@@ -604,22 +606,28 @@ function lighthouseKeeper614(){
         geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setIndex(ix);geo.computeVertexNormals();
         add(geo,c,0,0,0,.001,.001,.001);
       }
-      draw(ball,line,loft);
+      draw(ball,line,loft,mark);
     });
+    return {mesh,ranges};
+
   }
-  const lower=part('lower',(b,l,f)=>{
+  const lower=part('lower',(b,l,f,mark)=>{
+    mark('hips');
     b(blue,0,670,0,259,135,177);
     for(const s of [-1,1]){
       const x=s*137;
+      mark('leg'+s);
       f(blue,[[174,85,87,x],[233,97,98,x],[267,111,113,x],[288,101,106,x],[374,120,122,x,10],[403,114,119,x],[525,127,139,x],[640,139,155,x*.9],[710,119,128,x*.9]]);
       f(0x626d76,[[179,92,92,x],[186,109,111,x],[239,112,112,x],[246,100,106,x]]);
+      mark('boot'+s);
       b(0x422b25,x,38,46,115,38,177);
       b(0x895135,x,88,51,111,68,167);
       b(0x754127,x,134,-5,98,89,110);
       for(let i=0;i<3;i++)l(0xd09a63,5,[[x-50,126+i*14,135-i*14],[x,142+i*12,146-i*16],[x+50,126+i*14,135-i*14]]);
     }
   });
-  const torso=part('coat',(b,l,f)=>{
+  const torso=part('coat',(b,l,f,mark)=>{
+    mark('chest');
     f(wool,[[660,209,160],[689,270,207],[758,279,222],[800,292,236],[903,293,240],[1090,257,197],[1175,250,168],[1230,145,125],[1260,0,0]]);
     l(edge,4,[[-210,1093,-148],[-150,1070,-191],[0,1042,-231],[150,1070,-191],[210,1093,-148]]);
     l(0xdca057,4,[[0,1041,-230],[0,990,-236],[0,868,-256],[0,715,-241],[0,652,-236]]);
@@ -650,13 +658,15 @@ function lighthouseKeeper614(){
     b(red,0,1179,217,48,45,38,.5);
   });
   function arm(s){
-    return part(s<0?'left':'right',(b,l,f)=>{
+    return part(s<0?'left':'right',(b,l,f,mark)=>{
+      mark('sleeve'+s);
       f(wool,[[706,69,71,s*370,38],[791,89,93,s*365,21],[823,98,104,s*362,16],[923,85,98,s*344],[960,94,102,s*335],[1087,103,112,s*300],[1146,96,103,s*276],[1198,61,75,s*255],[1210,0,0,s*242]]);
       f(0xedd1a0,[[695,76,78,s*370,38],[708,85,85,s*370,38],[765,86,89,s*368,30],[774,77,81,s*368,30]]);
       for(let i=-2;i<=2;i++)l(rib,3,[[s*370+i*25,702,122-i*i*4],[s*368+i*25,767,117-i*i*4]]);
       for(let j=0;j<8;j++)for(const k of [-1,1])b(0xffeac3,s*(366-j*10)+k*12,800+j*42,113-j*1.3,11,27,7,-k*.65);
       if(s===1){
         // Carry the original luminous core inside a brass storm lantern.
+        mark('lantern');
         const brass=0x80502a;
         l(brass,8,[[297,504,96],[314,563,96],[371,578,96],[427,560,96],[443,504,96]]);
         f(brass,[[296,0,0,370,96],[298,90,90,370,96],[319,92,92,370,96],[334,68,68,370,96]],false,8);
@@ -664,13 +674,21 @@ function lighthouseKeeper614(){
         for(const dx of [-1,1])for(const dz of [-1,1])l(brass,7,[[370+dx*49,323,96+dz*49],[370+dx*57,482,96+dz*57]]);
         b(gold,370,508,135,13,13,10);
       }
+      mark('elbow'+s);
+      b(0xedd1a0,s*370,700,38,76,17,78);
+      b(skin,s*370,696,42,56,60,53);
+      mark('hand'+s);
       b(skin,s*372,644,53,65,83,62,-s*.09);
-      for(let i=0;i<4;i++)b(skin,s*(337+i*24),593+i*4,72,17,44,29,-s*.23);
+      for(let i=0;i<4;i++){
+        if(s<0)mark('finger'+i);
+        b(skin,s*(337+i*24),593+i*4,72,17,44,29,-s*.23);
+      }
+      mark('hand'+s);
       b(skin,s*321,635,96,24,47,27,-s*.33);
     });
   }
-  const headG=new THREE.Group();headG.position.y=1.5;
-  headG.add(part('portrait',(b,l,f)=>{
+  const portrait=part('portrait',(b,l,f,mark)=>{
+    mark('head');
     b(silver,0,12,-59,262,253,221);
     for(let i=-4;i<=4;i++){
       const a=i*.31;
@@ -683,16 +701,21 @@ function lighthouseKeeper614(){
       const a=i*.29,x=197*Math.sin(a),z=53+162*Math.cos(a),h=35*Math.abs(a);
       f(i%3?ivory:0xf5e8cf,[[-309+h*2.5,1,1,x*.93,z-11],[-253+h*2,42,40,x,z],[-188+h,50,48,x,z],[-151+h,31,25,x,z-5]],false,12);
     }
+    mark('mouth');
+    b(0x752f29,0,-145,253,48,6,5);
     l(ink,6,[[-62,-139,249],[0,-151,252],[62,-139,249]]);
     for(const s of [-1,1]){
+      mark('head');
       b(skin,s*250,-27,9,48,66,43,s*-.21);
       b(pink,s*265,-26,42,22,40,12);
       for(let j=0;j<3;j++)b(ivory,s*(225+j*5),55-j*38,65-j*12,29,86,49,s*.45);
       b(0xf6a27d,s*143,-57,174,65,44,20,0,s*.65);
+      mark('eyes');
       b(0xffefda,s*94,3,218,45,28,12,0,s*.39);
       b(ink,s*91,5,228,24,28,13,0,s*.39);
       b(0xffffff,s*91-6,15,241,7,8,5);
       l(ink,5,[[s*50,7,237],[s*89,29,226],[s*140,8,198]]);
+      mark('head');
       l(0xb66a4b,3,[[s*60,-26,230],[s*102,-36,213],[s*139,-25,193]]);
       l(silver,16,[[s*45,65,226],[s*94,78,208],[s*157,55,170]]);
       l(ivory,12,[[s*45,71,232],[s*94,84,216],[s*157,60,177]]);
@@ -708,14 +731,14 @@ function lighthouseKeeper614(){
     b(0x48627e,0,114,180,245,21,160,0,0,.12);
     for(const s of [-1,1])b(gold,s*232,132,129,14,15,13);
     addAnchor(b,l);
-  }));
+  });
   function addAnchor(b,l){
     l(gold,8,[[0,167,292],[0,220,307],[0,251,299]]);
     l(gold,7,[[-28,226,305],[0,226,308],[28,226,305]]);
     l(gold,8,[[-49,201,302],[-34,183,299],[0,168,292],[34,183,299],[49,201,302]]);
     b(gold,0,257,299,17,17,8);b(navy,0,257,307,8,8,3);
   }
-  return {lower,torso,headG,lArm:arm(-1),rArm:arm(1)};
+  return rigLighthouseKeeper([lower,torso,portrait,arm(-1),arm(1)]);
 }
 function createVillagerNPC(spec) {
         const ng = new THREE.Group();
@@ -723,7 +746,10 @@ function createVillagerNPC(spec) {
         ng.position.set(spec.x, ny, spec.z);
         ng.rotation.y = spec.yaw;
         const {id,coatHex:coat,lowerHex:lowerColor,hatHex:hat,hairHex:hair}=spec;
-        const {lower,torso,headG,lArm,rArm}=id==='grandpa'?lighthouseKeeper614():standardVillager();
+        const motion=id==='grandpa'&&typeof rigLighthouseKeeper==='function'?lighthouseKeeper614():null;
+        const {lower,torso,headG,lArm,rArm}=motion||standardVillager();
+        if(motion) ng.add(motion.mesh);
+        else ng.add(lower,torso,headG,lArm,rArm);
         function standardVillager(){
         const trim={grandpa:0xc45942,grandma:0x98a46c,captain:0xe29a51,painter:0xe87d80,scholar:0x70a9ac,teahost:0xa64957}[id]||0xb75f48;
         const skin=0xffcfad,cream=0xffedcd,gold=0xe8b366,boot=0x714533,ink=0x28171c;
@@ -819,11 +845,7 @@ function createVillagerNPC(spec) {
 
         return {lower,torso,headG,lArm,rArm};
         }
-        if (spec.id === 'grandpa') {
-          const gLantern = new THREE.Mesh(new THREE.CylinderGeometry(.073,.063,.153,8), new THREE.MeshBasicMaterial({ color: 0xffe08a }));
-          gLantern.position.set(0.37, 0.402, 0.096);
-          ng.add(gLantern);
-        } else if (spec.id === 'painter') {
+        if (spec.id === 'painter') {
           const easel = new THREE.Group();
           easel.position.set(0.95, 0, 0.55);
           easel.rotation.y = -0.45;
@@ -854,14 +876,13 @@ function createVillagerNPC(spec) {
         qMarker.add(qmOrb, qmRing);
         ng.add(qMarker);
 
-        ng.add(lower, torso, headG, lArm, rArm);
         scene.add(ng);
         const npcCollider = { x: spec.x, z: spec.z, r: 0.55,minY:ny-.08,maxY:ny+1.82,tag:"villager" };
         colliders.push(npcCollider);
         npcs.push({
           ...spec,
           group: ng,
-          headG,
+          motion,headG,
           baseY: ny,
           curYaw: spec.yaw,
           homeX: spec.x,

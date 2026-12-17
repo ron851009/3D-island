@@ -2132,7 +2132,8 @@ function animate(now) {
             npc.curYaw += wrapAngle(targetY - npc.curYaw) * Math.min(1, dt * 4.5);
           }
           npc.group.rotation.y = npc.curYaw;
-          npc.headG.position.y = 1.50 + Math.sin(elapsed * 2.2 + npc.homeX) * 0.018;
+          if(npc.motion) npc.motion.update(npc,dNow,elapsed,dt);
+          else npc.headG.position.y = 1.50 + Math.sin(elapsed * 2.2 + npc.homeX) * 0.018;
 
           const qStatus = getQuestStatus(npc.id);
           if (npc.qMarker) {

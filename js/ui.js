@@ -355,6 +355,7 @@ function giftDishToNPC(npc) {
         const favId = NPC_FAVORITE_DISH[npc.id];
         const chosen = avail.find((r) => r.id === favId) || avail[0];
         const isFav = chosen.id === favId;
+        if(npc.motion) npc.motion.react('thanks');
         state.dishBag[chosen.id] = Math.max(0, (state.dishBag[chosen.id] || 0) - 1);
         state.giftsGiven = (state.giftsGiven || 0) + 1;
         state.npcAffinity[npc.id] = Math.min(5, (state.npcAffinity[npc.id] || 0) + (isFav ? 2 : 1));
@@ -1018,6 +1019,7 @@ petBtn.addEventListener('click', () => {
             audio.playAnimalSound('farm');
             const q = NPC_QUESTS.find((x) => x.npcId === npc.id);
             const qStatus = q ? getQuestStatus(npc.id) : 'done';
+            if(npc.motion) npc.motion.react(qStatus==='ready'?'thanks':'talk');
             if (q && qStatus === 'available') {
               state.questState[npc.id] = 'active';
               saveJournalProgress();
