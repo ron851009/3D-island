@@ -223,7 +223,7 @@ const islandPerf = (() => {
     byId('env').textContent = config.env;
     byId('rows').innerHTML = labels.map((label,i) =>
       '<tr><th scope="row">' + label + '</th><td>' + a[i] + '</td><td>' + b[i] + '</td></tr>').join('');
-    byId('text').value = ['夕陽燈塔島 V6.10.13 · A 原版 / B 輕盈', config.env,
+    byId('text').value = ['夕陽燈塔島 V6.10.14 · A 原版 / B 輕盈', config.env,
       '天色 ' + config.sky + ' · 天氣 ' + config.weather, ...labels.map((label,i) => label + '  ' + a[i] + ' / ' + b[i]),
       '主表各組保留最近 7,200 幀。觸控僅計每幀第一筆遊戲滑動至繪圖提交，不含螢幕顯示。接收指遊戲處理滑動的時間。P95 各自計算，不能相加。',
       '轉向落差為戶外橫滑時的平滑角差，受滑動速度影響。更新分項單位 ms。', ...segmentReport()].join('\n');

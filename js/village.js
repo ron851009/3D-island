@@ -575,12 +575,156 @@ function villagePart614(name,draw) {
   mesh.castShadow=true;
   return mesh;
 }
+// Keeper dimensions in thousandths of a world unit. Merge each animated part once.
+function lighthouseKeeper614(){
+  const skin=0xf3b48a, pink=0xe89271, ivory=0xfff5db, wool=0xf4dcad, rib=0xd7b584,
+    leather=0xb77738, edge=0x754225, gold=0xffc560, blue=0x354c69, navy=0x202c40,
+    red=0xbe4936, ink=0x402224, silver=0xd7c8ac;
+  function part(name,draw){
+    return villagePart614(name,(_,__,add)=>{
+      const ball=(c,x,y,z,a,b,d,r=0,t=0,p=0)=>add(new THREE.SphereGeometry(1,a>90?22:a>23?12:8,a>90?14:a>23?8:5),c,x/1000,y/1000,z/1000,a/1000,b/1000,d/1000,r,t,p);
+      function line(c,r,pts){
+        const path=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));
+        add(new THREE.TubeGeometry(path,pts.length*2,r,5,false),c,0,0,0,.001,.001,.001);
+      }
+      // Cross sections from bottom to top, with optional open front for the vest.
+      function loft(c,rows,gap=false,n=24){
+        const v=[],ix=[];
+        rows.forEach(([y,w,d,x=0,z=0,g=0],j)=>{
+          for(let i=0;i<=(gap?n:n-1);i++){
+            const a=g+(Math.PI*2-2*g)*i/n;
+            v.push(x+w*Math.sin(a),y,z+d*Math.cos(a));
+            if(j&&i<n){
+              const k=j*(gap?n+1: n)+i,b=k-(gap?n+1:n),l=i===n-1&&!gap?1-n:1;
+              ix.push(b,b+l,k,k,b+l,k+l);
+            }
+          }
+        });
+        const geo=new THREE.BufferGeometry();
+        geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setIndex(ix);geo.computeVertexNormals();
+        add(geo,c,0,0,0,.001,.001,.001);
+      }
+      draw(ball,line,loft);
+    });
+  }
+  const lower=part('lower',(b,l,f)=>{
+    b(blue,0,670,0,259,135,177);
+    for(const s of [-1,1]){
+      const x=s*137;
+      f(blue,[[174,85,87,x],[233,97,98,x],[267,111,113,x],[288,101,106,x],[374,120,122,x,10],[403,114,119,x],[525,127,139,x],[640,139,155,x*.9],[710,119,128,x*.9]]);
+      f(0x626d76,[[179,92,92,x],[186,109,111,x],[239,112,112,x],[246,100,106,x]]);
+      b(0x422b25,x,38,46,115,38,177);
+      b(0x895135,x,88,51,111,68,167);
+      b(0x754127,x,134,-5,98,89,110);
+      for(let i=0;i<3;i++)l(0xd09a63,5,[[x-50,126+i*14,135-i*14],[x,142+i*12,146-i*16],[x+50,126+i*14,135-i*14]]);
+    }
+  });
+  const torso=part('coat',(b,l,f)=>{
+    f(wool,[[660,209,160],[689,270,207],[758,279,222],[800,292,236],[903,293,240],[1090,257,197],[1175,250,168],[1230,145,125],[1260,0,0]]);
+    l(edge,4,[[-210,1093,-148],[-150,1070,-191],[0,1042,-231],[150,1070,-191],[210,1093,-148]]);
+    l(0xdca057,4,[[0,1041,-230],[0,990,-236],[0,868,-256],[0,715,-241],[0,652,-236]]);
+    for(let i=-4;i<=4;i++)l(rib,3,[[i*23,688,208-i*i*1.1],[i*23,760,222-i*i*.9]]);
+    const vest=[[644,284,224,0,0,.42],[652,303,235,0,0,.38],[715,307,240,0,0,.36],[868,312,255,0,0,.32],[990,296,235,0,0,.34],[1100,281,215,0,0,.46],[1184,265,195,0,0,.6],[1217,215,170,0,0,.78],[1230,141,141,0,0,.92]];
+    f(leather,vest,true,36);
+    for(const s of [-1,1]){
+      l(edge,8,vest.map(([y,w,d,,,a])=>[s*w*Math.sin(a),y,d*Math.cos(a)]));
+      l(0xf0b966,3,vest.map(([y,w,d,,,a])=>[s*w*Math.sin(a+.053),y,d*Math.cos(a+.053)]));
+      for(let i=0;i<8;i++){
+        const y=772+i*38,z=239-Math.pow((y-865)/39,2);
+        b(0xffebc5,s*14,y,z,13,30,8,-s*.66);
+      }
+      b(0xc88b47,s*208,794,185,76,85,18,0,s*.72);
+      b(0xe1a354,s*207,848,193,78,27,22,0,s*.72);
+      b(gold,s*219,841,212,11,12,9);
+      l(edge,4,[[s*112,1060,200],[s*192,1027,179],[s*257,1062,103]]);
+    }
+    for(const y of [744,868,992]){
+      const z=y===868?244:224;
+      b(edge,-129,y,z,18,20,10);b(gold,-129,y+2,z+6,13,15,8);
+      b(edge,130,y,z,19,5,5);
+    }
+    b(skin,0,1250,0,135,120,125);
+    b(0x91372e,0,1208,0,228,78,213,.11);
+    b(red,0,1236,0,225,69,216,-.13);
+    for(const s of [-1,1])f(red,[[1040,0,0,s*72,217],[1108,32,18,s*52,225],[1182,22,18,s*14,217]],false,12);
+    b(red,0,1179,217,48,45,38,.5);
+  });
+  function arm(s){
+    return part(s<0?'left':'right',(b,l,f)=>{
+      f(wool,[[706,69,71,s*370,38],[791,89,93,s*365,21],[823,98,104,s*362,16],[923,85,98,s*344],[960,94,102,s*335],[1087,103,112,s*300],[1146,96,103,s*276],[1198,61,75,s*255],[1210,0,0,s*242]]);
+      f(0xedd1a0,[[695,76,78,s*370,38],[708,85,85,s*370,38],[765,86,89,s*368,30],[774,77,81,s*368,30]]);
+      for(let i=-2;i<=2;i++)l(rib,3,[[s*370+i*25,702,122-i*i*4],[s*368+i*25,767,117-i*i*4]]);
+      for(let j=0;j<8;j++)for(const k of [-1,1])b(0xffeac3,s*(366-j*10)+k*12,800+j*42,113-j*1.3,11,27,7,-k*.65);
+      if(s===1){
+        // Carry the original luminous core inside a brass storm lantern.
+        const brass=0x80502a;
+        l(brass,8,[[297,504,96],[314,563,96],[371,578,96],[427,560,96],[443,504,96]]);
+        f(brass,[[296,0,0,370,96],[298,90,90,370,96],[319,92,92,370,96],[334,68,68,370,96]],false,8);
+        f(brass,[[473,88,88,370,96],[484,99,99,370,96],[523,41,41,370,96],[535,25,25,370,96],[535,0,0,370,96]],false,8);
+        for(const dx of [-1,1])for(const dz of [-1,1])l(brass,7,[[370+dx*49,323,96+dz*49],[370+dx*57,482,96+dz*57]]);
+        b(gold,370,508,135,13,13,10);
+      }
+      b(skin,s*372,644,53,65,83,62,-s*.09);
+      for(let i=0;i<4;i++)b(skin,s*(337+i*24),593+i*4,72,17,44,29,-s*.23);
+      b(skin,s*321,635,96,24,47,27,-s*.33);
+    });
+  }
+  const headG=new THREE.Group();headG.position.y=1.5;
+  headG.add(part('portrait',(b,l,f)=>{
+    b(silver,0,12,-59,262,253,221);
+    for(let i=-4;i<=4;i++){
+      const a=i*.31;
+      b(i%2?0xe8dcc3:0xefe3c8,202*Math.sin(a),-15,-60-179*Math.cos(a),65,131,51,.19,a*-1);
+    }
+    b(skin,0,-3,6,250,250,232);
+    b(ivory,0,-145,50,236,155,204);
+    b(skin,0,-106,181,135,74,78);
+    for(let i=-5;i<=5;i++){
+      const a=i*.29,x=197*Math.sin(a),z=53+162*Math.cos(a),h=35*Math.abs(a);
+      f(i%3?ivory:0xf5e8cf,[[-309+h*2.5,1,1,x*.93,z-11],[-253+h*2,42,40,x,z],[-188+h,50,48,x,z],[-151+h,31,25,x,z-5]],false,12);
+    }
+    l(ink,6,[[-62,-139,249],[0,-151,252],[62,-139,249]]);
+    for(const s of [-1,1]){
+      b(skin,s*250,-27,9,48,66,43,s*-.21);
+      b(pink,s*265,-26,42,22,40,12);
+      for(let j=0;j<3;j++)b(ivory,s*(225+j*5),55-j*38,65-j*12,29,86,49,s*.45);
+      b(0xf6a27d,s*143,-57,174,65,44,20,0,s*.65);
+      b(0xffefda,s*94,3,218,45,28,12,0,s*.39);
+      b(ink,s*91,5,228,24,28,13,0,s*.39);
+      b(0xffffff,s*91-6,15,241,7,8,5);
+      l(ink,5,[[s*50,7,237],[s*89,29,226],[s*140,8,198]]);
+      l(0xb66a4b,3,[[s*60,-26,230],[s*102,-36,213],[s*139,-25,193]]);
+      l(silver,16,[[s*45,65,226],[s*94,78,208],[s*157,55,170]]);
+      l(ivory,12,[[s*45,71,232],[s*94,84,216],[s*157,60,177]]);
+      b(ivory,s*66,-93,255,83,38,43,-s*.34);
+      l(ivory,17,[[s*88,-104,265],[s*139,-113,236],[s*173,-92,203]]);
+    }
+    b(skin,0,-11,225,39,74,37);
+    b(pink,0,-46,258,61,46,48);
+    b(0xffcca1,-15,-32,301,13,7,4);
+    f(blue,[[111,240,239],[139,274,262],[184,310,296,0,7],[235,302,294,0,12],[302,213,220,0,26],[335,112,118,0,32],[347,0,0,0,36]],false,36);
+    f(navy,[[104,255,246],[114,269,255],[151,275,266],[158,267,264]],false,36);
+    b(navy,0,109,182,255,24,164,0,0,.12);
+    b(0x48627e,0,114,180,245,21,160,0,0,.12);
+    for(const s of [-1,1])b(gold,s*232,132,129,14,15,13);
+    addAnchor(b,l);
+  }));
+  function addAnchor(b,l){
+    l(gold,8,[[0,167,292],[0,220,307],[0,251,299]]);
+    l(gold,7,[[-28,226,305],[0,226,308],[28,226,305]]);
+    l(gold,8,[[-49,201,302],[-34,183,299],[0,168,292],[34,183,299],[49,201,302]]);
+    b(gold,0,257,299,17,17,8);b(navy,0,257,307,8,8,3);
+  }
+  return {lower,torso,headG,lArm:arm(-1),rArm:arm(1)};
+}
 function createVillagerNPC(spec) {
         const ng = new THREE.Group();
         const ny = getWalkableHeight(spec.x,spec.z);
         ng.position.set(spec.x, ny, spec.z);
         ng.rotation.y = spec.yaw;
         const {id,coatHex:coat,lowerHex:lowerColor,hatHex:hat,hairHex:hair}=spec;
+        const {lower,torso,headG,lArm,rArm}=id==='grandpa'?lighthouseKeeper614():standardVillager();
+        function standardVillager(){
         const trim={grandpa:0xc45942,grandma:0x98a46c,captain:0xe29a51,painter:0xe87d80,scholar:0x70a9ac,teahost:0xa64957}[id]||0xb75f48;
         const skin=0xffcfad,cream=0xffedcd,gold=0xe8b366,boot=0x714533,ink=0x28171c;
         const lower=villagePart614('lower',(oval,turned)=>{
@@ -673,9 +817,11 @@ function createVillagerNPC(spec) {
         }));
 
 
+        return {lower,torso,headG,lArm,rArm};
+        }
         if (spec.id === 'grandpa') {
-          const gLantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), new THREE.MeshBasicMaterial({ color: 0xffe08a }));
-          gLantern.position.set(0.36, 0.78, 0.18);
+          const gLantern = new THREE.Mesh(new THREE.CylinderGeometry(.073,.063,.153,8), new THREE.MeshBasicMaterial({ color: 0xffe08a }));
+          gLantern.position.set(0.37, 0.402, 0.096);
           ng.add(gLantern);
         } else if (spec.id === 'painter') {
           const easel = new THREE.Group();
