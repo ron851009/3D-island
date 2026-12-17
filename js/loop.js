@@ -24,6 +24,7 @@ function currentView(){
         return state.emote==='sit'?'ground':'';
       }
 function restText(name){
+        if(state.sittingSpot?.villa)return [state.sittingSpot.name,state.sittingSpot.leave||'站起來'];
         if(state.sittingSpot?.station)return ['🚂 在'+state.sittingSpot.station.name+'候車','站起來'];
         if(name.includes('吊床'))return ['🏝️ 在吊床上吹海風','離開吊床'];
         if(name.includes('床'))return ['🛏️ 在床上小憩','起床'];
@@ -229,8 +230,10 @@ function animate(now) {
           const isSprinting = false;
 
           // Check water & walkable height (supports Coral Bridge & North Launch Deck!)
+          Villa.sync();
+          const inPool=Villa.swimming(state.pos),waterline=inPool?5.98:WATER_LEVEL;
           const groundY = getWalkableHeight(state.pos.x, state.pos.z, state.pos.y,true);
-          state.inWater = state.pos.y <= WATER_LEVEL + 0.15 && groundY < WATER_LEVEL - 0.15;
+          state.inWater = inPool || state.pos.y <= WATER_LEVEL + 0.15 && groundY < WATER_LEVEL - 0.15;
 
           // Check if inside an Updraft Wind Column
           let inUpdraft = false;
@@ -245,7 +248,7 @@ function animate(now) {
 
           // Check gliding (in air, holding jump; also allow gliding while riding an updraft)
           const wasGliding = state.gliding;
-          state.gliding = !state.grounded && !state.inWater && input.jumpHeld && (state.vel.y < 1.2 || inUpdraft) && state.pos.y > groundY + 0.8;
+          state.gliding = !state.inHouse && !state.grounded && !state.inWater && input.jumpHeld && (state.vel.y < 1.2 || inUpdraft) && state.pos.y > groundY + 0.8;
           if (state.gliding && !wasGliding) {
             audio.playGlideOpen();
           }
@@ -312,7 +315,7 @@ function animate(now) {
             const buffType = buffActive ? state.activeBuff.type : '';
             const speedMul = (buffType === 'speed') ? 1.25 : (buffType === 'all') ? 1.22 : 1.0;
             const glideMul = (buffType === 'glide') ? 1.25 : (buffType === 'all') ? 1.22 : 1.0;
-            const baseSpeed = state.inWater ? 5.8 : state.gliding ? ((state.hasWindCharm ? 15.2 : 12.2) * glideMul) : (7.6 * speedMul);
+            const baseSpeed = inPool ? 2.85 : state.inHouse ? 3.86 : state.inWater ? 5.8 : state.gliding ? ((state.hasWindCharm ? 15.2 : 12.2) * glideMul) : (7.6 * speedMul);
             if (moveDir.lengthSq() > 0.002) {
               moveDir.normalize();
               const targetVx = moveDir.x * baseSpeed * Math.min(1, mag);
@@ -335,7 +338,7 @@ function animate(now) {
 
             // Gravity, Buoyancy & Updraft Lift
             if (state.inWater) {
-              state.vel.y += (WATER_LEVEL - 0.35 - state.pos.y) * 14 * dt;
+              state.vel.y += (waterline - 0.35 - state.pos.y) * 14 * dt;
               state.vel.y *= 0.86;
               state.jumpsLeft = 2;
             } else if (inUpdraft && (state.gliding || !state.grounded)) {
@@ -349,6 +352,7 @@ function animate(now) {
 
             if (measure) mark = performance.now();
             landed7=advancePlayer7(state.pos,state.vel,dt,state.inHouse);
+            Villa.sync();
             if (measure) measure.collision += performance.now() - mark;
           }
 
@@ -426,7 +430,8 @@ function animate(now) {
             boatGroup.rotation.y = boatState.yaw;
             boatGroup.rotation.z = Math.sin(elapsed * 1.4) * 0.08;
             const wp = new THREE.Vector3();
-            boatSeatAnchor.getWorldPosition(wp);
+            if(VillaLife.rowing)wp.set(boatState.x,.461+.075*Math.sin(elapsed*1.7),boatState.z);
+            else boatSeatAnchor.getWorldPosition(wp);
             state.pos.copy(wp);
             state.vel.set(0, 0, 0);
             state.facing = boatState.yaw;
@@ -951,7 +956,7 @@ function animate(now) {
           audio.updateEnvironment(elapsed, waterProx, state.gliding ? horizSpeed : 0, state.pos.y, dt, sceneTrack, isRaining);
 
           // V18: Animate Rain, Rainbow, Shooting Stars, Sky Lanterns & Auto Region Stamps
-          rainLines.visible = isRaining;
+          rainLines.visible = isRaining && !state.inHouse;
           rainbowGroup.visible = isRaining;
           if (isRaining) {
             const rArr = rainGeo.attributes.position.array;
@@ -1071,22 +1076,22 @@ function animate(now) {
           // V4 Action Feedback Particles (Dust, Water Splash/Ripples, Glider Wingtip Trails)
           if (state.inWater && !state.wasInWater) {
             audio.playSplash();
-            spawnExpandingRing(new THREE.Vector3(state.pos.x, WATER_LEVEL + 0.06, state.pos.z), 0xdff6ff, 0.4, 3.6, 0.75);
-            spawnBurst(new THREE.Vector3(state.pos.x, WATER_LEVEL + 0.25, state.pos.z), 0xdff6ff, 10, 3.4);
+            spawnExpandingRing(new THREE.Vector3(state.pos.x, waterline + 0.06, state.pos.z), 0xdff6ff, 0.4, 3.6, 0.75);
+            spawnBurst(new THREE.Vector3(state.pos.x, waterline + 0.25, state.pos.z), 0xdff6ff, 10, 3.4);
           }
           state.wasInWater = state.inWater;
 
           if (state.inWater && horizSpeed > 0.65) {
             state.rippleTimer -= dt;
             if (state.rippleTimer <= 0) {
-              spawnExpandingRing(new THREE.Vector3(state.pos.x, WATER_LEVEL + 0.05, state.pos.z), 0xd8f3ff, 0.35, 2.4, 0.72);
+              spawnExpandingRing(new THREE.Vector3(state.pos.x, waterline + 0.05, state.pos.z), 0xd8f3ff, 0.35, 2.4, 0.72);
               state.rippleTimer = 0.32;
             }
             state.splashStepTimer -= dt;
             if (state.splashStepTimer <= 0) {
               for (let k = 0; k < 3; k++) {
                 spawnParticle(
-                  new THREE.Vector3(state.pos.x + (Math.random() - 0.5) * 0.45, WATER_LEVEL + 0.16, state.pos.z + (Math.random() - 0.5) * 0.45),
+                  new THREE.Vector3(state.pos.x + (Math.random() - 0.5) * 0.45, waterline + 0.16, state.pos.z + (Math.random() - 0.5) * 0.45),
                   new THREE.Vector3((Math.random() - 0.5) * 1.9, 1.8 + Math.random() * 1.4, (Math.random() - 0.5) * 1.9),
                   0xe4f9ff, 0.24, 0.42
                 );
@@ -1253,7 +1258,7 @@ function animate(now) {
           playerGroup.position.y += .03;
         if (state.inWater) {
           // Keep head & shoulders cleanly above water while swimming horizontally
-          playerGroup.position.y = WATER_LEVEL - (speedMag > 0.7 ? 0.46 : 0.72) + Math.sin(elapsed * 3.5) * 0.05;
+          playerGroup.position.y = (Villa.swimming(state.pos)?5.98:WATER_LEVEL) - (speedMag > 0.7 ? 0.46 : 0.72) + Math.sin(elapsed * 3.5) * 0.05;
         } else if (state.sittingSpot || state.ferrisRiding || state.sailing || state.trainRiding) {
           // Lower hips flush onto bench/gondola/boat seat so legs hang naturally over the edge
           playerGroup.position.y = state.pos.y - 0.36;
@@ -1279,7 +1284,7 @@ function animate(now) {
         state.squashY += (1.0 - state.squashY) * Math.min(1, dt * 13);
         state.squashXZ += (1.0 - state.squashXZ) * Math.min(1, dt * 13);
         playerGroup.scale.set(state.squashXZ, state.squashY, state.squashXZ);
-        if(state.started) islandFamily.update(elapsed,dt);
+        if(state.started){VillaLife.tick(elapsed,dt);islandFamily.update(elapsed,dt);VillaLife.pose(elapsed,dt)}
 
         // V28: Update Pooled Footprints, Glider Wind Streaks & Ambient Sunset Breeze Motes
         for (let i = 0; i < footprintPool.length; i++) {
@@ -2225,21 +2230,6 @@ function animate(now) {
           bestInteract = { valid55:()=>reach55(lanternLaunchSpot,3.4), type: 'lanternSpot', label: '🏮 放飛許願天燈' };
         }
 
-        if (state.inHouse && window.__interiorRoom) {
-          const dExit = Math.hypot(window.__interiorRoom.doorX - state.pos.x, window.__interiorRoom.doorZ - state.pos.z);
-          if (dExit < 2.8 && dExit < bestInterDist && reach55({x:INTERIOR_X,y:INTERIOR_Y,z:INTERIOR_Z+5.1},2.8)) {
-            bestInterDist = dExit;
-            bestInteract = { valid55:()=>reach55({x:INTERIOR_X,y:INTERIOR_Y,z:INTERIOR_Z+5.1},2.8), type: 'exitHouse', label: '🚪 推門走出屋外' };
-          }
-        } else if (!state.inHouse && window.__homeCottageDoor) {
-          const hd = window.__homeCottageDoor;
-          const dEnter = Math.hypot(hd.x - state.pos.x, hd.z - state.pos.z);
-          const fwdDot = (state.pos.x - (-95)) * Math.sin(0.35) + (state.pos.z - 70) * Math.cos(0.35);
-          if (dEnter < 2.85 && fwdDot > 3.2 && dEnter < bestInterDist && reach55(hd,2.85)) {
-            bestInterDist = dEnter;
-            bestInteract = { valid55:()=>reach55(hd,2.85), type: 'enterHouse', label: '🚪 推門進入海景私宅' };
-          }
-        }
         indoorBuilds.forEach((b) => {
           if (b.popT < 1) {
             b.popT = Math.min(1, b.popT + dt * 4.5);
@@ -2267,6 +2257,10 @@ function animate(now) {
           }
         }
 
+        if(state.started&&!state.sittingSpot&&!state.sailing&&!state.buildMode){
+          const prompt=VillaLife.prompt();
+          if(prompt)bestInteract=prompt;
+        }
         const uiAllowed = state.started && !document.body.classList.contains('photo-mode') && (!!currentView() || actionPromptEl.style.display !== 'block');
         const canPetWild = uiAllowed && bestAnimal && canPetHeight && animal55(bestAnimal) && !state.gliding && !state.inWater && !bestInteract && !state.sittingSpot && !state.sailing;
         state.nearestAnimal = canPetWild ? bestAnimal : null;
@@ -2488,7 +2482,7 @@ updateDetails();          renderer.render(scene, camera);
         }
 
         // Smooth cinematic camera pull-back when sitting/riding, or cozy close-up inside house!
-        const desiredCamDist = islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2;
+        const desiredCamDist = VillaLife.range() || (islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2);
         if(!state._smoothCamTarget)state.camDist=desiredCamDist;
         else state.camDist += (desiredCamDist - state.camDist) * Math.min(1, dt * 3.5);
 
@@ -2504,7 +2498,7 @@ updateDetails();          renderer.render(scene, camera);
         } else {
           state._smoothCamTarget.x += (state.pos.x - state._smoothCamTarget.x) * camFollowXZ;
           state._smoothCamTarget.z += (state.pos.z - state._smoothCamTarget.z) * camFollowXZ;
-          state._smoothCamTarget.y += ((state.pos.y + 1.65) - state._smoothCamTarget.y) * camFollowY;
+          state._smoothCamTarget.y += ((state.pos.y + (state.inHouse?1.05:1.65)) - state._smoothCamTarget.y) * camFollowY;
         }
         const camTarget = state._smoothCamTarget;
         if(islandFamily.closeView){camTarget.y=state.pos.y+.79;camTarget.z=state.pos.z+.87;}
@@ -2531,8 +2525,9 @@ updateDetails();          renderer.render(scene, camera);
         }
         if(!lastPivot)state._hillPivot=camTarget.clone();
         else lastPivot.copy(camTarget);
-        const horizDist = Math.cos(state._boomPitch) * state.camDist;
-        const vertDist = Math.sin(state._boomPitch) * state.camDist;
+        const orbitPitch=state._boomPitch+VillaLife.lift(state._boomPitch,dt);
+        const horizDist = Math.cos(orbitPitch) * state.camDist;
+        const vertDist = Math.sin(orbitPitch) * state.camDist;
         const desiredCam = new THREE.Vector3(
           camTarget.x + Math.sin(state._boomYaw) * horizDist,
           camTarget.y + vertDist,
@@ -2541,11 +2536,12 @@ updateDetails();          renderer.render(scene, camera);
         if (measure) mark = performance.now();
         let camClipDebug = null;
         if (state.inHouse) {
-          positionRoomCamera(camTarget,desiredCam);
+          camera.position.copy(desiredCam);
         } else {
           camera.position.copy(desiredCam);
           camClipDebug=clampCameraAgainstObstacles(camTarget,camera.position,dt);
         }
+        VillaLife.camera(camTarget,dt);
         camera.lookAt(camTarget);
         updateTowerFade(camTarget,dt);
         updateVistaOccluders(dt);

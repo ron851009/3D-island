@@ -63,7 +63,7 @@ function refreshBuildGhost() {
         buildGhostHolder.add(ghost);buildGhostHolder.userData.invalid=null;
       }
 function getCurrentIslandName() {
-        if (state.inHouse) return '海景私宅（室內空間）';
+        if (state.inHouse) return '海景別墅' + (Villa.level()===Villa.U?'・二樓':'・一樓');
         if (typeof ISLAND_STAMPS === 'undefined') return '海灣開放島嶼';
         let bestName = '夕陽群島戶外空地';
         let bestD = Infinity;
@@ -85,7 +85,7 @@ function getBuildPreviewPos() {
         if (state.inHouse) {
           px = Math.max(INTERIOR_X - 5.9, Math.min(INTERIOR_X + 5.9, px));
           pz = Math.max(INTERIOR_Z - 4.9, Math.min(INTERIOR_Z + 4.9, pz));
-          return { x: px, y: INTERIOR_Y, z: pz };
+          return { x: px, y: Villa.level(), z: pz };
         }
         const py = getWalkableHeight(px, pz, state.pos.y);
         return { x: px, y: py, z: pz };
@@ -110,15 +110,13 @@ function reason57(b,skip=null,inside=state.inHouse,loading=false){
           !(inside?INDOOR_BUILD_CATALOG:BUILD_CATALOG).some(o=>o.id===b.type))return '家具或位置無效';
         const a=rect57(b), X=INTERIOR_X,Z=INTERIOR_Z;
         if(!loading&&window.islandFamily?.reserved(a,inside))return '這裡要留給家人和法鬥活動';
-        if(inside){
-          if(Math.abs(b.y-INTERIOR_Y)>.03||Math.abs(a.x-X)+Math.abs(a.c)*a.w+Math.abs(a.t)*a.d>6.72||
-             Math.abs(a.z-Z)+Math.abs(a.t)*a.w+Math.abs(a.c)*a.d>5.72)return '太靠近牆面，請往內移';
-          if(overlaps57(a,{x:X,z:Z+4.35,c:1,t:0,w:1.05,d:1.65}))return '請留出門口通道';
-        }else if(b.y<WATER_LEVEL+.15)return '請放在陸地上';
-        if(!inside&&!loading&&IslandRail.obstructs(a,b.y,bounds57.get(b.type).height))return '請留出鐵路、月台和階梯的空間';
+        const conflict=Villa.buildCheck(a,b.y,inside);
+        if(conflict)return conflict;
+        if(!inside&&b.y<WATER_LEVEL+.15)return '請放在陸地上';
+        if(!inside&&(!loading||typeof window.__trainStations!=='undefined')&&IslandRail.obstructs(a,b.y,bounds57.get(b.type).height))return '請留出鐵路、月台和階梯的空間';
         if(!loading&&Math.abs(state.pos.y-b.y)<3&&overlaps57(a,{...state.pos,c:1,t:0,w:.49,d:.49}))return '請離角色遠一點';
         for(const other of inside?indoorBuilds:placedBuilds){
-          if(other!==skip&&Math.abs(other.y-b.y)<4&&overlaps57(a,rect57(other)))return '與「'+getBuildItemName(other.type)+'」重疊';
+          if(other!==skip&&Math.abs(other.y-b.y)<(inside?3.5:4)&&overlaps57(a,rect57(other)))return '與「'+getBuildItemName(other.type)+'」重疊';
         }
         return '';
       }
@@ -130,19 +128,10 @@ function blocked57(b,skip){
 function restore57(rec,inside){
         if(!(inside?INDOOR_BUILD_CATALOG:BUILD_CATALOG).some(o=>o.id===rec.type)||![rec.x,rec.z].every(Number.isFinite))return;
         if(!Number.isFinite(rec.rotY))rec.rotY=0;
-        if(inside)rec.y=INTERIOR_Y;
-        if(!Number.isFinite(rec.y))return;
-        if(inside&&reason57(rec,null,true,true)){
-          // Preserve originals in storage until the player edits the layout.
-          let best=Infinity,found;
-          for(let x=-6;x<=6;x+=.5)for(let z=-5;z<=5;z+=.5){
-            const b={...rec,x:INTERIOR_X+x,z:INTERIOR_Z+z};
-            const distance=Math.hypot(b.x-rec.x,b.z-rec.z);
-            if(distance<best&&!reason57(b,null,true,true)){best=distance;found=b}
-          }
-          if(found)rec=found;
-        }
-        spawnBuildRecord(rec,false,inside);
+        if(!Number.isFinite(rec.y)&&!inside)return;
+        const placed=Villa.restore({...rec},inside);
+        if(placed)spawnBuildRecord(placed,false,inside);
+        else Villa.stash[+inside].push(rec);
       }
 function createBuildMesh(type) {
         const g = new THREE.Group();
@@ -561,6 +550,12 @@ function createBuildMesh(type) {
         }
         return g;
       }
+function updateVillaCount(){
+        if(!bldCountEl)return;
+        const count=Villa.stash[+state.inHouse].length;
+        const text=state.inHouse?'室內已佈置 '+indoorBuilds.length:'戶外已佈置 '+placedBuilds.length;
+        bldCountEl.textContent=text+' 件'+(count?' · 收納 '+count:'');
+      }
 function spawnBuildRecord(rec, animatePop = true, isIndoor = false) {
         const mesh = createBuildMesh(rec.type);
         mesh.position.set(rec.x, rec.y, rec.z);
@@ -611,7 +606,7 @@ function spawnBuildRecord(rec, animatePop = true, isIndoor = false) {
           placedBuilds.push(entry);
         }
         state.placedCount = placedBuilds.length + indoorBuilds.length;
-        if (bldCountEl) bldCountEl.textContent = state.inHouse ? `室內已佈置 ${indoorBuilds.length} 件` : `戶外已佈置 ${placedBuilds.length} 件`;
+        updateVillaCount();
         return entry;
       }
 function renderBuildCatalog() {
@@ -623,9 +618,9 @@ function renderBuildCatalog() {
         if (!list.some((x) => x.id === state.selectedBuildId)) {
           state.selectedBuildId = list[0].id;
         }
-        if (bldCountEl) bldCountEl.textContent = state.inHouse ? `室內已佈置 ${indoorBuilds.length} 件` : `戶外已佈置 ${placedBuilds.length} 件`;
+        updateVillaCount();
         const bldInBtn = document.getElementById('bld-indoor-btn');
-        if (bldInBtn) bldInBtn.textContent = state.inHouse ? '🚪 走出屋外' : '🏠 進私宅室內';
+        if (bldInBtn) bldInBtn.textContent = state.inHouse ? '移到前院' : '移到玄關';
         list.forEach((item) => {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -644,6 +639,7 @@ function setBuildMode(active) {
           showToast('🔨 請先落地或下船再開始佈置家園喔！', 2200);
           return;
         }
+        if(active&&state.sittingSpot?.villa)IslandRail.stand();
         state.buildMode = !!active;
         document.body.classList.toggle('build-mode', state.buildMode);
         if (bldBtn) bldBtn.classList.toggle('active', state.buildMode);
@@ -660,71 +656,22 @@ function setBuildMode(active) {
       }
 if (bldBtn) bldBtn.addEventListener('click', () => setBuildMode(!state.buildMode));
 if (bldCloseBtn) bldCloseBtn.addEventListener('click', () => setBuildMode(false));
-function enterHouse() {
-        if(state.cinematicTimer>0)return;
-        clearTravel55();
-        state.ferrisRiding = false;
-        state.trainRiding = false;
-        state.balloonRiding = false;
-        state.sailing = false;
-        state.sittingSpot = null;
-        if (state.fishingPhase !== 'idle') stopFishing(true);
-        state.inHouse = true;
-        isInsideHouseFlag = true;
-        if (window.__interiorRoom) {
-          if (window.__interiorRoom.group) window.__interiorRoom.group.visible = true;
-          if (window.__interiorRoom.light) window.__interiorRoom.light.intensity = 1.35;
-        }
-        indoorBuilds.forEach((b) => { if (b.mesh) b.mesh.visible = true; });
-        state.pos.set(INTERIOR_X, INTERIOR_Y, INTERIOR_Z + 3.6);
-        state.vel.set(0, 0, 0);
-        state.facing = Math.PI;
-        state.camYaw = 0;
-        state.camDist = 6.8;
-        camera.position.set(INTERIOR_X, INTERIOR_Y + 3.4, INTERIOR_Z + 5.4);
-        camera.lookAt(INTERIOR_X, INTERIOR_Y + 1.65, INTERIOR_Z + 1.0);
-        triggerScreenFlash(0.32);
-        state.grounded = true;
-        state.gliding = false;
-        mapModal.classList.remove('open');
-        journalModal.classList.remove('open');
-        clearBuildSelection();
-        if (state.buildMode) {
-          renderBuildCatalog();
-          refreshBuildGhost();
-        }
-        audio.playShardCollect(3);
-        showToast('🏠 歡迎回到海景私宅！點擊 🔨 即可自由佈置室內家具', 3200);
-      }
-function exitHouse() {
-        if(state.cinematicTimer>0)return;
-        clearTravel55();
-        state.inHouse = false;
-        isInsideHouseFlag = false;
-        state.sittingSpot = null;
-        if (window.__interiorRoom) { if (window.__interiorRoom.group) window.__interiorRoom.group.visible = false; if (window.__interiorRoom.light) window.__interiorRoom.light.intensity = 0; } indoorBuilds.forEach((b) => { if (b.mesh) b.mesh.visible = false; });
-        const door = window.__homeCottageDoor || { exitX: -93.4, exitZ: 74.2 };
-        const ey = getTerrainHeight(door.exitX, door.exitZ);
-        state.pos.set(door.exitX, ey + 0.25, door.exitZ);
-        state.vel.set(0, 0, 0);
-        state.facing = 0.35;
-        state.camDist = 11.2;
-        camera.position.set(door.exitX + Math.sin(state.camYaw) * 9.5, ey + 5.2, door.exitZ + Math.cos(state.camYaw) * 9.5);
-        camera.lookAt(door.exitX, ey + 1.65, door.exitZ);
-        triggerScreenFlash(0.32);
-        state.grounded = true;
-        clearBuildSelection();
-        if (state.buildMode) {
-          renderBuildCatalog();
-          refreshBuildGhost();
-        }
-        audio.playAnimalSound('farm');
-        showToast('🌿 已走出海景私宅，回到夕陽大草坪！', 2200);
-      }
+// Fast travel remains available from the map and build menu only.
+function enterHouse(){
+  if(state.cinematicTimer>0)return;
+  teleportToSpot('海景別墅・玄關',INTERIOR_X,INTERIOR_Z+3.6,INTERIOR_Y);
+  Villa.sync();state.camYaw=0;state.camPitch=.43;state.facing=Math.PI;
+  showToast('左手邊是木梯，穿過餐廳就到後院。',2450);
+}
+function exitHouse(){
+  if(state.cinematicTimer>0)return;
+  teleportToSpot('別墅前庭',INTERIOR_X,INTERIOR_Z+10,6,'hometerrace');
+  Villa.sync();state.camYaw=0;state.camPitch=.32;
+}
 const bldHomeBtn = document.getElementById('bld-home-btn');
 if (bldHomeBtn) {
         bldHomeBtn.addEventListener('click', () => {
-          teleportToSpot('海景私宅佈置大草坪', -88, 86, undefined, 'hometerrace');
+          teleportToSpot('海景別墅・前庭', -88, 86, undefined, 'hometerrace');
         });
       }
 const bldIndoorBtn = document.getElementById('bld-indoor-btn');
@@ -778,7 +725,7 @@ function selectBuildEntry(entry) {
       }
 function placeBuildAt(x, y, z, rotY) {
         const targetArr = state.inHouse ? indoorBuilds : placedBuilds;
-        const limit = state.inHouse ? 40 : 60;
+        const limit = (state.inHouse ? 40 : 60)-Villa.stash[+state.inHouse].length;
         if (targetArr.length >= limit) {
           showToast(`🔨 ${state.inHouse ? '室內' : '島上'}已擺滿 ${limit} 件家具囉，請先刪除不需要的！`, 2400);
           return false;
@@ -799,10 +746,15 @@ function placeBuildAt(x, y, z, rotY) {
         updateWishTracker();
         return true;
       }
+function restoreFromStorage57(){
+        const stored=Villa.stash[+state.inHouse];
+        if(stored.length)restore57(stored.shift(),state.inHouse);
+      }
 function deleteBuildEntry(entry) {
         const targetArr = state.inHouse ? indoorBuilds : placedBuilds;
         const idx = targetArr.indexOf(entry);
         if (idx < 0) return;
+        if(state.inHouse&&Math.abs(entry.y-Villa.level())>.1)return;
         const [rem] = targetArr.splice(idx, 1);
         scene.remove(rem.mesh);
         if (rem.restRef) {
@@ -813,8 +765,9 @@ function deleteBuildEntry(entry) {
           const ci = chimeStones.indexOf(rem.chimeRef);
           if (ci >= 0) chimeStones.splice(ci, 1);
         }
+        restoreFromStorage57();
         state.placedCount = placedBuilds.length + indoorBuilds.length;
-        if (bldCountEl) bldCountEl.textContent = state.inHouse ? `室內已佈置 ${indoorBuilds.length} 件` : `戶外已佈置 ${placedBuilds.length} 件`;
+        updateVillaCount();
         if (state.inHouse) saveIndoorBuilds();
         else saveBuilds();
         spawnBurst(new THREE.Vector3(rem.x, rem.y + 0.6, rem.z), 0xffd166, 12, 3.2);
@@ -853,11 +806,11 @@ function raycastGroundPoint(ray) {
         const rd = ray.direction;
         if (state.inHouse) {
           if (rd.y < -0.02) {
-            const tP = (INTERIOR_Y - ro.y) / rd.y;
+            const tP = (Villa.level() - ro.y) / rd.y;
             if (tP > 0.3 && tP < 42) {
               const gx = Math.max(INTERIOR_X - 5.9, Math.min(INTERIOR_X + 5.9, ro.x + rd.x * tP));
               const gz = Math.max(INTERIOR_Z - 4.9, Math.min(INTERIOR_Z + 4.9, ro.z + rd.z * tP));
-              return { x: gx, y: INTERIOR_Y, z: gz };
+              return { x: gx, y: Villa.level(), z: gz };
             }
           }
           return null;
@@ -1037,6 +990,7 @@ if (bldDelBtn) {
           let bestIdx = -1;
           let bestD = 9.0;
           targetArr.forEach((b, idx) => {
+            if(state.inHouse&&Math.abs(b.y-Villa.level())>.1)return;
             const d = Math.hypot(b.x - state.pos.x, b.z - state.pos.z);
             if (d < bestD) { bestD = d; bestIdx = idx; }
           });
@@ -1054,8 +1008,9 @@ if (bldDelBtn) {
             const ci = chimeStones.indexOf(rem.chimeRef);
             if (ci >= 0) chimeStones.splice(ci, 1);
           }
+          restoreFromStorage57();
           state.placedCount = placedBuilds.length + indoorBuilds.length;
-          if (bldCountEl) bldCountEl.textContent = state.inHouse ? `室內已佈置 ${indoorBuilds.length} 件` : `戶外已佈置 ${placedBuilds.length} 件`;
+          updateVillaCount();
           if (state.inHouse) saveIndoorBuilds();
           else saveBuilds();
           spawnBurst(new THREE.Vector3(rem.x, rem.y + 0.6, rem.z), 0xffd166, 10, 3.0);

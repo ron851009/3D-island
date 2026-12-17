@@ -8,7 +8,7 @@ const islandFamily=(()=>{
  const X=INTERIOR_X,Z=INTERIOR_Z,Y=INTERIOR_Y;
  let follow='',meals=0,games=0,clock=0,callAt=96,callEnd=0,activity='',since=0,focus=false;
  let yard,room,table,kennel,ball,flags,portrait,flowers,can,wasInside=false;
- const zones=[],family={},prev=new THREE.Vector3(),clamp=THREE.MathUtils.clamp;
+ const actors=[],zones=[],family={},prev=new THREE.Vector3(),clamp=THREE.MathUtils.clamp;
  const spot=(x,z,y=6)=>({x,z,y}),box=(x,z,w,d)=>({x,z,w,d,c:1,t:0});
  const angle=r=>atan2(sin(r),cos(r));
  function reserved(rect,inside){return zones.some(e=>e.inside===inside&&overlaps57(rect,e.rect))}
@@ -71,23 +71,7 @@ const islandFamily=(()=>{
    return [box(x,z,1.76,1.49),box(x+2.98,z-.66,1.34,1.44),box(x-3.02,z-.33,.97,.84),box(x+.21,z+2.29,2.61,1.15)];
  }
  function makeHome(){
-   const sites=[[-92.7,82.1],[-94,87],[-89,91],[-97,80.5],[-97,91],[-90,94.5]];
-   for(let z=80.5;z<97;z+=.8)for(let x=-99;x<-87;x+=.8)
-     if(hypot(abs(x+88)+4.8,abs(z-86)+3.4)<20.2)sites.push([x,z]);
-   let land=findSpace(false,sites,4.8,3.35);
-   // With a densely furnished lawn, also test the individual outlines and the
-   // grass on the seaward side. Keep older saves intact, including the path.
-   if(!land){
-     const old=placedBuilds.map(rect57);
-     for(let z=78;!land&&z<101;z+=.45)for(let x=-102;x<=-84;x+=.45){
-       if(hypot(abs(x+88)+4.8,abs(z-86)+3.35)>20||z<85&&x>-89)continue;
-       const areas=footprints(x-.55,z-1);
-       if(!areas.some(r=>old.some(b=>overlaps57(r,b)))){land=spot(x,z);break}
-     }
-   }else zones.pop();
-   if(!land)return;
-   // Only reserve the actual footprints and the throwing lane for future builds.
-   const x=land.x-.55,z=land.z-1;
+   const x=X+4.22,z=Z-15.78;
    table=spot(x,z);kennel=spot(x+3.49,z-1.29);
    for(const rect of footprints(x,z))
      zones.push({inside:false,rect});
@@ -170,17 +154,16 @@ const islandFamily=(()=>{
    });
  }
  function makeRoom(){
-   const opts=[[X+4.8,Z+2.8],[X-4.8,Z+2.8],[X+4,Z-3.7],[X-4,Z-3.7]];
-   for(let i=-5;i<=5;i++)for(let k=-4;k<=4;k++)if(abs(i)>2)opts.push([X+i,Z+k]);
-   const mat=findSpace(true,opts,1.1,.81);
+   const mat=spot(X+5.26,Z+4.72,Y);
    room=new THREE.Group();room.position.set(X,Y,Z);scene.add(room);
    if(mat)prop(room,'bed',mat.x-X,0,mat.z-Z,(b,r,p,f,dish,pillow)=>{
      pillow(.25,0,blue);dish(-.57,0,.24,red);dish(-.57,0,-.24,blue,true);
    });
-   portrait=prop(room,'portrait',-5.79,2.64,-5.829,(b,r,p,f)=>{
+   portrait=prop(room,'portrait',-6.236,2.389,3.04,(b,r,p,f)=>{
      p(oak,0,0,0,2.09,1.23,.071);p(maple,0,0,.04,2,1.16,.03);p(0x98ccd3,0,0,.066,1.88,1.06,.029);
    });
    // Keep the small relief visible while the photo loads or if the file is unavailable.
+   portrait.rotation.y=PI/2;
    const relief=prop(portrait,'keepsake',0,0,.082,(b,r,p)=>{
      b(0xffd765,.52,.29,.01,.172,.172,.008);p(0x4f8e98,0,-.327,.005,1.86,.36,.01);
      for(const [x,y,c] of [[-.53,.134,blue],[.373,.134,0x635069],[-.103,-.104,0x668cc2],[.679,-.177,cream]]){
@@ -211,7 +194,7 @@ const islandFamily=(()=>{
    makeHome();bed=makeRoom();
    for(const [i,id] of ids.entries()){
      const a=family[id]=familyArt.make(id);
-     a.mesh.visible=false;scene.add(a.mesh);
+     actors.push(a);a.mesh.visible=false;scene.add(a.mesh);
      // Use the traveller's existing soft contact texture rather than another light.
      const shade=new THREE.Mesh(new THREE.PlaneGeometry(1.34,id==='pup'?1.73:1.34),playerShadow.material.clone());
      shade.material.opacity=.51;shade.position.y=.014;shade.rotation.x=-PI/2;
@@ -265,12 +248,16 @@ const islandFamily=(()=>{
  }
  function gather(key){
    close();dismiss();
+   if(VillaLife.serving)return;
    if(!safe()){showToast('先停下來，站穩後再一起回家吧！',2000);return}
+   if(key==='meal'&&state.inHouse&&Villa.level()===Y){
+     finish(false);VillaLife.dine('dinner');return
+   }
    if(!yard){makeHome();if(yard){contactGrid7.refresh();remember(false)}}
    if(!yard){showToast('私宅前的家具太滿了，先在草坪留一塊空地吧。');return}
    finish(false);state.emote=null;state.emoteTimer=0;
    const meal=key==='meal',x=table.x,z=table.z+(meal?-1.035:1.52);
-   teleportToSpot('海景私宅',x,z,6,'hometerrace');
+   teleportToSpot('海景別墅',x,z,6,'hometerrace');
    if(hypot(state.pos.x-x,state.pos.z-z)>.18){showToast('餐桌旁有東西擋住了，稍後再試一次。');return}
    activity=key;since=clock;focus=meal;state.facing=0;state.camYaw=0;state.camPitch=meal?.28:.32;
    state._smoothCamTarget=null;
@@ -310,7 +297,7 @@ const islandFamily=(()=>{
          collectContacts7(v,inside,1.68);
          const x=v.x+mx*s,z=v.z+mz*s;
          if(!free(x,z,inside,v.y))return false;
-         if(actor.trip==='follow'&&!inside){
+         {
            const y=getWalkableHeight(x,z,v.y,true);
            if(y<=WATER_LEVEL+.07||abs(y-v.y)>.41)return false;
            v.y=y;
@@ -336,51 +323,86 @@ const islandFamily=(()=>{
  }
  // Only plan a path when changing chores. Try the direct segment first.
  function free(x,z,inside,y=inside?Y:6){
-   if(inside&&(abs(x-X)>6.37||abs(z-Z)>5.34))return false;
+   if(abs(y-getWalkableHeight(x,z,y,true))>.42&&abs(x-X)<10&&abs(z-Z)<20)return false;
    for(const c of contacts7)if(y+.08<c.maxY&&y+1.65>c.minY&&overlapsFoot7(x,z,c,.357))return false;
    return true;
  }
- function clearLine(ax,az,x,z,inside){
-   const n=Math.ceil(hypot(x-ax,z-az)/.24);
-   for(let i=1;i<=n;i++)if(!free(ax+(x-ax)*i/n,az+(z-az)*i/n,inside))return false;
-   return true;
+ // A short navigation graph follows the actual centre lines through doors,
+ // past the furniture and round the landing. Edges are swept before use.
+ const U=Villa.U;
+ const nodes=[
+   [0,4],[0,1.07],[0,-1.1],[0,-4.28],[0,-7],[0,-10.53],[0,-12.32],
+   [-3.55,1.07],[-5.86,1.07],[-5.86,-2.58],[-5.86,-4.43],[-3.68,-4.43],
+   [-1.14,-4.43,U],[0,-3.99,U],[0,-.72,U],[0,.18,U],[-3.56,-.72,U],[-3.75,1.05,U],
+   [3.85,.18,U],[5.97,.18,U],[6.18,1.54,U],[8.43,1.54,U],[2.46,-2.22,U],
+   [2.98,3.31],[5.56,3.36],[3.8,-1.15],[5.34,-1.15],[1.15,-7.9],
+   [2.38,-12.73],[4.68,-13.68],[6.35,-13.85],[7.65,-14.81],[2.56,-15.06],[2.56,-18.1],[1.03,-3.79],
+   [-3.47,-1.17],[0,7.42],[0,10.38]
+ ].map(([x,z,y])=>spot(X+x,Z+z,y||getWalkableHeight(X+x,Z+z,Y,true)));
+ const adj=nodes.map(()=>[]);
+ for(const row of [[0,1,2,3,4,5,6,28,29,30,31],[1,7,8,9,10,11,12,13,14,15,18,19,20,21],
+   [14,16,17],[18,22],[0,23,24],[2,25,26],[4,27,5],[28,32,36],[2,37,3],[7,33,2],[0,34,35]]){
+   for(let i=1;i<row.length;i++){const a=row[i-1],b=row[i];adj[a].push(b);adj[b].push(a)}
  }
- function route(p,x,z,inside){
-   collectContacts7(p,inside,24);
-   if(!free(x,z,inside))return [];
-   if(clearLine(p.x,p.z,x,z,inside))return [{x,z}];
-   const queue=[{x:p.x,z:p.z,i:0,k:0}],seen=new Set([0]);
-   for(let n=0;n<queue.length&&n<1650;n++){
-     const v=queue[n];
-     if(hypot(x-v.x,z-v.z)<1.1&&clearLine(v.x,v.z,x,z,inside)){
-       let dest={x,z};const path=[dest];
-       for(let step=v;step.prev;step=step.prev){
-         if(!clearLine(step.prev.x,step.prev.z,dest.x,dest.z,inside)){dest=step;path.unshift(step)}
-       }
-       return path;
+ const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z,a.y-b.y);
+ function clearLine(a,b){
+   const n=Math.ceil(dist(a,b)/.208);
+   if(!n)return true;
+   let y=a.y;
+   const dx=b.x-a.x,dz=b.z-a.z;
+   for(let i=1;i<=n;i++){
+     const x=a.x+dx*i/n,z=a.z+dz*i/n,h=getWalkableHeight(x,z,y,true);
+     if(abs(h-y)>.41||abs(h-a.y-(b.y-a.y)*i/n)>.68)return false;
+     y=h;
+     for(const c of contacts7){
+       if(y+.055>=c.maxY||y+1.73<=c.minY||abs(c.x-x)>(c.hx||c.r)+.48||abs(c.z-z)>(c.hz||c.r)+.48)continue;
+       if(overlapsFoot7(x,z,c,.396))return false;
      }
-     for(let a=0;a<4;a++){
-       const i=v.i+[1,-1,0,0][a],k=v.k+[0,0,1,-1][a],key=i*256+k;
-       if(seen.has(key))continue;seen.add(key);
-       const nx=p.x+i*.41,nz=p.z+k*.41;
-       if(!inside&&hypot(nx+88,nz-86)>18)continue;
-       if(free(nx,nz,inside))queue.push({x:nx,z:nz,i,k,prev:v});
+   }
+   return abs(y-b.y)<.25;
+ }
+ function route(p,x,z,y){
+   collectContacts7({x:X,y:Y,z:Z-3},false,20);
+   const end=spot(x,z,y);
+   if(clearLine(p,end))return [end];
+   const source=nodes.map((v,i)=>[i,dist(p,v)]).filter(a=>a[1]<6.1).sort((a,b)=>a[1]-b[1]);
+   const queue=[],seen=new Set();
+   for(const [i,d] of source)if(clearLine(p,nodes[i])){
+     queue.push([i,[nodes[i]]]);seen.add(i);if(queue.length>=2)break;
+   }
+   for(let j=0;j<queue.length;j++){
+     const [i,path]=queue[j],v=nodes[i];
+     if(dist(v,end)<4.55&&clearLine(v,end))return path.concat(end);
+     for(const k of adj[i]){
+       if(seen.has(k)||!clearLine(v,nodes[k]))continue;
+       seen.add(k);queue.push([k,path.concat(nodes[k])])
      }
    }
    return [];
  }
- function plan(id,inside){
-   const x=table?.x||-92,z=table?.z||81;
-   if(inside){
-     const u=bed?.x||X+3,v=bed?.z||Z-3;
-     if(id==='pup')return [[u+.25,v,0,'sleep',12],[X+1.3,Z+2.3,-1.3,'sit',6],[u-.57,v-.28,0,'eat',6],[X-2,Z,.6,'sniff',7],[X+.52,Z+4.91,0,'door',5]];
-     if(id==='dad')return [[X-2,Z+1.5,1,'wave',4],[X-3.1,Z-2,PI,'work',8],[X-.57,Z+4.89,0,'door',6],[X+.6,Z-.8,-.8,'dance',5]];
-     return [[X+2,Z-.8,-1,'work',7],[X+2.6,Z+1.8,2,'wave',5],[X-1.3,Z-.4,1.3,'play',6],[X+.6,Z+4.9,0,'door',7]];
-   }
-   const door=window.__homeCottageDoor||{exitX:-93.16,exitZ:75.03};
-   if(id==='pup')return [[x+3.49,z-.046,0,'sleep',12],[x+2.54,z+.55,PI,'eat',5],[x+2.48,z+2.01,PI,'play',5],[x+.42,z+2.47,-.59,'sit',6],[door.exitX+.27,door.exitZ+.26,PI,'door',6],[x+2.1,z-.59,0,'sniff',4]];
-   if(id==='dad')return [[x-1.21,z+.85,.68,'wave',4],[x+1.21,z+1.84,1.94,'play',6],[x+2.27,z-.72,.45,'work',6],[door.exitX-.28,door.exitZ+.2,PI,'door',7],[x-.1,z+1.09,PI,'work',6],[x-2,z+1.51,.55,'dance',4]];
-   return [[x-2.92,z+.08,PI,'water',8],[door.exitX+.27,door.exitZ+.32,PI,'door',6],[x+.85,z-1.1,-.7,'wave',5],[x-.94,z+.32,1.85,'work',7],[x-2.12,z+1.64,.25,'wave',4]];
+ let dinnerBell=false;
+ function feed(){
+   if(follow==='pup'){follow='';remember()}
+   dinnerBell=true;
+   const a=family.pup;a.path=null;a.wait=0;a.idx=0;
+ }
+ const agendas=new Map();
+ function plan(id,weather){
+   const key=id+'/'+weather+(dinnerBell&&id==='pup'?'/bowl':'');
+   if(!agendas.has(key))agendas.set(key,makePlan(id,weather));
+   return agendas.get(key)
+ }
+ function makePlan(id,weather){
+   if(id==='pup'&&dinnerBell)return [[4.666,3.77,0,'eat',6,Y]];
+   const dog=id==='pup',dad=id==='dad';
+   const top=dog?[3.21,-1.56,.52,'sniff',5,U]:dad?[8.32,.24,PI,'work',7,U]:[-3.86,1.04,0,'work',7,U];
+   const home=dog?[5.51,4.72,PI,'sleep',11,Y]:dad?[-3.24,-1.98,PI,'work',6,Y]:[4.85,-3.81,PI,'work',8,Y];
+   const warm=dog?[-4.98,1.37,-.63,'sit',8,Y]:dad?[-4.84,1.65,-.75,'idle',6,Y]:[2.82,3.16,PI,'wave',5,Y];
+   const play=dog?[4.22,-13.21,.26,'play',6,6]:dad?[6.16,-13.66,-1,'play',6,6]:[2.21,-18.64,2.43,'water',7,6];
+   if(weather==='night')return [top,dog?home:dad?[-5.59,1.19,.233,'wave',14,U]:[2.86,1.79,0,'hug',15,U],home,warm];
+   if(weather==='rain')return [warm,home,top];
+   if(dog)return [[7.71,-15.826,0,'sleep',8,6],[6.75,-15.249,PI,'eat',5,6],play,home,top,warm];
+   return dad?[play,home,top,warm]:[home,play,warm,top];
  }
  function place(a,x,y,z,yaw){
    const o=a.mesh;o.position.set(x,y,z);o.rotation.y=yaw;o.visible=true;
@@ -393,58 +415,81 @@ const islandFamily=(()=>{
    const d=min(len,dt*speed*max(.14,cos(yaw-a.mesh.rotation.y)));
    p.x+=dx*d/len;p.z+=dz*d/len;return d;
  }
- function chores(a,t,dt,inside){
-   const p=a.mesh.position,person=a.id!=='pup',trip=inside?'inside':'outside',floor=inside?Y:6;
-   if(a.trip!==trip){
-     // Rotate chores on subsequent visits, even when the yard was out of range.
-     const first=a.lastVisit==null||a.lastVisit!==trip?0:(a.idx+1+Math.floor((clock-(a.lastSeen||0))/16));
-     a.lastVisit=trip;
-     a.trip=trip;a.tasks=plan(a.id,inside);a.idx=0;a.path=null;a.wait=0;a.greet=0;
-     collectContacts7(state.pos,inside,32);
-     for(let n=0;n<a.tasks.length;n++){
-       const k=(n+first)%a.tasks.length;
-       const [x,z,yaw]=a.tasks[k];
-       if(free(x,z,inside)&&hypot(x-state.pos.x,z-state.pos.z)>.8){
-         place(a,x,floor,z,yaw);a.idx=k;break;
+ // Steer around a player who is reading or looking at the view. A node
+ // occupied by a person can be skipped only when the next segment is clear.
+ function yieldPath(a,p){
+   const q=state.pos,g=a.path[0],dx=p.x-q.x,dz=p.z-q.z,r=hypot(dx,dz);
+   if(r>1.57||abs(q.y-p.y)>.7||a.path.length===0)return;
+   const ux=g.x-p.x,uz=g.z-p.z,l=hypot(ux,uz);
+   if(!l||dx*ux+dz*uz>=0||abs(dx*uz-dz*ux)>.77*l)return;
+   collectContacts7(p,false,6);
+   if(hypot(g.x-q.x,g.z-q.z)<.78){
+     if(!a.path[1]||!clearLine(p,a.path[1]))return false;
+     a.path.shift();return yieldPath(a,p)
+   }
+   for(const side of [1,-1]){
+     const x=q.x+side*uz/l*.935,z=q.z-side*ux/l*.935;
+     const v=spot(x,z,getWalkableHeight(x,z,p.y,true));
+     if(abs(v.y-p.y)>.41||!clearLine(p,v)||!clearLine(v,g))continue;
+     if(hypot(v.x-g.x,v.z-g.z)<.42)continue;
+     a.path.unshift(v);return
+   }
+   return r>.9
+ }
+ function chores(a,t,dt){
+   const p=a.mesh.position,person=a.id!=='pup',weather=state.weatherMode==='rain'?'rain':state.currentSkyMix>.77?'night':'clear';
+   const tasks=plan(a.id,weather),start=a.trip!=='home';
+   if(start||a.weather!==weather){
+     a.trip='home';a.weather=weather;a.hold=0;a.idx=0;a.wait=0;a.path=null;a.greet=0;
+     if(start){
+       collectContacts7({x:X,y:Y,z:Z-3},false,20);
+       for(const [x,z,yaw,action,d,y] of tasks){
+         if(!free(X+x,Z+z,false,y)||hypot(state.pos.x-X-x,state.pos.z-Z-z)<.83)continue;
+         place(a,X+x,y,Z+z,yaw);break
        }
      }
    }
-   a.lastSeen=clock;
-   const [x,z,facing,task,pause]=a.tasks[a.idx];
-   const dx=state.pos.x-p.x,dz=state.pos.z-p.z,d=hypot(dx,dz),yaw=atan2(dx,dz);
-   const reset=()=>{a.idx=(a.idx+1)%a.tasks.length;a.path=null;a.wait=0;a.mesh.visible=true};
-   let step=0,mode='idle',look=0,base=floor;
-   if(d>3.85)a.greet=0;
-   // Yield before reaching a person rather than crossing their feet.
-   if(a.wait>0&&hypot(x-p.x,z-p.z)>.22){reset();return}
-   if(person&&d<2.62&&!a.greet&&task!=='door'){a.greet=clock+2.55}
+   a.mesh.visible=true;
+   const [u,w,facing,task,pause,y]=tasks[a.idx],x=X+u,z=Z+w;
+   const dx=state.pos.x-p.x,dz=state.pos.z-p.z,d=hypot(dx,dz,(state.pos.y-p.y)*2),yaw=atan2(dx,dz);
+   const advance=()=>{a.idx=(a.idx+1)%tasks.length;a.path=null;a.wait=0};
+   let step=0,mode='idle',look=0;
+   if(d>3.52)a.greet=0;
+   if(person&&d<2.33&&!a.greet)a.greet=clock+1.94;
    if(person&&a.greet>clock){
-     mode=d<1.23?'hug':'wave';turn(a,yaw,dt);
-   }else if(hypot(x-p.x,z-p.z)>.035){
-     const count=(inside?indoorBuilds:placedBuilds).length;
-     if(!a.path||count!==a.count){
-       a.count=count;a.path=route(p,x,z,inside);
-       if(!a.path.length){reset();return}
+     mode=d<1.18?'hug':'wave';turn(a,yaw,dt)
+   }else if(a.hold>clock){
+     turn(a,yaw,dt)
+   }else if(hypot(x-p.x,z-p.z,y-p.y)>.205){
+     if(!a.path||!a.path.length)a.path=route(p,x,z,y);
+     if(!a.path.length){advance();a.hold=clock+1.4}
+     else if(yieldPath(a,p)===false){
+       a.hold=clock+.61;
+       if(a.path.length===1){advance();a.hold=clock+1.9}
      }
-     const target=a.path[0];
-     if(target){
-       step=walk(a,target.x,target.z,person?1.36:2.23,dt);
-       if(hypot(target.x-p.x,target.z-p.z)<.037){a.path.shift();if(!a.path.length)a.path=null}
-       mode=person?'walk':'run';
+     else{
+       const g=a.path[0],ox=p.x,oz=p.z,oy=p.y;
+       step=walk(a,g.x,g.z,person?1.39:2.15,dt);
+       const h=getWalkableHeight(p.x,p.z,oy,true);
+       collectContacts7(p,false,1.2);
+       if(abs(h-oy)>.418||!free(p.x,p.z,false,h)){
+         p.set(ox,oy,oz);a.path=null;step=0;a.hold=clock+.57
+       }else{
+         p.y=h;
+         if(hypot(g.x-p.x,g.z-p.z)<.075)a.path.shift();
+         mode=person?'walk':'run';
+       }
      }
    }else{
-     turn(a,facing,dt);
-     a.wait+=dt;mode=task;
-     if(task==='play'&&!person&&ball&&!inside){
-       ball.position.z=1.42-.13*sin(5*a.wait);
-       ball.rotation.x=-sin(5*a.wait);
+     turn(a,facing,dt);a.wait+=dt;mode=task;
+     if(task==='sleep'){p.y+=(y+.126-p.y)*min(1,dt*11);if(d<1.24)mode='sit'}
+     if(task==='play'&&!person)ball.rotation.x=-sin(5*a.wait);
+     if(task==='wave'||task==='sit')look=clamp(angle(yaw-a.mesh.rotation.y),-.51,.51);
+     if(a.wait>pause){
+       if(!person&&dinnerBell)dinnerBell=false;
+       advance()
      }
-     if(task==='door'){a.mesh.visible=a.wait<.29||a.wait>pause-.55;mode='idle'}
-     if(task==='sleep'&&(inside?bed:kennel)){base+=.153;if(d<1.2)mode='sit'}
-     if(task==='sit'||task==='wave')look=clamp(angle(yaw-a.mesh.rotation.y),-.58,.58);
-     if(a.wait>=pause)reset();
    }
-   p.y+=(base-p.y)*min(1,dt*13);
    a.mode=mode;familyMotion.pose(a,mode,t+a.offset,dt,step,look);
  }
  // Follow the traveller's actual turns, including narrow paths over water.
@@ -455,7 +500,7 @@ const islandFamily=(()=>{
    for(let k=0;k<18;k++){
      const r=k<10?1.47:.89,theta=dir+PI-.77+k*2.4,x=p.x+sin(theta)*r,z=p.z+cos(theta)*r;
      const y=getWalkableHeight(x,z,p.y,true);
-     if(!inside&&(y<=WATER_LEVEL+.08||abs(y-p.y)>.89)||!free(x,z,inside,y))continue;
+     if((y<=WATER_LEVEL+.08||abs(y-p.y)>.89)||!free(x,z,inside,y))continue;
      place(a,x,y,z,dir);a.trip='follow';a.wait=0;a.stuck=0;trail.length=0;return true;
    }
    return false;
@@ -477,7 +522,7 @@ const islandFamily=(()=>{
      const g=trail[0],x=v.x,z=v.z;
      d=walk(a,g.x,g.z,min(11,max(1.15,(dist-1.21)*6.9)),dt);
      const h=getWalkableHeight(v.x,v.z,v.y,true);
-     if(!free(v.x,v.z,inside,h)||(!inside&&(h<=WATER_LEVEL+.06||abs(h-v.y)>.82))){
+     if(!free(v.x,v.z,inside,h)||(h<=WATER_LEVEL+.06||abs(h-v.y)>.82)){
        v.x=x;v.z=z;d=0;a.stuck+=dt;
      }else{v.y=h;a.stuck=0}
    }else if(dist<1.1)trail.length=0;
@@ -533,6 +578,7 @@ const islandFamily=(()=>{
  }
  function update(t,dt){
    if(!family.dad)create();
+   if(VillaLife.serving){prev.copy(state.pos);can.visible=false;hud();return}
    clock+=dt;hud();
    const p=state.pos,inside=state.inHouse,near=!inside&&hypot(p.x+91,p.z-83)<43;
    const step=hypot(prev.x-p.x,prev.z-p.z),speed=step/max(.001,dt);
@@ -550,7 +596,7 @@ const islandFamily=(()=>{
      mode=state.sittingSpot||state.ferrisRiding||state.trainRiding||state.sailing?'seat':
        state.inWater?'swim':state.gliding?'glide':!state.grounded?'jump':state.fishingPhase!=='idle'?'fish':
        state.emote||(speed>.16&&step<.9?(speed>3.7?'run':'walk'):'idle');
-     if(inside!==wasInside){for(const a of Object.values(family))a.trip=''}
+     
      for(const id of ids){
        const a=family[id];
        if(id===follow)accompany(a,t,dt,inside);
@@ -568,8 +614,11 @@ const islandFamily=(()=>{
    if(!activity&&(inside||near||follow))avoid(inside);
    family.dad.spoon.visible=family.mom.spoon.visible=focus;
    wasInside=inside;can.visible=family.mom.mode==='water'&&family.mom.mesh.visible;
-   if(littleGirl)familyMotion.pose(littleGirl,mode,t,dt,mode==='walk'||mode==='run'?step:0,look);
+   if(littleGirl)familyMotion.pose(littleGirl,VillaLife.mode(mode),t,dt,mode==='walk'||mode==='run'?step:0,look);
  }
- return {update,reserved,get closeView(){return focus},get members(){return family},get status(){return {follow,activity,meals,games,table,bed,clock}}};
+ return {actors,get busy(){return !!activity},feed,nodes,adj,clearLine,update,reserved,route,plan,choose,gather,get hasPhoto(){return meals>0},get layers(){return {room,yard,portrait}},banquet(done){
+    if(done){meals++;remember();callAt=clock+480}
+    for(const a of Object.values(family)){a.trip='';a.path=null;a.wait=0;if(a.spoon)a.spoon.visible=false}
+ },get closeView(){return focus},get members(){return family},get status(){return {follow,activity,meals,games,table,bed,clock}}};
 })();
 window.islandFamily=islandFamily;

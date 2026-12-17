@@ -798,6 +798,7 @@ function batchFar(key,mesh){
 }
 function updateDetails(){
   if(state.inHouse){
+    streamScenery(state.pos.x,state.pos.z);
     // Keep outdoor distance levels frozen, but use the indoor camera for visibility.
     updateSceneryView();
     for(const group of farGroups.values())updateFarVisibility(group);

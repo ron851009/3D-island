@@ -52,12 +52,8 @@ function solve54(pos,vel,inside,near=null){
               pos.z=balloonBaseZ+(distance?dz/distance:0)*2.58;
             }
           }
-          if(!inside && !near)push54(pos,vel,colliders);
+          if(!near)push54(pos,vel,colliders);
           push54(pos,vel,furniture);
-          if(inside){
-            pos.x=Math.max(INTERIOR_X-6.35,Math.min(INTERIOR_X+6.35,pos.x));
-            pos.z=Math.max(INTERIOR_Z-5.35,Math.min(INTERIOR_Z+5.35,pos.z));
-          }
           if(Math.abs(ox-pos.x)+Math.abs(oz-pos.z)<1e-6)break;
         }
       }
@@ -196,8 +192,9 @@ function collectContacts7(pos,inside,reach) {
     basket7.maxY=hotAirBalloon.position.y+1.55;
     contacts7.push(basket7);
   }
-  const furniture=furniture54(inside?indoorBuilds:placedBuilds);
-  for(let pass=inside?1:0;pass<2;pass++){
+  const here=Math.abs(pos.x+93)<19+reach&&Math.abs(pos.z-85)<22+reach;
+  const furniture=furniture54(here?placedBuilds.concat(indoorBuilds):inside?indoorBuilds:placedBuilds);
+  for(let pass=0;pass<2;pass++){
     const list=pass?furniture:contactGrid7.candidates(pos,reach);
     for(let i=0;i<list.length;i++){
       const c=list[i], pad=reach+.46+(c.type==='box'?c.hx+c.hz:c.r);

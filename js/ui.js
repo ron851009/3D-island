@@ -639,7 +639,11 @@ function getQuestStatus(npcId) {
       }
 function teleportToSpot(name, x, z, fixedY, stampId) {
         if(state.cinematicTimer>0)return;
+        clearTravel55();
         // The map icon describes a landmark. Arrive on the approach, clear of its walls.
+        if(stampId==='hometerrace'&&x===-88&&z===86){
+          x=INTERIOR_X;z=INTERIOR_Z+11.75;state.camYaw=0;state.camPitch=.3;state.facing=Math.PI;
+        }
         if(stampId==='village' && z===22) z=24.5;
         if(stampId==='waterfall') x=-10;
         if(stampId==='lighthouse') z=-37.5;
@@ -653,7 +657,6 @@ function teleportToSpot(name, x, z, fixedY, stampId) {
           state.camPitch=-.07;
         }
         streamScenery(x,z,true);
-        clearTravel55();
         if (state.inHouse) {
           state.inHouse = false;
         isInsideHouseFlag = false;
@@ -711,8 +714,8 @@ function populateMapTeleports() {
         mapTpGridEl.innerHTML = '';
         const spots = [
           { icon: '🎡', name: '夕陽摩天輪嘉年華', x: 102, z: -38, fixedY: undefined, id: 'carnival' },
-          { icon: '🏡', name: '海景私宅大草坪', x: -88, z: 86, fixedY: undefined, id: 'hometerrace' },
-          { icon: '🏠', name: '海景私宅（室內）', x: INTERIOR_X, z: INTERIOR_Z + 3.6, fixedY: INTERIOR_Y, id: 'homeindoor' },
+          { icon: '🏡', name: '海景別墅・前庭', x: -88, z: 86, fixedY: undefined, id: 'hometerrace' },
+          { icon: '🏠', name: '海景別墅・玄關', x: INTERIOR_X, z: INTERIOR_Z + 3.6, fixedY: INTERIOR_Y, id: 'homeindoor' },
           { icon: '🚢', name: '每日星光商船', x: 37, z: 55, fixedY: undefined, id: 'starship' },
           { icon: '🚂', name: '海灣小火車車站', x: window.__trainStations[0].x, z: window.__trainStations[0].z, fixedY: undefined, id: 'village' },
           ...ISLAND_STAMPS.filter((s) => s.id !== 'carnival' && s.id !== 'hometerrace')
@@ -856,7 +859,7 @@ const ISLAND_STAMPS = [
         { id: 'skyisland', name: '雲端浮空島', icon: '🎈', x: -48, z: 44, r: 15, fixedY: 44.8, poem: '搭乘紅白熱氣球抵達的高空聖域，可一躍滑翔俯瞰整片群島。' },
         { id: 'jellyfish', name: '發光水母灣', icon: '🪼', x: 142, z: 134, r: 32, poem: '沉沒古老石門間飄浮著十二隻夢幻發光水母的東南秘境。' },
         { id: 'carnival', name: '夕陽嘉年華離島', icon: '🎡', x: 102, z: -38, r: 26, poem: '跨過海濱木棧橋就能抵達的摩天輪與節慶攤位半島。' },
-        { id: 'hometerrace', name: '海景私宅佈置大草坪', icon: '🏡', x: -88, z: 86, r: 28, poem: '面向夕陽海面的超開闊平緩大草坪，專為自由佈置打造。' }
+        { id: 'hometerrace', name: '海景別墅', icon: '🏡', x: -93, z: 85, r: 29, poem: '木梯通往星光陽台，後門外是有花香的院子。' }
       ];
 populateMapTeleports();
 function stopFishing(silent = false) {
@@ -1004,7 +1007,7 @@ petBtn.addEventListener('click', () => {
           state.sailing = false;boatState.speed=0;
           state.pos.copy(landingPoint());
           state.vel.set(0, 2.2, 0);
-          showToast('⚓ 已下船！小帆船會停在原地等你回來', 2400);
+          showToast(VillaLife.dock()?'木舟已送回別墅碼頭':'⚓ 已下船！小帆船會停在原地等你回來', 2400);
           return;
         }
         const inter = state.nearestInteract;
@@ -1248,6 +1251,7 @@ petBtn.addEventListener('click', () => {
             showToast(`🎁 打開今日「${dc.spotName}」黃金貝殼寶箱！獲得 +120 🪙 貝殼幣！`, 4200);
             return;
           }
+          if(inter.type==='villa'){VillaLife.use(inter.action);return}
           if (inter.type === 'enterHouse') {
             enterHouse();
             return;

@@ -89,7 +89,7 @@ function saveBuilds() {
             z: Number(b.z.toFixed(2)),
             rotY: Number(b.rotY.toFixed(2))
           }));
-          trialStorage.setItem(BUILD_SAVE_KEY, JSON.stringify(data));
+          trialStorage.setItem(BUILD_SAVE_KEY, JSON.stringify(data.concat(Villa.stash[0])));
         } catch (e) {}
       }
 function saveIndoorBuilds() {
@@ -101,10 +101,18 @@ function saveIndoorBuilds() {
             z: Number(b.z.toFixed(2)),
             rotY: Number(b.rotY.toFixed(2))
           }));
-          trialStorage.setItem(INDOOR_SAVE_KEY, JSON.stringify(data));
+          trialStorage.setItem(INDOOR_SAVE_KEY, JSON.stringify(data.concat(Villa.stash[1])));
         } catch (e) {}
       }
 function loadSavedBuilds() {
+        // Map the original starter set by item, preserving the player's own layout.
+        const starter=[
+          ['sofa',0,-1.2,0,-2.17,3.12,-Math.PI/2],
+          ['coffeetable',0,.5,0,-4.1,3.12,Math.PI/2],
+          ['plant',-5.2,-4.4,.4,-5.32,4.64,0],
+          ['floorlamp',5.1,-4.3,-.5,-2.06,4.79,0]
+        ];
+        const furnished=([type,,,,x,z,rotY])=>({type,x:INTERIOR_X+x,y:INTERIOR_Y,z:INTERIOR_Z+z,rotY});
         try {
           const raw = trialStorage.getItem(BUILD_SAVE_KEY);
           if (raw) {
@@ -126,6 +134,8 @@ function loadSavedBuilds() {
               let migrated = false;
               arrIn.slice(0, 40).forEach((rec) => {
                 if (rec && typeof rec.x === 'number' && typeof rec.z === 'number') {
+                  const original=starter.find(([type,x,z,r])=>rec.type===type&&Math.abs(rec.x+255-x)<.01&&Math.abs(rec.z-185-z)<.01&&Math.abs((rec.rotY||0)-r)<.01);
+                  if(original)rec=furnished(original);
                   if (rec.y > 50) {
                     rec = {
                       type: rec.type,
@@ -143,12 +153,7 @@ function loadSavedBuilds() {
             }
           } else {
             // Starter cozy interior layout so the room feels welcoming on first visit!
-            [
-              { type: 'sofa', x: INTERIOR_X, y: INTERIOR_Y, z: INTERIOR_Z - 1.2, rotY: 0 },
-              { type: 'coffeetable', x: INTERIOR_X, y: INTERIOR_Y, z: INTERIOR_Z + 0.5, rotY: 0 },
-              { type: 'plant', x: INTERIOR_X - 5.2, y: INTERIOR_Y, z: INTERIOR_Z - 4.4, rotY: 0.4 },
-              { type: 'floorlamp', x: INTERIOR_X + 5.1, y: INTERIOR_Y, z: INTERIOR_Z - 4.3, rotY: -0.5 }
-            ].forEach((rec) => spawnBuildRecord(rec, false, true));
+            starter.map(furnished).forEach(rec=>restore57(rec,true));
             saveIndoorBuilds();
           }
         } catch (e) {}

@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.10.23 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.10.24 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
@@ -19,11 +19,11 @@
 <script defer src="./js/three.min.js?v=e88777b710dc"></script>
 <script defer src="./js/GLTFLoader.js?v=a28027492ae4"></script>
 
-<script defer src="./js/assets.js?v=2fa62e535e87"></script>
-<script defer src="./js/storage.js?v=9dd8ad51a3f4"></script>
+<script defer src="./js/assets.js?v=75ec5eacfd7b"></script>
+<script defer src="./js/storage.js?v=285bfe10bc18"></script>
 <script defer src="./js/audio.js?v=6be87257c1c4"></script>
-<script defer src="./js/terrain.js?v=45552210793f"></script>
-<script defer src="./js/scene.js?v=10b3e8739878"></script>
+<script defer src="./js/terrain.js?v=39c4e8b161e3"></script>
+<script defer src="./js/scene.js?v=719adf75f99a"></script>
 <script defer src="./js/creature-joints.js?v=4103ce0b7d4e"></script>
 <script defer src="./js/keeper-motion.js?v=f80204fe1463"></script>
 <script defer src="./js/village-trio.js?v=803f0a5d6557"></script>
@@ -34,19 +34,20 @@
 <script defer src="./js/effects.js?v=9a46db50ad30"></script>
 <script defer src="./js/islands.js?v=4cc4ea7adb32"></script>
 <script defer src="./js/regions.js?v=f85c106ede24"></script>
-<script defer src="./js/ocean.js?v=910ff57b7fd6"></script>
+<script defer src="./js/ocean.js?v=f9f5eff745d6"></script>
 <script defer src="./js/railway-track.js?v=f1736774a600"></script>
-<script defer src="./js/railway.js?v=95a71f50fb43"></script>
-<script defer src="./js/rides.js?v=65addaa0243c"></script>
+<script defer src="./js/railway.js?v=5e00cee115fc"></script>
+<script defer src="./js/rides.js?v=edb1b1b01dd1"></script>
 <script defer src="./js/family-art.js?v=459b56c10b0b"></script>
 <script defer src="./js/family-motion.js?v=fc7f93c25194"></script>
 <script defer src="./js/character.js?v=fc3a8d26f760"></script>
-<script defer src="./js/state.js?v=1deeadc86d93"></script>
+<script defer src="./js/state.js?v=8f6891e82f72"></script>
 <script defer src="./js/input.js?v=d81a3c458a23"></script>
 <script defer src="./js/journal.js?v=d5c4eb2b528b"></script>
-<script defer src="./js/housing.js?v=f9d40a5479e0"></script>
-<script defer src="./js/ui.js?v=af362e300263"></script>
-<script defer src="./js/map.js?v=5f03d7249e04"></script>
+<script defer src="./js/housing.js?v=13dda8df1c00"></script>
+<script defer src="./js/villa.js?v=56e0c3634ddb"></script>
+<script defer src="./js/ui.js?v=8296d4eb3fa7"></script>
+<script defer src="./js/map.js?v=f0b8df7eb65a"></script>
 <script defer src="./js/sky.js?v=e932d1e46308"></script>
 <script defer src="./js/gardens.js?v=d7e16fa29823"></script>
 <script defer src="./js/deer.js?v=86ecbf6d11db"></script>
@@ -56,13 +57,15 @@
 <script defer src="./js/marine.js?v=9c4514d68aff"></script>
 <script defer src="./js/animal-rigs.js?v=d48556d882de"></script>
 <script defer src="./js/animals.js?v=bd5375a1f4d0"></script>
-<script defer src="./js/loop.js?v=909cd3f69774"></script>
-<script defer src="./js/physics.js?v=82c81478f517"></script>
+<script defer src="./js/loop.js?v=54021bc48419"></script>
+<script defer src="./js/physics.js?v=331f2925abda"></script>
 <script defer src="./js/camera.js?v=b18c35d4486a"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=c6aa2f31988d"></script>
+<script defer src="./js/perf.js?v=df4a7f0f22b2"></script>
 <script defer src="./js/visibility.js?v=718d40e7b76d"></script>
-<script defer src="./js/family-home.js?v=dab5c2de57b4"></script>
+<script defer src="./js/villa-art.js?v=9f7b0ca467d0"></script>
+<script defer src="./js/family-home.js?v=9d6524e04dda"></script>
+<script defer src="./js/villa-life.js?v=4fb7817e7495"></script>
 <script defer src="./js/debug.js?v=135afa6dbaac"></script>
 </head>
 <body>
@@ -205,8 +208,8 @@
       <div class="bld-actions">
         <button id="bld-place-btn" class="bld-btn primary" type="button">✨ 放人物前方</button>
         <button id="bld-rot-btn" class="bld-btn" type="button">🔄 轉向</button>
-        <button id="bld-home-btn" class="bld-btn" type="button">🏡 去私宅草坪</button>
-        <button id="bld-indoor-btn" class="bld-btn" type="button">🏠 進私宅室內</button>
+        <button id="bld-home-btn" class="bld-btn" type="button">🏡 去別墅前庭</button>
+        <button id="bld-indoor-btn" class="bld-btn" type="button">🏠 移到玄關</button>
         <button id="bld-del-btn" class="bld-btn" type="button">🗑️ 移除最近</button>
         <button id="bld-close-btn" class="bld-btn" type="button">✕ 完成</button>
       </div>

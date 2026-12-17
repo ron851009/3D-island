@@ -476,7 +476,11 @@ for (let i = 0; i < posAttr.count; i++) {
         const radius=Math.hypot(x,z);
         const lane=radius>175&&radius<285&&y<-.45 ?
           1-smoothstep(8,10,Math.abs(radius-whaleRoute(Math.atan2(z,x)).r)):0;
-        posAttr.setY(i,y+(-13-y)*lane);
+        let bedY=y+(-13-y)*lane;
+        // Excavate beneath the pool liner and the stairs to the private jetty.
+        if(x>=-102&&x<=-94&&z>=57&&z<=74.2)bedY=Math.min(4.32,bedY);
+        if(x>=-94.4&&x<=-87&&z>=53&&z<=65)bedY=Math.min(bedY,5.67+(z-65)*.51);
+        posAttr.setY(i,bedY);
 
         const hx = getTerrainHeight(x + 0.8, z);
         const hz = getTerrainHeight(x, z + 0.8);

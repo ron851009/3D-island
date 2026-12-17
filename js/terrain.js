@@ -233,7 +233,7 @@ const SKY_ISLAND_X = -48, SKY_ISLAND_Z = 44, SKY_ISLAND_Y = 44.0;
 const skyPads=Array.from({length:5},(_,i)=>({
   x:SKY_ISLAND_X+Math.sin(-.9+i*.45)*7.2,z:SKY_ISLAND_Z+Math.cos(-.9+i*.45)*7.2-1.5
 }));
-const INTERIOR_X = -255.0, INTERIOR_Y = 6.2, INTERIOR_Z = 185.0;
+const INTERIOR_X = -93, INTERIOR_Y = 6.45, INTERIOR_Z = 85;
 const INTERIOR_HALF_W = 6.9, INTERIOR_HALF_D = 5.9;
 let isInsideHouseFlag = false;
 let terrainMeshReady = false;
@@ -273,7 +273,7 @@ function underCrossing(x,z){
   return false;
 }
 function getWalkableHeight(x, z, curY = 0, walking54=false, stepUp=.48) {
-        if (isInsideHouseFlag) return INTERIOR_Y;
+
         let h = treeGround(x, z);
         if(Math.abs(x+76)<11.6 && Math.abs(z-12)<11.6){
           const r=Math.hypot(x+76,z-12);
@@ -335,6 +335,8 @@ function getWalkableHeight(x, z, curY = 0, walking54=false, stepUp=.48) {
             if (stairY > h) h = stairY;
           }
         }
+        if(x>=-105&&x<-83&&z>47&&z<95&&window.villaGround)
+          h=window.villaGround(x-INTERIOR_X,z-INTERIOR_Z,curY,h,walking54,stepUp);
         if(window.__trainStations)h=IslandRail.floor(x,z,h,curY,walking54,stepUp);
         return h;
       }

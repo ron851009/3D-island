@@ -65,6 +65,9 @@ function hullNearPoint(x,z,yaw,u,v,r){
   return fore*fore+(dx*c-dz*f)**2<r*r;
 }
 function openHull(x,z,yaw){
+  if(z>44&&z<68&&Math.abs(x+91.03)<5){
+    for(let d=47.7;d<65;d+=.76)if(hullNearPoint(x,z,yaw,-91.03,d,2.58))return false;
+  }
   if(x*x+z*z>=330*330||!clearOfPier(x,z,yaw)||!clearOfRocks(x,z)||getTerrainHeight(x,z)>=-.25)return false;
   const td=window.__v42Tide;
   // The exposed shoal stays navigable for a vessel already above it until it clears.
@@ -110,6 +113,7 @@ function steerHull(turn,dt,steering){
 }
 function landingPoint(){
   const {x,z,yaw}=boatState;
+  if(Math.hypot(x+91.03,z-49.38)<4.75)return new THREE.Vector3(-91.03,1,49.38);
   const pier=harborPier,f=Math.sin(pier.yaw),c=Math.cos(pier.yaw);
   const u=pier.x+f*(pier.halfLength-.62),v=pier.z+c*(pier.halfLength-.62);
   if(Math.hypot(x-u,z-v)<4.95){

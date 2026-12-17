@@ -540,6 +540,8 @@ function fish55(){
           (state.sailing||(state.grounded&&state.pos.y<4.5))&&findFishingWaterPoint()!==null;
       }
 function clearTravel55(resetAll=false){
+        if(state.sittingSpot?.villa) IslandRail.stand();
+        if(state.sailing) VillaLife.dock();
         if(state.fishingPhase!=='idle')stopFishing(true);
         state.sailing=state.trainRiding=state.ferrisRiding=state.balloonRiding=false;
         if(state.emote==='sit')state.emote=null;

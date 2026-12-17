@@ -231,9 +231,9 @@ function drawMinimap() {
         });
 
         // 7. Player Coral-Red Teardrop Pin + "你"
-        const pxPos = state.inHouse ? 0 : state.pos.x;
-        const pzPos = state.inHouse ? 22 : state.pos.z;
-        const pyPos = state.inHouse ? 2 : state.pos.y;
+        const pxPos = state.pos.x;
+        const pzPos = state.pos.z;
+        const pyPos = state.pos.y;
         const pl = worldToIllustratedMap(pxPos, pzPos, w, h, pyPos);
         drawPlayerPin(mapCtx, pl.x, pl.y, pulse);
       }
