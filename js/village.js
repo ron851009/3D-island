@@ -747,7 +747,8 @@ function createVillagerNPC(spec) {
         ng.rotation.y = spec.yaw;
         const {id,coatHex:coat,lowerHex:lowerColor,hatHex:hat,hairHex:hair}=spec;
         const useRig=typeof rigIslandVillager==='function';
-        const trio=useRig&&typeof islandPortrait616==='function'&&['grandma','captain','painter'].includes(id);
+        const evening=typeof eveningPortrait617==='function'&&(id==='scholar'||id==='teahost');
+        const trio=useRig&&typeof islandPortrait616==='function'&&(evening||['grandma','captain','painter'].includes(id));
         const motion=trio?islandPortrait616(id):id==='grandpa'&&useRig?lighthouseKeeper614():null;
         const {lower,torso,headG,lArm,rArm}=motion||standardVillager();
         if(motion) ng.add(motion.mesh);

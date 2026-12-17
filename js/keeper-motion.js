@@ -2,7 +2,7 @@
 // The keeper's root stays on the patrol path. All offsets below are visual.
 function rigIslandVillager(parts,role='grandpa'){
   const keeper=role==='grandpa',artist=role==='painter';
-  let easelYaw;
+  let easelYaw,traySide=0,trayTurn=0;
   const {sin,cos,abs,hypot,PI,min,max}=Math;
   const {smoothstep:ss,clamp,lerp}=THREE.MathUtils;
   const bones=[], byName={}, ids={};
@@ -52,6 +52,19 @@ function rigIslandVillager(parts,role='grandpa'){
 
   }else if(role==='painter'){
     bone('palette',null,.37,.64,.065);
+  }else if(role==='scholar'){
+    bone('glasses',head,0,0,.225);
+    bone('cover',lantern,0,0,-.021);
+    bone('leaf',lantern,0,0,0);
+    const dial=bone('dial',null,.37,.64,.065);
+    bone('pointer',dial,0,-.258,0);
+  }else if(role==='teahost'){
+    // Separate handle and serving tray. The stream grows upward from the tea.
+    const tray=bone('tray',null,0,.9,.475);
+    bone('cup',tray,.106,.024,-.046);
+    bone('stream',tray,.106,.096,-.046);
+    for(const s of [-1,1])bone('thumb'+s,byName['hand'+s],.031*s,.012,.029);
+    bone('vapor',tray,.014,.108,.15);
   }
   const profession=keeper?null:trioPose616(role,byName);
   // Bind the character sections in one draw. Interpolate through the knit
@@ -235,6 +248,17 @@ function rigIslandVillager(parts,role='grandpa'){
       easelYaw+=clamp(wrapAngle(target-easelYaw)*(1-Math.exp(-dt*6)),-dt*4,dt*4);
       n.group.rotation.y=easelYaw;
     }
+    if(role==='teahost'){
+      // Turn a shoulder towards a very close visitor. Keep the quest, floor
+      // anchor and patrol collider at their existing world positions.
+      const offset=wrapAngle(Math.atan2(state.pos.x-n.x,state.pos.z-n.z)-n.curYaw);
+      if(d>2.06||state.inHouse||abs(state.pos.y-n.baseY)>2.2)traySide=0;
+      else if(!traySide)traySide=offset>.05?-1:1;
+      const sideStep=1-ss(d,1.29,2.05);
+      const target=traySide?(clamp(offset,-1.2,1.2)+traySide*1.2)*sideStep:0;
+      trayTurn+=(target-trayTurn)*(1-Math.exp(-dt*23));
+      n.group.rotation.y=n.curYaw+trayTurn;
+    }
     stepFeet(n,d,time,dt);
     const here=!state.inHouse&&abs(state.pos.y-n.baseY)<2.2;
     if(d>5.8||!here)near=false;
@@ -261,6 +285,7 @@ function rigIslandVillager(parts,role='grandpa'){
     head.rotation.y+=(look+.22*inspect+.22*envelope(idle-1,.88,2.2,3.3)*(attention ? .2 : 1)
         -.65*chest.rotation.y+.043*turn+.041*sin(time*1.59)-head.rotation.y)*blend;
     calmYaw=head.rotation.y;
+    if(role==='teahost')head.rotation.y=clamp(head.rotation.y-.82*trayTurn,-1.04,1.04);
     head.rotation.x=-.035+.018*breath+.019*abs(weight)+nod+.27*inspect-.062*wave;
     head.rotation.z=.028*sin(time*1.7)+.077*wave-.064*talk+.032*bow;
     const blink=(time+(keeper?0:abs(n.homeX)*.23))%10.7;

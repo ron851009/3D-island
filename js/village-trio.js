@@ -1,10 +1,12 @@
 'use strict';
 // Clothing panels, facial features and tools are built in the keeper's bind pose (mm).
 function islandPortrait616(id){
-  const farm=id==='grandma', sea=id==='captain', art=id==='painter';
+  const scholar=id==='scholar', tea=id==='teahost';
+  const farm=id==='grandma', sea=id==='captain', art=id==='painter'||tea;
+  const evening=scholar||tea?eveningPortrait617(scholar):null;
   const {sin,cos,PI}=Math, sides=[-1,1];
   const skin=sea?0xe4a072:farm?0xf3b38d:0xffc39d,rose=sea?0xd08861:0xf29a79,
-    ink=0x442422,hair=sea?0x514038:farm?0xc6b9aa:0x82402b,glint=sea?0x8b796e:farm?0xf8edda:0xb66337,
+    ink=0x442422,hair=evening?evening.hair:sea?0x514038:farm?0xc6b9aa:0x82402b,glint=sea?0x8b796e:farm?0xf8edda:0xb66337,
     cream=0xffefcd,shadow=0xcca579,gilt=0xffc260,brass=0xb8752c,wood=0x9a552b,dark=0x60331f,
     olive=0x8b914c,green=0x686f37,navy=0x233650,blue=0x354f71,red=0xb6402a,knit=0xcf7568,hem=0xa55247;
   const sections=[];
@@ -104,7 +106,9 @@ function islandPortrait616(id){
     l(0x8f422e,5,[[-lip,sea?-138:-122,213],[-lip*.54,-142,221],[0,-145,222],[lip*.54,-142,221],[lip,sea?-138:-122,213]]);
     b(0xbd634a,0,-146,220,39,6,5);
     mark('head');
-    if(farm){
+    if(evening){
+      evening.head({mark,b,l,loop,f});
+    }else if(farm){
       b(hair,0,-57,-228,162,119,128);
       for(let j=-2;j<=2;j++)b(0xd6c8b8,j*53,-47,-275+9*j*j,54,90,74,.28);
       for(const s of sides){
@@ -165,8 +169,9 @@ function islandPortrait616(id){
     for(const s of sides){
       const x=s*137;
       mark('leg'+s);
-      f(sea?0x353c49:skin,[[146,62,62,x],[251,sea?94:68,82,x],[365,sea?102:71,87,x],[407,sea?107:76,89,x],[521,sea?113:80,105,x],[685,125,121,x]],16);
-      if(!sea){
+      const pants=sea||scholar;
+      f(scholar?0x5e4133:sea?0x353c49:skin,[[146,62,62,x],[251,pants?94:68,82,x],[365,pants?102:71,87,x],[407,pants?107:76,89,x],[521,pants?113:80,105,x],[685,125,121,x]],16);
+      if(!pants){
         f(farm?0xe1c29f:cream,[[125,66,75,x],[228,75,87,x],[279,78,89,x],[295,71,82,x]],16);
         loop(farm?shadow:0xe3c999,8,x,273,0,77,89);
         for(let j=-2;j<=2;j++)l(0xd8b793,3,[[x+25*j,171,78-j*j*5],[x+25*j,264,87-j*j*5]]);
@@ -175,7 +180,11 @@ function islandPortrait616(id){
       b(0x422821,x,32,43,102,32,165);
       b(wood,x,72,49,101,62,155);
       b(0x693824,x,106,-5,89,72,108);
-      if(sea){
+      if(scholar){
+        f(wood,[[85,89,93,x],[172,93,102,x],[197,94,100,x],[203,77,88,x]],16);
+        loop(dark,6,x,193,0,93,102);
+        for(let j=0;j<4;j++)for(const k of sides)l(shadow,3,[[x+40*k,102+j*19,149-j*12],[x-40*k,122+j*19,137-j*12]]);
+      }else if(sea){
         f(0x70422e,[[61,89,101,x],[128,96,102,x],[186,87,92,x],[282,107,116,x]],18);
         f(0x966345,[[225,102,115,x],[234,116,125,x],[301,112,121,x],[306,83,94,x]],18);
         loop(dark,5,x,231,0,113,123);
@@ -184,6 +193,7 @@ function islandPortrait616(id){
         l(0x532f25,5,[[x-92,48,90],[x,48,198],[x+92,48,90]]);
       }
     }
+    if(evening)return evening.outfit({mark,b,f,box,l,loop});
     mark('cloth');
     if(!sea){
       const y=farm?301:361;
@@ -281,22 +291,24 @@ function islandPortrait616(id){
       box(wood,314,641,294,30,16,8,.18,.4);
     }
   });
-  section('sleeves',({mark,oval:b,cut:f,cord:l})=>{
+  section('sleeves',({mark,oval:b,cut:f,cord:l,loop})=>{
     for(const s of sides){
       mark('sleeve'+s);
-      const col=farm?knit:sea?blue:cream;
+      const col=scholar?0x344872:farm?knit:sea?blue:cream;
       f(col,[[692,69,72,370*s,38],[740,78,83,367*s,32],[795,91,93,s*360,18],[843,89,93,s*355,12],[897,84,90,s*349],[938,89,91,s*337],[990,94,98,s*324],[1087,99,110,s*291],[1155,76,96,s*251],[1188,38,55,s*234],[1195,0,0,s*229]],18);
       if(farm){
         for(let i=0;i<8;i++)for(const k of sides)b(0xe68c80,s*(368-11*i)+k*10,788+i*43,109-i,10,27,7,k*.57);
       }
       mark('elbow'+s);
-      f(sea?navy:col,[[689,art?90:80,84,370*s,38],[714,82,86,s*370,36],[758,art?69:85,84,369*s,28]],18);
+      f(scholar?0x233356:sea?navy:col,[[689,art?90:80,84,370*s,38],[714,82,86,s*370,36],[758,art?69:85,84,369*s,28]],18);
       b(col,370*s,691,38,80,16,82);
+      if(scholar)evening.cuff(s,b,l,loop);
       if(sea) f(gilt,[[749,87,88,s*369,29],[766,87,88,s*369,29]],18);
       if(farm)for(let i=-2;i<=2;i++)l(hem,3,[[s*370+25*i,698,122-i*i*4],[s*369+25*i,754,114-i*i*4]]);
       if(art)for(let i=0;i<10;i++)b(cream,s*370+72*sin(i*.628),696,38+76*cos(i*.628),23,29,19);
       b(skin,370*s,698,40,51,43,51);
       mark('hand'+s);
+      if(evening){evening.hand(s,mark,b,l,skin);continue;}
       b(skin,s*370,647,60,58,74,52,-s*.09);
       for(let i=0;i<4;i++){
         if(s<0)mark('finger'+i);
@@ -306,7 +318,8 @@ function islandPortrait616(id){
       b(skin,s*321,641,96,22,47,24,-s*.33);
     }
   });
-  section('tools',({mark,oval:b,cord:l,loop,cut:f,lathe})=>{
+  if(evening)section('tools',evening.tools);
+  else section('tools',({mark,oval:b,cord:l,loop,cut:f,lathe})=>{
     mark('tool');
     if(farm){
       const x=-370,z=65;
@@ -434,6 +447,8 @@ function trioPose616(role,j){
     hand.quaternion.copy(grip);
     hand.position.copy(target);
   }
+  if(role==='scholar'||role==='teahost')
+    return eveningPose617(role,j,reach,links,torso,origin);
   const ease=(x,start,hold,end,rise=.75)=>ss(x,start,start+rise)*(1-ss(x,hold,end));
   let focus=0,second=0,third=0,clock=0,previous=-1;
   function pose(n,d,time,dt,near,wave,talk,bow,swing,breath,pace){
