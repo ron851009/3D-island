@@ -1019,6 +1019,7 @@ petBtn.addEventListener('click', () => {
             if(state.fishingPhase!=='idle')stopFishing(true);
           }
           if (inter.type === 'npc') {
+            islandDay.release();
             const npc = inter.npc;
             audio.playAnimalSound('farm');
             const q = NPC_QUESTS.find((x) => x.npcId === npc.id);

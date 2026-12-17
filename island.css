@@ -2806,3 +2806,22 @@ body:is(.photo-mode,.cinematic,.build-mode) :is(#family-dock,#family-invite) { d
     white-space:normal;
   }
 }
+
+/* A single in-world aside. It never competes for a touch or a quest prompt. */
+#island-aside {
+  position: fixed;
+  z-index: 4;
+  pointer-events: none;
+  user-select: none;
+  transform: translate(-50%,-100%);
+  white-space: nowrap;
+  border-radius: 14px 14px 14px 3px;
+  padding: 6px 11px;
+  background: rgba(255,249,225,.96);
+  box-shadow: 0 2px 9px #53331e25;
+  color: #543721;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.photo-mode #island-aside, .immersed #island-aside, #island-aside[hidden] { display: none }

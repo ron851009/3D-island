@@ -36,7 +36,10 @@ function mountWildlife(kind,actors,gltf){
     for(const child of actor.group.children)child.visible=false;
     actor.group.add(root);
     const pose={phase:index*1.7,scale,airborne,ground:airborne||kind==='sheep'?null:treeGround};
-    wildlife.push({actor,root,mesh,rig,kind,airborne,pose,last:-1,x:actor.x,z:actor.z});
+    const head=airborne||kind==='turtle'?null:mesh.getObjectByName('Head');
+    const attention=head?{head,earL:mesh.getObjectByName('Ear.L'),earR:mesh.getObjectByName('Ear.R'),
+      scan:0,target:null,glance:0,turn:0,doze:0,shelter:0}:null;
+    wildlife.push({actor,root,mesh,rig,kind,airborne,pose,attention,last:-1,x:actor.x,z:actor.z});
   });
 }
 function loadWildlife(){
@@ -107,6 +110,45 @@ function scuttle7(cr,step){
   }else cr.x=x;
 }
 
+// Layer a glance on top of the authored pose. All five land rigs reset
+// their head rotation each update. Never steer the root, feet or companion.
+function listenToIsland(item,p){
+  const a=item.attention,{time,dt,yaw,phase,speed,happy,graze}=item.pose;
+  if(a.scan<=time){
+    a.scan=time+.36+.09*Math.sin(phase);
+    let best=31;
+    a.target=null;
+    const notice=q=>{
+      const x=q.x-p.x,z=q.z-p.z,d=x*x+z*z;
+      if(d<best&&d>.16&&Math.abs(q.y-p.y)<1.33&&Math.abs(wrapAngle(Math.atan2(x,z)-yaw))<1.38){
+        best=d;a.target=q
+      }
+    };
+    notice(state.pos);
+    for(const n of npcs)if(n.group.visible)notice(n.group.position);
+    for(const n of islandFamily.actors)if(n.mesh.visible)notice(n.mesh.position)
+  }
+  const ease=Math.min(1,dt*5);
+  const quiet=!happy&&!(item.actor.guideTimer>0)&&!item.actor.fleeing&&speed<.28;
+  const idle=quiet?Math.max(0,1-1.5*graze):0;
+  const focus=idle&&a.target&&p.distanceToSquared(a.target)<32;
+  const turn=focus?wrapAngle(Math.atan2(a.target.x-p.x,a.target.z-p.z)-yaw):0;
+  const rest=state.currentSkyMix>.77&&!focus&&state.weatherMode!=='rain';
+  a.turn+=(THREE.MathUtils.clamp(turn,-.53,.53)-a.turn)*ease;
+  a.glance+=((focus?idle:0)-a.glance)*ease;
+  a.doze+=((rest?idle*THREE.MathUtils.smoothstep(Math.sin(.91*time+phase),-.25,.81):0)-a.doze)*ease;
+  a.shelter+=((quiet&&state.weatherMode==='rain'?1:0)-a.shelter)*ease;
+  const r=a.head.rotation;
+  r.y+=(a.turn-r.y)*a.glance*.86;
+  r.x+=.20*a.doze+.071*a.shelter*idle-.104*a.glance;
+  r.z+=.077*a.doze+.057*a.glance*Math.sin(time*2.9+phase);
+  // Only ears with an absolute z rotation supplied by the original rig.
+  if(item.kind==='cat'||item.kind==='rabbit'||item.kind==='sheep'){
+    const fold=.21*a.shelter+.089*a.doze;
+    if(a.earL)a.earL.rotation.z-=fold;
+    if(a.earR)a.earR.rotation.z+=fold
+  }
+}
 function updateWildlife(time){
   const orbit=time*.15;
   const tx=54+4.5*Math.cos(orbit),tz=43+4.5*Math.sin(orbit);
@@ -144,6 +186,7 @@ function updateWildlife(time){
       kind==='sheep'?THREE.MathUtils.smoothstep(Math.sin(time*1.4+pose.phase),-.3,.65):
       kind==='fox'?THREE.MathUtils.smoothstep(Math.sin(time*1.35+pose.phase),.44,.88):0;
     rig.update(pose);
+    if(item.attention&&distance<24)listenToIsland(item,p);
   }
 }
 

@@ -130,6 +130,7 @@ const VillaLife=(()=>{
    skiff.visible=skipper||d;
    const home=window.islandFamily;
    if(home){
+     if(!(interior&&low))home.hidePrep();
      const f=home.layers;
      if(f.room){
        f.room.visible=interior&&low;
@@ -169,7 +170,10 @@ const VillaLife=(()=>{
        const u=q.x-X-d.x,v=q.z-Z-d.z;
        return abs(q.y-d.y)<1.96&&abs(u*cos(d.ry)-v*sin(d.ry))<d.w*.5+1.19&&abs(u*sin(d.ry)+v*cos(d.ry))<2.22
      }
-     const open=close(p)||islandFamily.actors.some(a=>a.mesh.visible&&close(a.mesh.position));
+     // The sink is inside the broad rear-door approach zone. A parent
+     // already working there is stationary. Keep all crossing triggers.
+     const open=close(p)||islandFamily.actors.some(a=>
+       a.mesh.visible&&a.job!=='wash'&&a.job!=='stir'&&close(a.mesh.position));
      d.v+=((open?1:0)-d.v)*(1-Math.exp(-(open?19:5)*dt));
      const l=d.s*d.w*(.25+.521*d.v);
      // Recess the fittings as each leaf slides into its wall pocket.
@@ -199,7 +203,7 @@ const VillaLife=(()=>{
    ['hearth','🔥 壁爐',-5.68,Y,2.36,1.57],['album','🖼️ 翻家庭相簿',-5.64,Y,3.93,1.54],
    ['read','📖 讀睡前故事',-3.43,Y,-2.33,1.56],
    ['cook','🥣 在中島做料理',3.23,Y,-1.96,1.64],['cook','🍳 開火做料理',5.41,Y,-4,1.8],
-   ['dinner','🍽️ 叫大家吃飯',3.92,Y,1.19,2.94],['feed','🐾 替法鬥加餐',4.73,Y,4.65,1.56],
+   ['dinner','🍽️ 叫大家吃飯',3.92,Y,1.19,2.94],['feed','🐾 替熊熊加餐',4.73,Y,4.65,1.56],
    ['bed','🛏️ 爬上小床',2.57,U,3.94,2.01],['story','🌙 說晚安',-4.36,U,1.71,1.99],
    ['horse','🐴 騎搖搖馬',4.86,U,1.69,1.73],['blocks','🧱 疊積木',4.49,U,-4.32,2.27],
    ['teddy','🧸 抱抱小熊',5.26,U,4.46,1.51],
@@ -207,7 +211,7 @@ const VillaLife=(()=>{
    ['water','🌷 澆花',-2.7,6,7.55,1.87],['water','🌷 澆花',2.7,6,7.55,1.87],
    ['oven','🍕 烤窯烤披薩',-5.86,Y,-6.7,1.74],['tea','🫖 露臺喝茶',-3.39,Y,-7.33,1.83],
    ['supper','🥗 全家露臺晚餐',4.43,Y,-8,2.63],
-   ['swing','🌸 盪鞦韆',7.05,6,-12.28,2.32],['ball','🎾 陪法鬥玩球',4.22,6,-14.72,2.36],
+   ['swing','🌸 盪鞦韆',7.05,6,-12.28,2.32],['ball','🎾 陪熊熊玩球',4.22,6,-14.72,2.36],
    ['sun','🌤️ 躺椅曬太陽',-9.81,6.09,-13.67,1.93],['sun','🌤️ 躺椅曬太陽',-9.81,6.09,-16.2,1.85],
    ['dip','💧 池邊踢水',-1.87,6.09,-16.81,1.62],['swim','🏊 下水游泳',-5.22,6.09,-11.9,2.79],
    ['skiff','🛶 划小木舟',2.35,.8,-35.82,1.69]
@@ -265,7 +269,7 @@ const VillaLife=(()=>{
    const indoor=kind==='dinner',x=indoor?3.92:4.43,z=indoor?1.19:-8;
    rest(kind,indoor?'一家人的晚餐':'海風裡的晚餐','離席',x,Y+.58,z+(indoor?.985:1.01),PI,indoor?2.84:-2.79,.39);
    meal={x,z,indoor,age:0};
-   showToast(diary.bakes?'剛出爐的披薩，大家趁熱吃！':'爸爸端來熱湯，法鬥也湊過來了。',2450)
+   showToast(diary.bakes?'剛出爐的披薩，大家趁熱吃！':'爸爸端來熱湯，熊熊也湊過來了。',2450)
  }
  function bite(a,t){
    const k=.5+.5*sin(3.57*t),j=a.j;
@@ -292,7 +296,7 @@ const VillaLife=(()=>{
    if(u>=9.6){
      meal=null;diary.meals++;save();islandFamily.banquet(true);
      IslandRail.stand();updateView();audio.playShardCollect(4);
-     showToast(islandFamily.status.meals===1?'第一張全家福，掛在客廳裡了！':'法鬥把碗舔得亮晶晶，媽媽笑著收走盤子。',2600)
+     showToast(islandFamily.status.meals===1?'第一張全家福，掛在客廳裡了！':'熊熊把碗舔得亮晶晶，媽媽笑著收走盤子。',2600)
    }
  }
  function board(){
@@ -342,17 +346,17 @@ const VillaLife=(()=>{
        gesture('wave',-6.23,3.04);
        const pages=[['相簿 · 一家人',meals?'第一次一起吃飯的照片，現在就掛在壁爐上。':'第一頁還空著。找爸媽一起吃頓飯吧！'],
         ['相簿 · 一頓飯的時間','一起吃飯 '+meals+' 次，烤了 '+diary.bakes+' 份披薩。'],
-        ['相簿 · 草地上的腳印','陪法鬥玩了 '+games+' 場球，盪過 '+diary.swing+' 次鞦韆。'],
+        ['相簿 · 草地上的腳印','陪熊熊玩了 '+games+' 場球，盪過 '+diary.swing+' 次鞦韆。'],
         ['相簿 · 窗外的海','在陽台數了 '+diary.stars+' 次星星，給花澆了 '+diary.garden+' 次水。']];
        page(...pages[book++%pages.length]);return
      }
      case 'read':
        gesture('play',-3.43,-3);
        page('小燈塔的睡前故事',['那晚，雲遮住月亮。小燈塔踮起腳，替海面點了一盞燈。','一艘木舟跟著光回了家。岸上，有兩雙大鞋和四個小腳印。','後來，燈塔每晚都收到三盞小小的回信。是別墅的三扇窗。'][diary.nights%3]);diary.nights++;break;
-     case 'feed':gesture('pet',4.7,4.7);islandFamily.feed();showToast('飼料補好了，法鬥聞著香味就會來。',2200);return;
+     case 'feed':gesture('pet',4.7,4.7);islandFamily.feed();showToast('飼料補好了，熊熊聞著香味就會來。',2200);return;
      case 'water':gesture('water',spot[2],6.19);diary.garden++;
        audio.playSplash();showToast(diary.garden===1?'花苞開了！門廊多了幾簇新花。':'花瓣上閃著小水珠。',2100);break;
-     case 'story':gesture('hug',-4.42,3.68);page('爸爸媽媽的晚安','「明早醒來，記得看看枕頭旁邊。法鬥最愛把球藏在那裡。」');return;
+     case 'story':gesture('hug',-4.42,3.68);page('爸爸媽媽的晚安','「明早醒來，記得看看枕頭旁邊。熊熊最愛把球藏在那裡。」');return;
      case 'blocks':
        diary.blocks=(diary.blocks+1)%6;gesture('work',4.31,-4.05);audio.playShardCollect(2+diary.blocks);
        showToast(['一塊一塊收回架上。','紅瓦當地基。','加一扇綠窗。','藍色是大海。','點亮一層燈光。','小燈塔蓋好了！'][diary.blocks],1570);break;

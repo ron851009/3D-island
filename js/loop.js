@@ -2044,6 +2044,7 @@ function animate(now) {
             }
           }
         }
+        islandDay.update(elapsed,dt);
         if (window.__seasideShop) {
           const ss = window.__seasideShop;
           if (ss.signOrb) ss.signOrb.rotation.y += dt * 1.8;
@@ -2051,7 +2052,7 @@ function animate(now) {
           const dShop = Math.hypot(ss.x - state.pos.x, ss.z - state.pos.z);
           if (dShop < 4.2 && dShop < bestInterDist && reach55(ss,4.2)) {
             bestInterDist = dShop;
-            bestInteract = { valid55:()=>reach55(ss,4.2), type: 'shop', label: '🛍️ 逛海濱貝殼小店' };
+            bestInteract = { valid55:()=>reach55(ss,4.2), type: 'shop', label: islandDay.shopLabel() };
           }
         }
         placedBuilds.forEach((b) => {
@@ -2066,37 +2067,11 @@ function animate(now) {
           }
         });
         if (measure) mark = performance.now();
+        let requestedNPC=null;
         npcs.forEach((npc) => {
           const dNow = Math.hypot(npc.x - state.pos.x, npc.z - state.pos.z);
           if(!regionalTick(npc,dNow,elapsed))return;
-          if (npc.patrolRadius > 0 && dNow > 4.6 && !state.inHouse) {
-            const ang = elapsed * 0.28 + npc.patrolPhase;
-            // Resume patrol at walking speed after a conversation or streaming pause.
-            const dx=npc.homeX+Math.cos(ang)*npc.patrolRadius-npc.x;
-            const dz=npc.homeZ+Math.sin(ang*.8)*npc.patrolRadius*.72-npc.z;
-            const t=Math.min(1,dt*1.12/Math.max(.001,Math.hypot(dx,dz)));
-            let moveDx=0,moveDz=0;
-            collectContacts7(npc.group.position,false,.8);
-            for(let axis=0;axis<3;axis++){
-              const nx=npc.x+(axis===2?0:dx*t),nz=npc.z+(axis===1?0:dz*t);
-              const ny=getWalkableHeight(nx,nz);
-              if(Math.abs(ny-npc.baseY)>.38 ||
-                 contacts7.some(c=>c!==npc.collider&&ny<=c.maxY&&ny+1.78>=c.minY&&overlapsFoot7(nx,nz,c,.55)))continue;
-              moveDx=nx-npc.x;moveDz=nz-npc.z;
-              npc.x=nx;npc.z=nz;npc.baseY=ny;
-              npc.group.position.set(nx,ny,nz);
-              Object.assign(npc.collider,{x:nx,z:nz,minY:ny-.08,maxY:ny+1.82});
-              break;
-            }
-            if (Math.hypot(moveDx, moveDz) > 0.0005) {
-              const walkYaw = Math.atan2(moveDx, moveDz);
-              npc.curYaw += wrapAngle(walkYaw - npc.curYaw) * Math.min(1, dt * 3.0);
-            }
-          } else {
-            const targetY = dNow < 4.8 ? Math.atan2(state.pos.x - npc.x, state.pos.z - npc.z) : npc.yaw;
-            npc.curYaw += wrapAngle(targetY - npc.curYaw) * Math.min(1, dt * 4.5);
-          }
-          npc.group.rotation.y = npc.curYaw;
+          islandDay.move(npc,dNow,elapsed,dt);
           if(npc.motion) npc.motion.update(npc,dNow,elapsed,dt);
           else npc.headG.position.y = 1.50 + Math.sin(elapsed * 2.2 + npc.homeX) * 0.018;
 
@@ -2107,7 +2082,7 @@ function animate(now) {
             } else {
               npc.qMarker.visible = true;
               const bounce = qStatus === 'ready' ? 0.14 : 0.08;
-              npc.qMarker.position.y = 2.28 + Math.sin(elapsed * (qStatus === 'ready' ? 5.2 : 3.0) + npc.homeX) * bounce;
+              npc.qMarker.position.y = 2.28 + npc.rainLift + Math.sin(elapsed * (qStatus === 'ready' ? 5.2 : 3.0) + npc.homeX) * bounce;
               npc.qMarker.rotation.y += dt * (qStatus === 'ready' ? 3.2 : 1.6);
               if (qStatus === 'ready') {
                 npc.qmMat.color.setHex(0x7ef59b);
@@ -2125,7 +2100,7 @@ function animate(now) {
             }
           }
 
-          if (dNow < 3.4 && dNow < bestInterDist && reach55(npc,3.4)) {
+          if (dNow < 3.4 && (npc===islandDay.guest||dNow < bestInterDist) && reach55(npc,3.4)) {
             bestInterDist = dNow;
             const qLabel = qStatus === 'ready'
               ? `🎉 向${npc.name}回報委託`
@@ -2133,6 +2108,7 @@ function animate(now) {
                 ? `❗ 聽${npc.name}的委託`
                 : `💬 與${npc.name}說話`;
             bestInteract = { valid55:()=>reach55(npc,3.4), type: 'npc', label: qLabel, npc };
+            if(npc===islandDay.guest)requestedNPC=bestInteract;
           }
         });
         if (measure) measure.models += performance.now() - mark;
@@ -2220,6 +2196,7 @@ function animate(now) {
           const prompt=VillaLife.prompt();
           if(prompt)bestInteract=prompt;
         }
+        if(requestedNPC)bestInteract=requestedNPC;
         const uiAllowed = state.started && !document.body.classList.contains('photo-mode') && (!!currentView() || actionPromptEl.style.display !== 'block');
         const canPetWild = uiAllowed && bestAnimal && canPetHeight && animal55(bestAnimal) && !state.gliding && !state.inWater && !bestInteract && !state.sittingSpot && !state.sailing;
         state.nearestAnimal = canPetWild ? bestAnimal : null;
@@ -2516,6 +2493,7 @@ function animate(now) {
         if (measure) measure.occlusion += performance.now() - mark;
         if (debugVisEnabled) updateDebugVisualizer(camTarget, desiredCam, camClipDebug);
 
+        islandDay.caption();
         // Float frameless lore whisper gently right above the traveler's head!
         if (loreBannerEl.classList.contains('show')) {
           const headProj = new THREE.Vector3(state.pos.x, state.pos.y + 2.45, state.pos.z);

@@ -1,7 +1,7 @@
 'use strict';
 const islandFamily=(()=>{
  const {sin,cos,atan2,PI,hypot,abs,min,max}=Math;
- const names={dad:'爸爸',mom:'媽媽',pup:'法鬥'},icons={dad:'👨🏻',mom:'👩🏻',pup:'🐶'},ids=Object.keys(names);
+ const names={dad:'爸爸',mom:'媽媽',pup:'熊熊'},icons={dad:'👨🏻',mom:'👩🏻',pup:'🐶'},ids=Object.keys(names);
  const storageKey='island-family-v1',by=id=>document.getElementById('family-'+id);
  const dock=by('dock'),panel=by('panel'),invite=by('invite'),toggle=by('toggle');
  panel.hidden=invite.hidden=dock.hidden=true;
@@ -232,7 +232,7 @@ const islandFamily=(()=>{
      if(activity==='meal'){
        meals++;msg=meals===1?'第一張全家福，掛在客廳裡了':'爸爸收好碗筷，媽媽替你擦了擦嘴角。';
      }else{
-       games++;msg=games===1?'狗屋掛上了慶祝第一次接球的小彩旗':'法鬥把球推回妳腳邊，搖了搖短尾巴。';
+       games++;msg=games===1?'狗屋掛上了慶祝第一次接球的小彩旗':'熊熊把球推回妳腳邊，搖了搖短尾巴。';
      }
      if(games+meals===3)msg='狗屋旁也開滿了小雛菊！';
      remember();showToast(msg,2900);audio.playShardCollect(4);
@@ -398,6 +398,143 @@ const islandFamily=(()=>{
    dinnerBell=true;
    const a=family.pup;a.path=null;a.wait=0;a.idx=0;
  }
+ // Props for a shared meal are independent of the inventory and the scored
+ // picnic. Build them at most once, when one of the parents needs them.
+ let kitchen,greens,spoon,drops,sprig,remark=null,shared=0;
+ const carry=new THREE.Vector3(),end=new THREE.Vector3(),handle=new THREE.Vector3();
+ const upright=new THREE.Vector3(0,1,0),facing=new THREE.Quaternion(),tip=new THREE.Quaternion();
+ function utensils(){
+   if(kitchen)return;
+   kitchen=prop(scene,'prep-bowl',X+3.50,Y+1.094,Z-2.788,(b,r)=>{
+     r(blue,[[0,.002],[.093,.002],[.173,.101],[.177,.127],[.163,.131],[.149,.114],[.125,.08],[0,.08]]);
+     b(cream,0,.113,0,.154,.016,.154);
+     for(let i=0;i<6;i++)b(i%2?red:green,.105*sin(i*1.05),.13,.105*cos(i*1.05),.024,.014,.016)
+   });
+   spoon=prop(scene,'mixing-spoon',0,0,0,(b,r)=>{
+     r(maple,[[0,-.035],[.016,-.03],[.014,.86],[.021,.92],[.019,.99],[0,1]]);
+     b(oak,0,0,0,.032,.033,.028)
+   });
+   greens=prop(family.dad.j['hand1'],'vegetables',.006,-.075,.066,(b)=>{
+     b(red,0,0,.049,.069,.065,.064);
+     for(let k=-1;k<=1;k++)b(green,.043*k,.057,.055,.026,.059,.018,-.61*k)
+   });
+ }
+ function garden(t){
+   if(!drops){
+     const a=new THREE.BufferGeometry();
+     a.setAttribute('position',new THREE.BufferAttribute(new Float32Array(18*3),3).setUsage(THREE.DynamicDrawUsage));
+     drops=new THREE.Points(a,new THREE.PointsMaterial({color:0x94e6f0,size:.029,transparent:true,opacity:.83,depthWrite:false}));
+     drops.frustumCulled=false;scene.add(drops)
+   }
+   const m=family.mom,js=m.j,pour=.52+.42*sin(t*2.45);
+   // Hold the can by the handle. World gravity stays vertical regardless
+   // of the hand's rotation. Spawn the stream at the moving rose.
+   js.arm1.rotation.x=-.89-.22*pour;
+   js.arm1.rotation.z=.16+.031*sin(t*1.72);
+   js.elbow1.rotation.x=-.42-.13*pour;
+   js.head.rotation.x+=.22;
+   js.hand1.getWorldQuaternion(facing).invert();
+   tip.setFromAxisAngle(upright,m.mesh.rotation.y);
+   can.quaternion.copy(facing).multiply(tip);
+   can.rotateX(.12+.68*pour);
+   can.position.set(0,-.189,0).applyQuaternion(can.quaternion).add(handle.set(.004,-.072,.057));
+   can.updateWorldMatrix(true,false);
+   can.localToWorld(end.set(0,.093,.277));
+   drops.visible=pour>.18;
+   const v=drops.geometry.attributes.position;
+   for(let i=0;i<v.count;i++){
+     const u=(t*2.78+i*.38197)%1;
+     v.setXYZ(i,end.x+(.042*sin(i*7)+.32*sin(m.mesh.rotation.y))*u,
+       end.y-(end.y-6.16)*(.28*u+.72*u*u),end.z+(.058*cos(i*4)+.32*cos(m.mesh.rotation.y))*u)
+   }
+   v.needsUpdate=true;
+ }
+ function kitchenPose(a,t){
+   const j=a.j,dad=a.id==='dad',u=t*(dad?2.38:3.78),arm=j.arm1,elbow=j.elbow1;
+   j.head.rotation.x+=.274;
+   arm.rotation.set((dad?-1.16:-1.38)-.093*cos(u),0,.061+.15*sin(u));
+   elbow.rotation.set(-.94+.18*cos(u),.036,.021);
+   j.hand1.rotation.x=.19;
+   if(dad){
+     j['arm-1'].rotation.set(-1.04+.077*cos(u),.16,-.078);
+     j['elbow-1'].rotation.set(-1.05,.042,.83);
+     return
+   }
+   // The lower end circles the bowl. The top always meets the palm.
+   j.hand1.getWorldQuaternion(facing);
+   j.hand1.getWorldPosition(carry);
+   carry.add(handle.set(.004,-.066,.047).applyQuaternion(facing));
+   spoon.position.copy(kitchen.position).add(end.set(.064*sin(u),.136,.064*cos(u)));
+   end.subVectors(carry,spoon.position);
+   spoon.scale.y=end.length()+.089;
+   spoon.quaternion.setFromUnitVectors(upright,end.normalize())
+ }
+ function dailyProps(t,dt){
+   const {dad,mom,pup}=family;
+   const downstairs=state.inHouse?state.pos.y<Y+2.2:state.pos.distanceToSquared(mom.mesh.position)<28*28||
+     state.pos.distanceToSquared(dad.mesh.position)<28*28;
+   const wash=downstairs&&dad.job==='wash'&&dad.mesh.visible;
+   const stir=downstairs&&mom.job==='stir'&&mom.mesh.visible;
+   if(wash||stir)utensils();
+   if(kitchen){
+     greens.visible=wash;kitchen.visible=spoon.visible=stir;
+     if(wash)kitchenPose(dad,t);
+     if(stir)kitchenPose(mom,t)
+   }
+   if(wash&&stir){
+     shared+=dt;
+     const beat=shared%19;
+     if(beat>1&&beat<4.2){remark=dad;dad.line='小番茄洗好了，要切一半嗎？'}
+     if(beat>4.6&&beat<8){remark=mom;mom.line='留兩顆，等她回來擺小兔子。'}
+     if(remark){
+       const j=remark.j;
+       j.head.rotation.y-=.54*sin((beat>4.5?beat-4.6:beat-1)*.92);
+       j.mouth.scale.y*=1.27+.27*sin(beat*15)
+     }
+   }else if(!wash&&!stir)shared=0;
+   const tending=dad.job==='tend'&&dad.mesh.visible;
+   if(tending){
+     if(!sprig)sprig=prop(dad.j.hand1,'sprig',.004,-.061,.046,(b,r,plank)=>{
+       plank(green,0,-.053,0,.012,.23,.013);
+       b(green,.027,-.066,0,.044,.021,.018,.43);
+       b(green,-.023,-.102,0,.042,.018,.018,-.48);
+       for(let i=0;i<6;i++)b(0xffb489,.041*sin(i*1.047),-.173,.041*cos(i*1.047),.029,.019,.029);
+       b(0xffce62,0,-.186,0,.031,.023,.031)
+     });
+     const j=dad.j;
+     j.arm1.rotation.x=-.91-.19*sin(t*2.81);j.arm1.rotation.z=.18;
+     j.elbow1.rotation.x=-1.11+.23*sin(t*2.81);
+     j.head.rotation.x+=.17;j.head.rotation.y+=.32+.14*sin(t*1.38)
+   }
+   if(sprig)sprig.visible=tending;
+   if(can.visible)garden(t);
+   else if(drops)drops.visible=false;
+   if(dad.job==='tend'&&mom.job==='pour'&&min(dad.wait,mom.wait)>.75&&min(dad.wait,mom.wait)<4.3){
+     remark=dad;dad.line='看，昨天那個花苞開了！'
+   }
+   if(pup.job==='welcome'&&pup.mesh.visible){
+     pup.j.tail.rotation.y=.91*sin(t*15.7);
+     pup.j.head.rotation.x-=.31;pup.j.head.rotation.z+=.16*sin(t*3);
+     pup.j['ear1'].rotation.x+=.19*sin(t*7);
+   }
+ }
+ // A homecoming is edge-triggered. Don't loop on the porch and don't
+ // interrupt a companion, meal, fetch game, feeding or furniture placement.
+ let atGate=false,welcomeUntil=0,nextWelcome=0;
+ function arrival(p){
+   const gate=abs(p.x-X)<5.8&&p.z-Z>=8.95&&p.z-Z<18&&abs(p.y-6)<.7;
+   const freeNow=!activity&&!dinnerBell&&follow!=='pup'&&!state.sittingSpot&&
+     !state.inWater&&!state.buildMode&&!vehicle()&&state.grounded;
+   if(!atGate&&gate&&freeNow&&clock>=nextWelcome){
+     const pup=family.pup;
+     const away=pup.mesh.visible&&pup.mesh.position.distanceTo(p)>12;
+     welcomeUntil=clock+(away?23:10);nextWelcome=clock+42;atGate=true;
+     family.pup.path=null
+   }
+   if(!freeNow||p.z-Z<6||p.z-Z>21||abs(p.x-X)>8)welcomeUntil=0;
+   if(p.z-Z>22||p.z-Z<4||abs(p.x-X)>8)atGate=false
+ }
+
  const agendas=new Map();
  function plan(id,weather){
    const key=id+'/'+weather+(dinnerBell&&id==='pup'?'/bowl':'');
@@ -405,16 +542,20 @@ const islandFamily=(()=>{
    return agendas.get(key)
  }
  function makePlan(id,weather){
+   if(id==='pup'&&weather==='gate')return [[.71,10.91,0,'sit',12,6.025,'welcome']];
    if(id==='pup'&&dinnerBell)return [[4.666,3.77,0,'eat',6,Y]];
    const dog=id==='pup',dad=id==='dad';
    const top=dog?[3.21,-1.56,.52,'sniff',5,U]:dad?[8.32,.24,PI,'work',7,U]:[-3.86,1.04,0,'work',7,U];
    const home=dog?[5.51,4.72,PI,'sleep',11,Y]:dad?[-3.24,-1.98,PI,'work',6,Y]:[4.85,-3.81,PI,'work',8,Y];
    const warm=dog?[-4.98,1.37,-.63,'sit',8,Y]:dad?[-4.84,1.65,-.75,'idle',6,Y]:[2.82,3.16,PI,'wave',5,Y];
    const play=dog?[4.22,-13.21,.26,'play',6,6]:dad?[6.16,-13.66,-1,'play',6,6]:[2.21,-18.64,2.43,'water',7,6];
+   const prep=dad?[2.484,-3.984,PI,'work',17,Y,'wash']:[3.242,-3.557,0,'work',20,Y,'stir'];
+   const gardenTask=dad?[4.34,-18.45,PI,'work',10,6,'tend']:[3.12,-18.51,PI,'water',13,6,'pour'];
    if(weather==='night')return [top,dog?home:dad?[-5.59,1.19,.233,'wave',14,U]:[2.86,1.79,0,'hug',15,U],home,warm];
-   if(weather==='rain')return [warm,home,top];
+   if(weather==='rain')return dog?[warm,home,top]:[prep,warm,home,top];
+   if(weather==='dusk'&&!dog)return [gardenTask,dad?play:home,prep,warm,top];
    if(dog)return [[7.71,-15.826,0,'sleep',8,6],[6.75,-15.249,PI,'eat',5,6],play,home,top,warm];
-   return dad?[play,home,top,warm]:[home,play,warm,top];
+   return dad?[prep,gardenTask,play,home,top,warm]:[prep,gardenTask,home,warm,top];
  }
  function place(a,x,y,z,yaw){
    const o=a.mesh;o.position.set(x,y,z);o.rotation.y=yaw;o.visible=true;
@@ -449,20 +590,24 @@ const islandFamily=(()=>{
    return r>.9
  }
  function chores(a,t,dt){
-   const p=a.mesh.position,person=a.id!=='pup',weather=state.weatherMode==='rain'?'rain':state.currentSkyMix>.77?'night':'clear';
+   const p=a.mesh.position,person=a.id!=='pup';
+   const welcome=!person&&clock<welcomeUntil&&!dinnerBell;
+   const weather=welcome?'gate':!person&&dinnerBell?'bowl':state.weatherMode==='rain'?'rain':
+     state.currentSkyMix>.77?'night':state.currentSkyMix>.31?'dusk':'clear';
    const tasks=plan(a.id,weather),start=a.trip!=='home';
    if(start||a.weather!==weather){
      a.trip='home';a.weather=weather;a.hold=0;a.idx=0;a.wait=0;a.path=null;a.greet=0;
      if(start){
        collectContacts7({x:X,y:Y,z:Z-3},false,20);
-       for(const [x,z,yaw,action,d,y] of tasks){
+       const initial=welcome?[[.62,4.06,0,'idle',1,Y],...tasks]:tasks;
+       for(const [x,z,yaw,action,d,y] of initial){
          if(!free(X+x,Z+z,false,y)||hypot(state.pos.x-X-x,state.pos.z-Z-z)<.83)continue;
          place(a,X+x,y,Z+z,yaw);break
        }
      }
    }
    a.mesh.visible=true;
-   const [u,w,facing,task,pause,y]=tasks[a.idx],x=X+u,z=Z+w;
+   const [u,w,facing,task,pause,y,job]=tasks[a.idx],x=X+u,z=Z+w;
    const dx=state.pos.x-p.x,dz=state.pos.z-p.z,d=hypot(dx,dz,(state.pos.y-p.y)*2),yaw=atan2(dx,dz);
    const advance=()=>{a.idx=(a.idx+1)%tasks.length;a.path=null;a.wait=0};
    let step=0,mode='idle',look=0;
@@ -472,7 +617,7 @@ const islandFamily=(()=>{
      mode=d<1.18?'hug':'wave';turn(a,yaw,dt)
    }else if(a.hold>clock){
      turn(a,yaw,dt)
-   }else if(hypot(x-p.x,z-p.z,y-p.y)>.205){
+   }else if(hypot(x-p.x,z-p.z,y-p.y)> (job ? .062 : .205)){
      if(!a.path||!a.path.length)a.path=route(p,x,z,y);
      if(!a.path.length){advance();a.hold=clock+1.4}
      else if(yieldPath(a,p)===false){
@@ -488,12 +633,14 @@ const islandFamily=(()=>{
          p.set(ox,oy,oz);a.path=null;step=0;a.hold=clock+.57
        }else{
          p.y=h;
-         if(hypot(g.x-p.x,g.z-p.z)<.075)a.path.shift();
+         if(hypot(g.x-p.x,g.z-p.z)< (a.path.length===1&&job ? .047 : .075))a.path.shift();
          mode=person?'walk':'run';
        }
      }
    }else{
-     turn(a,facing,dt);a.wait+=dt;mode=task;
+     turn(a,welcome?yaw:facing,dt);a.wait+=dt;mode=task;
+     if(job&&abs(angle((welcome?yaw:facing)-a.mesh.rotation.y))<.33)a.job=job;
+     if(welcome&&a.wait<.84)mode='play';
      if(task==='sleep'){p.y+=(y+.126-p.y)*min(1,dt*11);if(d<1.24)mode='sit'}
      if(task==='play'&&!person)ball.rotation.x=-sin(5*a.wait);
      if(task==='wave'||task==='sit')look=clamp(angle(yaw-a.mesh.rotation.y),-.51,.51);
@@ -600,13 +747,22 @@ const islandFamily=(()=>{
    return meal?'eat':b<1.2?'play':b>4.43?'pet':'wave';
  }
  function update(t,dt){
-   if(VillaLife.serving){prev.copy(state.pos);can.visible=false;hud();return}
+   remark=null;
+   for(const a of actors)a.job='';
+   if(VillaLife.serving){
+     prev.copy(state.pos);can.visible=false;
+     hidePrep();
+     if(sprig)sprig.visible=false;
+     if(drops)drops.visible=false;
+     hud();return
+   }
    clock+=dt;hud();
    const p=state.pos,inside=state.inHouse,near=!inside&&hypot(p.x+91,p.z-83)<43;
    const step=hypot(prev.x-p.x,prev.z-p.z),speed=step/max(.001,dt);
    prev.copy(p);room.visible=inside;if(yard)yard.visible=near;
    if(activity&&(inside||state.buildMode||state.cinematicTimer>0||!state.grounded||state.inWater||state.sittingSpot||state.fishingPhase!=='idle'||vehicle()||state.emote||hypot(p.x-table.x,p.z-table.z-(focus?-1.035:1.52))>.18))finish(false);
    if(activity&&clock-since>(focus?10:10.2))finish(true);
+   if(near||atGate)arrival(p);
    let mode,look=0;
    hlHalo.material.opacity=.165+.41*state.currentSkyMix;
    if(littleGirl)hipLantern.visible=!activity;
@@ -635,7 +791,8 @@ const islandFamily=(()=>{
    }
    if(!activity&&(inside||near||follow))avoid(inside);
    family.dad.spoon.visible=family.mom.spoon.visible=focus;
-   wasInside=inside;can.visible=family.mom.mode==='water'&&family.mom.mesh.visible;
+   wasInside=inside;can.visible=!activity&&family.mom.mode==='water'&&family.mom.mesh.visible;
+   if(inside||near||sprig?.visible||kitchen?.visible||greens?.visible||drops?.visible)dailyProps(t,dt);
    if(littleGirl)familyMotion.pose(littleGirl,VillaLife.mode(mode),t,dt,mode==='walk'||mode==='run'?step:0,look);
  }
  // Collision, room layout, save data, poses and daily schedules are ready
@@ -692,7 +849,10 @@ const islandFamily=(()=>{
      worker.postMessage(pending);
    }catch(_){fallback()}
  }
- return {actors,get thrownBall(){return activity==='ball'?ball:null},get busy(){return !!activity},feed,nodes,adj,clearLine,update,reserved,route,plan,choose,gather,get hasPhoto(){return meals>0},get layers(){return {room,yard,portrait}},banquet(done){
+ function hidePrep(){
+   if(kitchen)kitchen.visible=spoon.visible=greens.visible=false
+ }
+ return {actors,hidePrep,get remark(){return remark},get thrownBall(){return activity==='ball'?ball:null},get busy(){return !!activity},feed,nodes,adj,clearLine,update,reserved,route,plan,choose,gather,get hasPhoto(){return meals>0},get layers(){return {room,yard,portrait}},banquet(done){
     if(done){meals++;remember();callAt=clock+480}
     for(const a of Object.values(family)){a.trip='';a.path=null;a.wait=0;if(a.spoon)a.spoon.visible=false}
  },get closeView(){return focus},get members(){return family},get status(){return {follow,activity,meals,games,table,bed,clock}}};

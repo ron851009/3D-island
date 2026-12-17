@@ -339,7 +339,7 @@ function renderJournal() {
               tpBtn.textContent = `✨ 傳送找${q.npcName}`;
               tpBtn.addEventListener('click', () => {
                 journalModal.classList.remove('open');
-                teleportToSpot(q.npcName, npcObj.homeX + 2.4, npcObj.homeZ + 2.4);
+                islandDay.visit(npcObj);
               });
               card.appendChild(tpBtn);
             }

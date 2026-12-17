@@ -6,13 +6,13 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.10.28 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.10.29 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
 <link rel="manifest" href="./island.webmanifest?v=622">
 <script defer src="./js/cache.js?v=8fe3ee5d59fa"></script>
-<link rel="stylesheet" href="./island.css?v=fd9acb04a1f1">
+<link rel="stylesheet" href="./island.css?v=b80dcdedc9b0">
 <link rel="stylesheet" href="./perf.css?v=8076e8bcf9ae">
   <meta name="theme-color" content="#1a1528">
   <style>html:root{background:#1a1528}</style>
@@ -45,10 +45,10 @@
 <script defer src="./js/character.js?v=fc3a8d26f760"></script>
 <script defer src="./js/state.js?v=0bb9c87aa510"></script>
 <script defer src="./js/input.js?v=f96fe7e9a219"></script>
-<script defer src="./js/journal.js?v=d5c4eb2b528b"></script>
-<script defer src="./js/housing.js?v=13dda8df1c00"></script>
+<script defer src="./js/journal.js?v=811958345609"></script>
+<script defer src="./js/housing.js?v=4269b61bbff4"></script>
 <script defer src="./js/villa.js?v=3c332ebf242b"></script>
-<script defer src="./js/ui.js?v=39a4335d78e0"></script>
+<script defer src="./js/ui.js?v=2607f42583fa"></script>
 <script defer src="./js/map.js?v=f0b8df7eb65a"></script>
 <script defer src="./js/sky.js?v=e932d1e46308"></script>
 <script defer src="./js/gardens.js?v=d7e16fa29823"></script>
@@ -58,19 +58,20 @@
 <script defer src="./js/cat.js?v=06be5c0088b7"></script>
 <script defer src="./js/marine.js?v=9c4514d68aff"></script>
 <script defer src="./js/animal-rigs.js?v=d48556d882de"></script>
-<script defer src="./js/animals.js?v=bd5375a1f4d0"></script>
-<script defer src="./js/loop.js?v=765c2474d6b6"></script>
+<script defer src="./js/animals.js?v=bb7bb1c1fe25"></script>
+<script defer src="./js/loop.js?v=c4d85b0850d1"></script>
 <script defer src="./js/physics.js?v=331f2925abda"></script>
 <script defer src="./js/camera.js?v=44877915d100"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=ab9e14a8372a"></script>
+<script defer src="./js/perf.js?v=2ed99350a3b5"></script>
 <script defer src="./js/visibility.js?v=718d40e7b76d"></script>
 <script defer src="./js/villa-art.js?v=02eb5f90fa01"></script>
-<script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=beebef15b583"></script>
+<script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=a3c2d8528262"></script>
 <script defer src="./js/villa-camera.js?v=9f38cb301a25"></script>
-<script defer src="./js/villa-life.js?v=430271cba695"></script>
+<script defer src="./js/villa-life.js?v=81f48e28e6e7"></script>
 <script defer src="./js/water-motion.js?v=79af236eace3"></script>
 <script defer src="./js/traveller.js?v=11312a459b03"></script>
+<script defer src="./js/daily-life.js?v=a2d2825872f7"></script>
 <script defer src="./js/debug.js?v=068055cf0cb8"></script>
 </head>
 <body>
@@ -87,6 +88,8 @@
       <button id="graphics-retry" type="button" class="primary-btn">重新載入小島</button>
     </div>
   </div>
+
+  <div id="island-aside" hidden></div>
 
   <!-- Start Screen -->
   <div id="start-screen" class="overlay-screen">
@@ -134,14 +137,14 @@
 
   <!-- HUD -->
   <div id="family-dock" hidden>
-    <button id="family-toggle" type="button" aria-label="家人與法鬥" aria-controls="family-panel" aria-expanded="false"><span id="family-icon">🏡</span><span id="family-label">家人</span></button>
+    <button id="family-toggle" type="button" aria-label="家人與熊熊" aria-controls="family-panel" aria-expanded="false"><span id="family-icon">🏡</span><span id="family-label">家人</span></button>
     <button id="family-next" type="button" aria-label="換一位家人" hidden>⇄</button>
-    <section id="family-panel" aria-label="家人與法鬥" hidden>
+    <section id="family-panel" aria-label="家人與熊熊" hidden>
       <div class="family-heading">今天和誰出門？<button id="family-x" type="button" aria-label="收合家人選單">×</button></div>
       <div class="family-row">
         <button id="family-dad" type="button" aria-pressed="false">爸爸</button>
         <button id="family-mom" type="button" aria-pressed="false">媽媽</button>
-        <button id="family-pup" type="button" aria-pressed="false">法鬥</button>
+        <button id="family-pup" type="button" aria-pressed="false">熊熊</button>
       </div>
       <div id="family-note" aria-live="polite"></div>
       <div class="family-row">
@@ -377,7 +380,7 @@
     <div class="shop-card">
       <div class="shop-header">
         <div class="shop-title-wrap">
-          <span class="shop-title">🛍️ 海濱貝殼小店</span>
+          <span class="shop-title" id="shop-heading">🛍️ 海濱貝殼小店</span>
           <span class="shop-bal-pill">🪙 <span id="shop-coin-bal">50</span> 貝殼幣</span>
         </div>
         <button id="close-shop-btn" class="icon-btn" style="width:34px;height:34px;font-size:15px;">✕</button>
