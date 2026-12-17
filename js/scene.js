@@ -68,15 +68,21 @@ const skyMat = new THREE.ShaderMaterial({
         depthWrite: false,
         uniforms: skyUniforms,
         vertexShader: `
+          uniform float vista;
           varying vec3 vWorldPos;
           void main() {
             vec4 wp = modelMatrix * vec4(position, 1.0);
+            wp.xyz += cameraPosition*vista;
             vWorldPos = wp.xyz;
             gl_Position = projectionMatrix * viewMatrix * wp;
           }
         `,
         fragmentShader: `
-          uniform float vista; uniform float duskV; uniform vec3 uTopColor;
+          uniform float vista;
+          uniform float duskV;
+          uniform float uRain;
+          uniform sampler2D uCloudWash;
+          uniform vec3 uTopColor;
           uniform vec3 uMidColor;
           uniform vec3 uHorizonColor;
           uniform vec3 uCloudLight;
@@ -117,23 +123,55 @@ const skyMat = new THREE.ShaderMaterial({
             float h = clamp(dir.y, 0.0, 1.0);
             // Each lighting mode produces its own complete sky.
             if (vista > 0.5) {
-              float d = distance(dir, normalize(uSunDir));
-              float night = duskV;
-              vec3 top = mix(vec3(.36,.34,.66),vec3(.017,.035,.119),night);
-              vec3 low = mix(vec3(1.,.77,.56),vec3(.22,.29,.49),night);
-              vec3 mid = mix(vec3(.98,.51,.55),vec3(.058,.111,.275),night);
-              vec3 col = mix(mix(low,mid,smoothstep(.01,.32,h)),top,smoothstep(.25,.71,h));
-              // Below this height the cloud coverage factor is exactly zero.
-              if (h > .015) {
-                vec2 st = dir.xz / (h+.22) + vec2(uTime*.007,0.);
-                float wisps = fbm(st*vec2(1.9,5.7)+fbm(st*3.)*.31);
-                float cover = smoothstep(.49,.67,wisps)*smoothstep(.015,.15,h);
-                col = mix(col,mix(vec3(1.,.71,.52),vec3(.07,.094,.215),night),cover*.71);
+              // The sun descends into the haze before the moon rises over the same sea path.
+              float lunar = smoothstep(.60,.90,duskV);
+              float daylight = 1.-smoothstep(.50,.68,duskV);
+              float d = length(dir-uSunDir);
+              float broad = 1./(1.+d*d*11.);
+              float glow = 1./(1.+d*d*82.);
+              float aureole = 1./(1.+d*d*710.);
+              float lit = max(daylight,lunar)*(1.-uRain*.78);
+              vec3 gold = mix(vec3(1.,.807,.388),vec3(.25,.56,1.),lunar);
+              vec3 col = mix(uHorizonColor,uMidColor,smoothstep(.012,.345-.064*duskV,h));
+              col = mix(col,uTopColor,smoothstep(.15,.73,h));
+              col = mix(col, gold, broad*(.41-.27*lunar)*lit);
+              col += (vec3(.123,.068,.029)*broad+vec3(.105,.071,.054)*glow)*lit;
+              col = mix(col,vec3(.79,.81,.91)*dot(col,vec3(.32,.62,.18)),.6*uRain);
+
+              // Two scales of drifting pigment. A shifted sample picks out the lit
+              // lip of each cloud bank without marching rays or drawing extra layers.
+              float cloud=0.;
+              vec3 paint=vec3(0.);
+              if(h>.008){
+                vec2 uv=dir.xz*(.285/(h+.245))+vec2(uTime*.00135,0.);
+                vec2 wisps=texture2D(uCloudWash,uv*2.32+vec2(.14,uTime*.0008)).rg;
+                vec2 drift=.034*(wisps-.5);
+                float bank=texture2D(uCloudWash,uv+drift).r;
+                float edge=texture2D(uCloudWash,uv+drift+dir.xz*.012).r;
+                float n=bank+.29*(wisps.y-.5)+uRain*.135;
+                float rim=smoothstep(.018,.143,bank-edge+.06*(.56-n));
+                float cover=smoothstep(.475,.59,n);
+                float veil=smoothstep(.515,.72,wisps.x)*.32;
+                cloud=(cover*.85+veil*(1.-cover))*smoothstep(.008,.117,h);
+                float light=clamp(.16+.4*broad+.44*rim+.17*wisps.x-.34*cover+.25*(1.-h),0.,1.);
+                paint=mix(uCloudShadow,uCloudLight,light);
+                paint+=gold*rim*(.095+.23*broad)*lit;
+                paint=mix(paint,uCloudShadow,uRain*.42);
               }
-              float halo = mix(exp(-d*7.2)*.68+exp(-d*22.)*.44, exp(-d*9.5)*.45+exp(-d*26.)*.32, night);
-              col += mix(vec3(.25,.195,.095),vec3(.13,.25,.58),night)*halo;
-              col = mix(col,mix(vec3(1.,.98,.86),vec3(.90,.96,1.),night),1.-smoothstep(.028,.0325,d));
-              gl_FragColor = vec4(col, 1.0);
+
+              float radius=mix(.041,.033,lunar);
+              vec3 disc=mix(vec3(1.,.999,.903),vec3(1.,.965,.865),lunar);
+              if(lunar>.0 && d<.04){
+                vec2 st=(dir.xy-uSunDir.xy)/radius;
+                float sea=texture2D(uCloudWash,.18*st+.33).g;
+                disc-=vec3(.18,.117,.048)*smoothstep(.36,.67,sea)*lunar;
+              }
+              float core=(1.-smoothstep(radius-.0018,radius+.0018,d))*lit;
+              col=mix(col,paint,cloud);
+              col+=mix(vec3(.24,.169,.106),vec3(.15,.22,.36),lunar)
+                   *(.68*glow+aureole)*lit*(1.-.44*cloud);
+              col=mix(col,disc,core*(1.-.09*cloud));
+              gl_FragColor=vec4(col,1.);
               return;
             }
 
@@ -181,8 +219,9 @@ const mountainMat = new THREE.ShaderMaterial({
           attribute vec3 peakOffset;
           varying vec3 vWorldPos;
           varying vec3 vNormalW;
-          varying float vElev;
+          varying float vElev, vLayer;
           void main() {
+            vLayer = smoothstep(295.,555.,length(peakOffset.xz-cameraPosition.xz));
             vElev = clamp((position.y + 8.0) / 72.0, 0.0, 1.0);
             vec4 wp = modelMatrix * vec4(position + peakOffset, 1.0);
             vWorldPos = wp.xyz;
@@ -192,11 +231,38 @@ const mountainMat = new THREE.ShaderMaterial({
         `,
         fragmentShader: `
           uniform float vista; uniform float uNightMix;
+          uniform vec3 uMist, uPeak, uRidgeLight;
           uniform vec3 uSunDir;
           varying vec3 vWorldPos;
           varying vec3 vNormalW;
-          varying float vElev;
+          varying float vElev, vLayer;
+          uniform sampler2D uCloudWash;
           void main() {
+            if (vista > 0.5) {
+              // The outer peaks are 395–480 units from the island centre.
+              vec3 ray = vWorldPos-cameraPosition;
+              float dist = length(ray);
+              float falloff = mix(smoothstep(235.,585.,dist),vLayer,.74);
+              vec2 washUV = vWorldPos.xz*vec2(.003,.002)+vWorldPos.y*.00085;
+              vec2 grain = texture2D(uCloudWash,washUV).rg-.5;
+              // Broad washes on the flank facing the sun, broken up by the
+              // same paper texture as the clouds. Keep the leeward side cool.
+              vec3 normal = normalize(vNormalW);
+              vec3 lateral = uSunDir-ray*(dot(uSunDir,ray)/(dist*dist));
+              float light = dot(normal,normalize(lateral+vec3(0.,.085,0.)));
+              float slope = smoothstep(.10,.66,light+.36*grain.g);
+              float fine = smoothstep(.42,.74,light+.46*grain.r);
+              float brushed = (.19*slope+.13*fine)*(1.-.32*falloff);
+              float low = 1.-smoothstep(-10.,110.,vWorldPos.y);
+              float warm = max(0.,dot(ray/dist,uSunDir));
+              warm *= warm; warm *= warm;
+              vec3 ridge = mix(uPeak,uRidgeLight,.20*warm+brushed);
+              vec3 mist = mix(uMist,uRidgeLight,warm*.57);
+              float veil = .02+.6*falloff+low*(.55-.28*falloff)+.12*grain.r;
+              veil+=.16*(1.-smoothstep(-2.,27.,vWorldPos.y+grain.g*18.));
+              gl_FragColor = vec4(mix(ridge,mist,clamp(veil,0.,1.)),1.);
+              return;
+            }
             vec3 dirToMtn = normalize(vWorldPos);
             float sunAlign = max(dot(dirToMtn, normalize(uSunDir)), 0.0);
             float rimLight = max(dot(vNormalW, normalize(uSunDir)), 0.0);
@@ -212,12 +278,6 @@ const mountainMat = new THREE.ShaderMaterial({
             nightCol += vec3(0.14, 0.20, 0.34) * rimLight * 0.5;
 
             vec3 mtnCol = mix(dayCol, nightCol, uNightMix);
-            if (vista > 0.5) {
-              float dist = length(cameraPosition - vWorldPos);
-              float haze = smoothstep(65.0, 210.0, dist) * 0.48;
-              vec3 hazeTint = mix(vec3(0.969, 0.694, 0.608), vec3(0.161, 0.227, 0.416), uNightMix);
-              mtnCol = mix(mtnCol, hazeTint, haze);
-            }
             gl_FragColor = vec4(mtnCol, 1.0);
           }
         `
@@ -505,7 +565,7 @@ const oceanMat = new THREE.ShaderMaterial({
           uniform float uTime;
           uniform vec3 uShallowColor;
           uniform vec3 uDeepColor;
-          uniform vec3 uReflectColor;
+          uniform vec3 uReflectColor, uSeaHaze;
           uniform vec3 uSunDir;
           uniform float vista; uniform float uNightMix;
           varying vec3 vWorldPos;
@@ -577,7 +637,7 @@ const oceanMat = new THREE.ShaderMaterial({
             float shimmerPath = sunRibbon * (0.32 + 0.68 * smoothstep(0.42, 0.85, waveTex)) * (1.0 - uNightMix * 0.65);
             waterCol = mix(waterCol, uReflectColor * 1.08, clamp(fresnel * 0.34 + shimmerPath * 0.58, 0.0, 0.88));
             vec3 skyHorizonTint = mix(vec3(0.98, 0.78, 0.62), vec3(0.11, 0.16, 0.30), uNightMix);
-            waterCol = mix(waterCol, skyHorizonTint, horizonFade * 0.72);
+            waterCol = mix(waterCol, vista>.5 ? uSeaHaze : skyHorizonTint, horizonFade * 0.72);
 
             float alpha = mix(0.76, 0.95, smoothstep(0.0, 0.7, depth));
             if(vista>.5){

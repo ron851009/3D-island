@@ -15,12 +15,13 @@ function shadeRoot(x,z,r){
             groveMask[j*768+i]=Math.min(groveMask[j*768+i],255-88*q*q);
           }
       }
-const islandTreeNight={value:0};
+const islandTreeNight={value:0}, islandGilt={value:new THREE.Color(0)};
 // Shared paper palette. Each named callback is a separate r128 shader cache key.
 // Keep the engine's linear lighting, shadow, fog and alpha passes. Grade only
 // the model colour between tone mapping and fog, never the background or UI.
 function tuneTree(shader,profile){
   shader.uniforms.treeNight=islandTreeNight;
+  shader.uniforms.gilt=islandGilt;
   const palette={
     pine:  'mix(mix(vec3(.145,.26,.205),vec3(.77,.835,.43),v),timber,bark)',
     broad: 'mix(mix(vec3(.17,.31,.22),vec3(.83,.87,.43),v),timber,bark)',
@@ -44,7 +45,7 @@ function tuneTree(shader,profile){
   const wash=profile==='hero'?'.24':leaves?'.32':profile==='animal'?'.47':'.51';
   const ink=profile==='hero'?'.22':leaves?'.17':'.39';
   const gain=fixed?'.065':profile==='slate'?'.16':profile==='bloom'?'.060':leaves?'.065':'.135';
-  shader.fragmentShader='uniform float treeNight;\n'+shader.fragmentShader
+  shader.fragmentShader='uniform float treeNight; uniform vec3 gilt;\n'+shader.fragmentShader
     .replace('#include <map_fragment>',`
       vec3 swatch=diffuseColor.rgb;
       #ifdef USE_MAP
@@ -86,7 +87,10 @@ function tuneTree(shader,profile){
       float mark=min(1.,rim+.76*edge)*(1.-smoothstep(10.,36.,length(vViewPosition)));
       vec3 dye=mix(paper*stepLight,paper*vec3(.45,.33,.37)+vec3(.048,.027,.02),${ink}*mark);
       vec3 dusk=mix(vec3(1.),vec3(.49,.593,.836),treeNight);
-      vec3 painted=dye*dusk;
+      // A narrow wash along lit edges, using the existing key light and shadow.
+      float key=dot(normal,mat3(viewMatrix)*vec3(-.685,.352,-.636));
+      float sheen=smoothstep(.08,.84,key)*smoothstep(.34,1.15,exposure);
+      vec3 painted=dye*dusk+gilt*sheen*(.34+.58*(1.-facing));
       ${profile==='slate'?'painted+=vec3(.042,.052,.096)*treeNight;':''}
       ${profile==='lamp'?`
         float glow=smoothstep(.53,.865,y);

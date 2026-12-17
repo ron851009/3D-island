@@ -15,7 +15,7 @@ function spawnParticle(pos, vel, colorHex, size, life) {
         scene.add(sp);
         fxParticles.push({ sprite: sp, vel: vel.clone(), life, maxLife: life, size });
       }
-const vColor=new THREE.Color();
+const atmosphereTint=new THREE.Color();
 const vistaModalIds=['map-modal','journal-modal','shop-modal','cook-modal','piano-modal','merchant-modal'];
 function isVistaBarBlockedByUI(){
  if(document.body.classList.contains('photo-mode')||document.body.classList.contains('cinematic')||document.body.classList.contains('build-mode'))return true;
@@ -261,19 +261,10 @@ qualityButtons.forEach(b=>{const v=String(Number(b.dataset.vistaQuality)===on);i
 timeButtons.forEach(b=>{const v=String(b.dataset.vistaTime===state.skyMode);if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v)});
 updateGardens69(state.pos.x,state.pos.z,on,state.inHouse);
 meadow.visible=!!on&&Math.hypot(state.pos.x,state.pos.z-30)<49;
-vNight.value=t;islandTreeNight.value=t;moonMesh.visible=!on;skyCloudMat.opacity=on?.13:.88;
-scene.fog.density=on?.0062:.00185;
-sunLight.color.setHex(0xffb56b);hemiLight.color.setHex(0xffcfa8);
-if(!on)return;
-skyUniforms.uSunDir.value.set(-.30,.228,-1).normalize();
-oceanUniforms.uSunDir.value.copy(skyUniforms.uSunDir.value);
-mountainUniforms.uSunDir.value.copy(skyUniforms.uSunDir.value);
-sunLight.color.setHex(0xffc382).lerp(vColor.setHex(0x739aff),t);
-hemiLight.color.setHex(0xffdfcc).lerp(vColor.setHex(0x7c99ee),t);
-rimLight.color.setHex(0xffb47a).lerp(vColor.setHex(0x8fb8ff),t);
-rimLight.intensity=0.56-0.14*t;
-scene.fog.color.setHex(0xf7b19b).lerp(vColor.setHex(0x293a6a),t);
-hemiLight.intensity=1.02-.40*t;sunLight.intensity=1.63-.95*t;
+vNight.value=t;islandTreeNight.value=t;moonMesh.visible=!on;
+skyDome.frustumCulled=!on;
+skyCloudMat.opacity=on?.13:.88;
+skyCloudMat.depthWrite=!on;
 }
 function updateAtmosphere(dt) {
         if (state.skyMode === 'sunset') state.targetSkyMix = 0.0;
@@ -282,39 +273,49 @@ function updateAtmosphere(dt) {
         else state.targetSkyMix = Math.min(1, state.shardsCollected / TOTAL_SHARDS);
         state.currentSkyMix += (state.targetSkyMix - state.currentSkyMix) * Math.min(1, dt * 0.8);
         const t = state.currentSkyMix;
+        goldenHour.rain += ((state.weatherMode==='rain'?1:0)-goldenHour.rain)*Math.min(1,dt*1.4);
 
-        skyUniforms.uTopColor.value.copy(skySunset.top).lerp(skyNight.top, t);
-        skyUniforms.uMidColor.value.copy(skySunset.mid).lerp(skyNight.mid, t);
-        skyUniforms.uHorizonColor.value.copy(skySunset.horizon).lerp(skyNight.horizon, t);
-        skyUniforms.uSunStrength.value = 1 - t * 0.85;
-        skyUniforms.uSunDir.value.set(-0.6, 0.24 - t * 0.22, -0.76).normalize();
-
-        scene.fog.color.copy(skySunset.fog).lerp(skyNight.fog, t);
-        sunLight.intensity = 1.45 - t * 0.72;
-        hemiLight.intensity = 0.88 - t * 0.32;
-        rimLight.intensity = 0.52 - t * 0.22;
-        rimLight.color.setHex(0xff9f68).lerp(new THREE.Color(0x6c8cff), t);
-        starMat.opacity = 0.15 + t * 0.85;
         moonMesh.material.opacity = 0.1 + t * 0.9;
+        if (vOn.value) {
+          goldenHour.apply(t);
+        } else {
+          scene.fog.density=.00185;
+          sunLight.color.setHex(0xffb56b);
+          hemiLight.color.setHex(0xffcfa8);
+          islandGilt.value.setHex(0);
+          skyUniforms.uTopColor.value.copy(skySunset.top).lerp(skyNight.top, t);
+          skyUniforms.uMidColor.value.copy(skySunset.mid).lerp(skyNight.mid, t);
+          skyUniforms.uHorizonColor.value.copy(skySunset.horizon).lerp(skyNight.horizon, t);
+          skyUniforms.uSunStrength.value = 1 - t * 0.85;
+          skyUniforms.uSunDir.value.set(-0.6, 0.24 - t * 0.22, -0.76).normalize();
 
-        // V5 Atmosphere sync: painterly sky clouds, ocean shader, distant mountains, grass & lanterns
-        skyUniforms.uCloudLight.value.setHex(0xffe1a8).lerp(new THREE.Color(0x4c5d8c), t);
-        skyUniforms.uCloudShadow.value.setHex(0xa65c7a).lerp(new THREE.Color(0x1b2244), t);
+          scene.fog.color.copy(skySunset.fog).lerp(skyNight.fog, t);
+          sunLight.intensity = 1.45 - t * 0.72;
+          hemiLight.intensity = 0.88 - t * 0.32;
+          rimLight.intensity = 0.52 - t * 0.22;
+          rimLight.color.setHex(0xff9f68).lerp(atmosphereTint.setHex(0x6c8cff), t);
+          starMat.opacity = 0.15 + t * 0.85;
+
+          skyUniforms.uCloudLight.value.setHex(0xffe1a8).lerp(atmosphereTint.setHex(0x4c5d8c), t);
+          skyUniforms.uCloudShadow.value.setHex(0xa65c7a).lerp(atmosphereTint.setHex(0x1b2244), t);
+          oceanUniforms.uReflectColor.value.setHex(0xffe09c).lerp(atmosphereTint.setHex(0x9ec4ff), t);
+        }
+
         oceanUniforms.uNightMix.value = t;
-        oceanUniforms.uShallowColor.value.setHex(0x45a3b5).lerp(new THREE.Color(0x1b4263), t);
-        oceanUniforms.uDeepColor.value.setHex(0x1f557d).lerp(new THREE.Color(0x0d1c38), t);
-        oceanUniforms.uReflectColor.value.setHex(0xffe09c).lerp(new THREE.Color(0x9ec4ff), t);
+        oceanUniforms.uShallowColor.value.setHex(0x45a3b5).lerp(atmosphereTint.setHex(0x1b4263), t);
+        oceanUniforms.uDeepColor.value.setHex(0x1f557d).lerp(atmosphereTint.setHex(0x0d1c38), t);
         oceanUniforms.uSunDir.value.copy(skyUniforms.uSunDir.value);
         mountainUniforms.uNightMix.value = t;
         mountainUniforms.uSunDir.value.copy(skyUniforms.uSunDir.value);
         grassUniforms.uNightMix.value = t;
-        grassUniforms.uPlayerPos.value.copy(state.pos).add(new THREE.Vector3(0, 0.85, 0));
+        grassUniforms.uPlayerPos.value.copy(state.pos).y += .85;
         playerLanternLight.intensity = 1.05 + t * 1.45;
+        const lamps = vOn.value ? THREE.MathUtils.smoothstep(t,.055,.85) : t;
         for (let li = 0; li < trailLanternLights.length; li++) {
-          trailLanternLights[li].intensity = 0.85 + t * 1.65;
+          trailLanternLights[li].intensity = 0.85 + lamps * 1.65;
         }
-        lanternBulbMat.emissiveIntensity = 0.75 + t * 1.4;
-        haloMat.opacity = 0.18 + t * 0.34;
+        lanternBulbMat.emissiveIntensity = 0.75 + lamps * 1.4;
+        haloMat.opacity = vOn.value ? .11 + lamps*.55 : .18 + t*.34;
         fireflyMat.opacity = 0.18 + t * 0.82;
 
         if (state.lighthouseLit) {
