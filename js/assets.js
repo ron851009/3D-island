@@ -650,7 +650,7 @@ function pumpModels(){
       prepareIslandArt(filename,asset);
       onLoad?.(asset);
     }),failed=finish(onError);
-    const url=/^(cypress-b|sakura-[abc])\.glb$/.test(filename)?filename+'?v=61031':filename;
+    const url=filename==='protagonist.glb'?filename+'?v=f649f7beb9de':/^(cypress-b|sakura-[abc])\.glb$/.test(filename)?filename+'?v=61031':filename;
     loader.load('./'+url,ready,onProgress,()=>loader.load('./models/'+url,ready,onProgress,failed));
   }
 }

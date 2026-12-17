@@ -32,6 +32,7 @@ const familyMotion=(()=>{
  }
  function pose(a,mode,t,dt,travel=0,look=0){
    const j=a.j,r=a.rest,kid=a.id==='girl',dog=a.id==='pup',mom=a.id==='mom',gain=1-exp(-dt*11);
+   if(kid){a.action=mode;a.flight=null}
    if(!a.mix){a.mix={};for(const k of modes)a.mix[k]=0;a.phase=0;a.look=0;a.pace=0;}
    if(mode==="seat"||a.mix.seat>.999)for(const k of modes)a.mix[k]=k===mode?1:0;
    const m=a.mix;
@@ -190,6 +191,13 @@ const familyMotion=(()=>{
    const amount=smooth(Math.min(u+.64,top+.64-u)/.28);
    const floor=base+rise*Math.max(0,Math.min(n,u/run+.5));
    if(!amount||Math.abs(root.position.y-floor)>rise*1.55)return;
+   // A replacement costume has its own leg length and footprint. Its solve
+   // needs the actual tread profile, including the overhanging lip.
+   if(a.id==='girl'){
+     const f=a.flight=a.stepProfile||(a.stepProfile={});
+     f.axis=axis;f.sign=sign;f.start=start;f.run=run;f.rise=rise;
+     f.n=n;f.base=base;f.lip=lip;f.amount=amount;
+   }
    // Render a continuous rise. Never write to the physics position.
    root.position.y+=(floor-root.position.y)*amount;
    const load=smooth(Math.min(u+.38,top+.38-u)/.38);

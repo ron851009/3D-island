@@ -567,6 +567,11 @@ const islandFamily=(()=>{
        y=6;
        if(dog){
          dx=-.98+2.64*travel;dz=2.54+.41*travel;yaw=dir+(b>2.18?PI:0);
+         // Bring the returning pup under the child's hand on the grass.
+         // Keep the far end of the run, both throws and their timing.
+         const near=(1-travel)**3;
+         dx+=.695*near;dz-=.271*near;
+         if(b>2.18)yaw-=1.18*near;
          d=a.trip==='ball'?hypot(x+dx-a.mesh.position.x,z+dz-a.mesh.position.z):0;
          mode=d>.001?'run':b<.34?'play':'sniff';
        }else{
@@ -587,7 +592,10 @@ const islandFamily=(()=>{
        family.pup.j.jaw.getWorldPosition(ball.position);
        ball.position.sub(yard.position);ball.position.x+=.115*sin(family.pup.mesh.rotation.y);
        ball.position.z+=.115*cos(family.pup.mesh.rotation.y);ball.position.y=max(.136,ball.position.y-.076);
-     }else if(b>=4.61)ball.position.set(-1.49,.14,2.48);
+     }else if(b>=4.61){
+       const lift=THREE.MathUtils.smoothstep(b,4.74,5.1);
+       ball.position.set(-.36+.13*lift,.14+.72*lift,1.71+.16*lift)
+     }
    }
    return meal?'eat':b<1.2?'play':b>4.43?'pet':'wave';
  }
@@ -684,7 +692,7 @@ const islandFamily=(()=>{
      worker.postMessage(pending);
    }catch(_){fallback()}
  }
- return {actors,get busy(){return !!activity},feed,nodes,adj,clearLine,update,reserved,route,plan,choose,gather,get hasPhoto(){return meals>0},get layers(){return {room,yard,portrait}},banquet(done){
+ return {actors,get thrownBall(){return activity==='ball'?ball:null},get busy(){return !!activity},feed,nodes,adj,clearLine,update,reserved,route,plan,choose,gather,get hasPhoto(){return meals>0},get layers(){return {room,yard,portrait}},banquet(done){
     if(done){meals++;remember();callAt=clock+480}
     for(const a of Object.values(family)){a.trip='';a.path=null;a.wait=0;if(a.spoon)a.spoon.visible=false}
  },get closeView(){return focus},get members(){return family},get status(){return {follow,activity,meals,games,table,bed,clock}}};
