@@ -109,6 +109,7 @@ function reason57(b,skip=null,inside=state.inHouse,loading=false){
         if(![b.x,b.y,b.z,b.rotY??0].every(Number.isFinite)||
           !(inside?INDOOR_BUILD_CATALOG:BUILD_CATALOG).some(o=>o.id===b.type))return '家具或位置無效';
         const a=rect57(b), X=INTERIOR_X,Z=INTERIOR_Z;
+        if(!loading&&window.islandFamily?.reserved(a,inside))return '這裡要留給家人和法鬥活動';
         if(inside){
           if(Math.abs(b.y-INTERIOR_Y)>.03||Math.abs(a.x-X)+Math.abs(a.c)*a.w+Math.abs(a.t)*a.d>6.72||
              Math.abs(a.z-Z)+Math.abs(a.t)*a.w+Math.abs(a.c)*a.d>5.72)return '太靠近牆面，請往內移';

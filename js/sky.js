@@ -314,7 +314,7 @@ if(hudRowEl&&menuWrapEl&&menuWrapEl.parentNode===hudRowEl){
  const rightGroup=document.createElement('div');
  rightGroup.className='hud-right-group';
  hudRowEl.insertBefore(rightGroup,menuWrapEl);
- rightGroup.append(bar,menuWrapEl);
+ rightGroup.append(document.getElementById('family-dock'),bar,menuWrapEl);
 }else if(hudRowEl){
  hudRowEl.append(bar);
 }else{

@@ -1248,7 +1248,7 @@ function animate(now) {
 
         playerGroup.position.copy(state.pos);
         // Idle shoe soles extend ~0.027 below the animated root.
-        if (glbProtagonist.wrap.visible && state.grounded && !state.inWater && !state.sittingSpot &&
+        if (!littleGirl && glbProtagonist.wrap.visible && state.grounded && !state.inWater && !state.sittingSpot &&
             !state.ferrisRiding && !state.trainRiding && !state.sailing && !state.balloonRiding && state.emote!=='sit')
           playerGroup.position.y += .03;
         if (state.inWater) {
@@ -1263,7 +1263,7 @@ function animate(now) {
         playerGroup.rotation.y = state.facing;
         const turnLean = state.gliding ? Math.sin(elapsed * 2.5) * 0.04 : 0;
         const targetPitch = state.inWater
-          ? (speedMag > 0.7 ? 1.14 : 0.20)
+          ? (speedMag > 0.7 ? (littleGirl ? .93 : 1.14) : 0.20)
           : state.sittingSpot
             ? -0.06
             : 0;
@@ -1272,13 +1272,14 @@ function animate(now) {
 
         if(state.trainRiding){
           playerGroup.quaternion.copy(window.__trainCarriage.quaternion);
-          playerGroup.position.set(0,-.36,.08).applyQuaternion(playerGroup.quaternion).add(state.pos);
+          playerGroup.position.set(0,littleGirl ? -.382 : -.36,littleGirl ? .131 : .08).applyQuaternion(playerGroup.quaternion).add(state.pos);
         }else if(state.sittingSpot?.station)playerGroup.rotation.set(0,state.facing,0,'YXZ');
 
         // V28: Elastic Squash-and-Stretch recovery on traveler
         state.squashY += (1.0 - state.squashY) * Math.min(1, dt * 13);
         state.squashXZ += (1.0 - state.squashXZ) * Math.min(1, dt * 13);
         playerGroup.scale.set(state.squashXZ, state.squashY, state.squashXZ);
+        if(state.started) islandFamily.update(elapsed,dt);
 
         // V28: Update Pooled Footprints, Glider Wind Streaks & Ambient Sunset Breeze Motes
         for (let i = 0; i < footprintPool.length; i++) {
@@ -2487,7 +2488,7 @@ updateDetails();          renderer.render(scene, camera);
         }
 
         // Smooth cinematic camera pull-back when sitting/riding, or cozy close-up inside house!
-        const desiredCamDist = state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2;
+        const desiredCamDist = islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2;
         if(!state._smoothCamTarget)state.camDist=desiredCamDist;
         else state.camDist += (desiredCamDist - state.camDist) * Math.min(1, dt * 3.5);
 
@@ -2506,6 +2507,7 @@ updateDetails();          renderer.render(scene, camera);
           state._smoothCamTarget.y += ((state.pos.y + 1.65) - state._smoothCamTarget.y) * camFollowY;
         }
         const camTarget = state._smoothCamTarget;
+        if(islandFamily.closeView){camTarget.y=state.pos.y+.79;camTarget.z=state.pos.z+.87;}
         if(state.balloonRiding)camTarget.set(state.pos.x,state.pos.y+4.8,state.pos.z);
         if(state.ferrisRiding)camTarget.set(state.pos.x,state.pos.y+.68,state.pos.z);
         // A water landing or a sudden step can leave the smoothed aim below

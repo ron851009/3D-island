@@ -522,7 +522,21 @@ function initGlbProtagonist() {
           console.warn('V3 Protagonist GLB init fallback:', err);
         }
       }
-initGlbProtagonist();
+// The traveller still owns collision, cosmetics, equipment and camera state.
+const littleGirl=(()=>{
+  let a;
+  try{a=familyArt.make('girl')}catch(err){console.warn('Traveller fallback',err);initGlbProtagonist();return null}
+  glbProtagonist.model=a.mesh;
+  glbProtagonist.wrap.add(a.mesh);
+  Object.assign(glbProtagonist.bones,{head:a.j.head,neck:a.j.neck,spine2:a.j.spine});
+  a.j.head.add(hatSlot);
+  hatSlot.position.set(0,.231,0);hatSlot.scale.setScalar(.99);
+  a.j.hips.add(hipLantern);hipLantern.position.set(.245,.092,-.205);
+  bodyPivot.visible=leftLeg.visible=rightLeg.visible=false;
+  gliderGroup.position.set(0,1.773,.03);
+  glbProtagonist.ready=glbProtagonist.wrap.visible=true;
+  return a;
+})();
 const v4LandmarkMats = [];
 function styleGhibliLandmark(root, emissiveHex, emissiveInt) {
         root.traverse((obj) => {

@@ -6,13 +6,13 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.10.20 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.10.21 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
 <link rel="manifest" href="./island.webmanifest?v=622">
 <script defer src="./js/cache.js?v=8fe3ee5d59fa"></script>
-<link rel="stylesheet" href="./island.css?v=b30f10245cd3">
+<link rel="stylesheet" href="./island.css?v=669dad5447f1">
 <link rel="stylesheet" href="./perf.css?v=8076e8bcf9ae">
   <meta name="theme-color" content="#1a1528">
   <style>html:root{background:#1a1528}</style>
@@ -38,14 +38,16 @@
 <script defer src="./js/railway-track.js?v=f1736774a600"></script>
 <script defer src="./js/railway.js?v=95a71f50fb43"></script>
 <script defer src="./js/rides.js?v=65addaa0243c"></script>
-<script defer src="./js/character.js?v=e76092e5fdd4"></script>
+<script defer src="./js/family-art.js?v=c9b8febafc8c"></script>
+<script defer src="./js/family-motion.js?v=98b9fdb01003"></script>
+<script defer src="./js/character.js?v=0186d4ee1dfd"></script>
 <script defer src="./js/state.js?v=1deeadc86d93"></script>
 <script defer src="./js/input.js?v=d81a3c458a23"></script>
 <script defer src="./js/journal.js?v=d5c4eb2b528b"></script>
-<script defer src="./js/housing.js?v=096509f08693"></script>
+<script defer src="./js/housing.js?v=f9d40a5479e0"></script>
 <script defer src="./js/ui.js?v=af362e300263"></script>
 <script defer src="./js/map.js?v=5f03d7249e04"></script>
-<script defer src="./js/sky.js?v=c4c5d857ce7f"></script>
+<script defer src="./js/sky.js?v=e932d1e46308"></script>
 <script defer src="./js/gardens.js?v=d7e16fa29823"></script>
 <script defer src="./js/deer.js?v=86ecbf6d11db"></script>
 <script defer src="./js/pasture.js?v=0032408b19e0"></script>
@@ -54,12 +56,13 @@
 <script defer src="./js/marine.js?v=9c4514d68aff"></script>
 <script defer src="./js/animal-rigs.js?v=d48556d882de"></script>
 <script defer src="./js/animals.js?v=bd5375a1f4d0"></script>
-<script defer src="./js/loop.js?v=3b7f89428400"></script>
+<script defer src="./js/loop.js?v=909cd3f69774"></script>
 <script defer src="./js/physics.js?v=82c81478f517"></script>
 <script defer src="./js/camera.js?v=b18c35d4486a"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=a92db9220b65"></script>
+<script defer src="./js/perf.js?v=2399a684d0c2"></script>
 <script defer src="./js/visibility.js?v=718d40e7b76d"></script>
+<script defer src="./js/family-home.js?v=7e92435ccfa9"></script>
 <script defer src="./js/debug.js?v=135afa6dbaac"></script>
 </head>
 <body>
@@ -112,6 +115,26 @@
   </div>
 
   <!-- HUD -->
+  <div id="family-dock" hidden>
+    <button id="family-toggle" type="button" aria-label="家人與法鬥" aria-controls="family-panel" aria-expanded="false"><span id="family-icon">🏡</span><span id="family-label">家人</span></button>
+    <button id="family-next" type="button" aria-label="換一位家人" hidden>⇄</button>
+    <section id="family-panel" aria-label="家人與法鬥" hidden>
+      <div class="family-heading">今天和誰出門？<button id="family-x" type="button" aria-label="收合家人選單">×</button></div>
+      <div class="family-row">
+        <button id="family-dad" type="button" aria-pressed="false">爸爸</button>
+        <button id="family-mom" type="button" aria-pressed="false">媽媽</button>
+        <button id="family-pup" type="button" aria-pressed="false">法鬥</button>
+      </div>
+      <div id="family-note" aria-live="polite"></div>
+      <div class="family-row">
+        <button id="family-meal" type="button">回家吃飯</button>
+        <button id="family-ball" type="button">回家玩球</button>
+      </div>
+    </section>
+  </div>
+  <aside id="family-invite" aria-live="polite" hidden>
+    <span id="family-call">開飯囉！</span><button type="button" id="family-yes">回家吃飯</button><button type="button" id="family-later">晚點</button>
+  </aside>
   <div id="hud">
     <div class="hud-top">
       <div class="hud-row">

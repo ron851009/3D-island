@@ -2731,3 +2731,45 @@ html,body {-webkit-text-size-adjust:100%}
   #start-screen h1 {font-size:20px;margin-bottom:4px}
   #start-screen .tip-item {padding:4px 7px}
 }
+
+/* 海景私宅 */
+#family-dock, #family-invite { pointer-events:auto; color:#fff7e5; font:600 13px/1.4 system-ui,sans-serif; z-index:96; }
+#family-dock[hidden], #family-invite[hidden], #family-panel[hidden],
+body:is(.photo-mode,.cinematic,.build-mode) :is(#family-dock,#family-invite) { display:none!important; }
+#family-dock button, #family-invite button {
+  color:inherit; font:inherit; cursor:pointer; border:1px solid #ffdfa34f;
+  background:#ffebcc14; border-radius:13px; min-height:39px; padding:5px 10px;
+  touch-action:manipulation; white-space:nowrap;
+}
+#family-dock #family-toggle { display:flex; gap:4px; align-items:center; min-height:36px; border-radius:99px; background:#20172ec4; font-size:12px; }
+#family-icon { font-size:15px; }
+#family-panel,#family-invite { border:1px solid #eed6a875; background:linear-gradient(155deg,#483448f7,#211e36fa); box-shadow:0 7px 24px #22142845; border-radius:18px; padding:10px 13px 13px; }
+#family-panel { position:absolute; right:0; top:42px; width:min(274px,90vw); max-height:calc(100dvh - 68px); overflow:auto; overscroll-behavior:contain; }
+.family-heading, .family-row, #family-invite { display:flex; align-items:center; justify-content:space-between; gap:7px; }
+.family-heading { font-size:15px; letter-spacing:.03em; padding-left:3px; margin-bottom:4px; }
+#family-dock #family-x { background:none; border:none; font-size:23px; padding:0 8px; min-height:32px; }
+.family-row button { flex:1; }
+#family-note { font-size:12px; color:#f1d5b6; margin:10px 2px; }
+#family-dock [aria-pressed=true],#family-dock #family-toggle[aria-expanded=true],#family-invite #family-yes {color:#432d30;background:#ffda99;}
+#family-invite { position:fixed; top:calc(61px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); max-width:95vw; padding:6px 8px 6px 14px; }
+#family-call {white-space:nowrap;font-size:12px;}
+@media(max-width:540px){#family-dock #family-toggle{padding:5px 8px;}#family-label{display:none;}.hud-right-group{gap:4px;}#family-invite{top:calc(102px + env(safe-area-inset-top));}}
+#family-dock {display:flex;align-items:center;gap:3px;}
+#family-dock #family-next {min-width:36px;min-height:36px;padding:2px 6px;font-size:19px;line-height:1;background:#251c34ce;color:#ffe4ac;border-radius:50%;}
+#family-next[hidden]{display:none!important;}
+@media(max-width:430px){#vista-toggle-btn{padding-inline:6px;}#family-dock{gap:2px;}}
+/* Keep long compass destinations from widening the row in portrait mode. */
+@media(max-width:540px){
+  .hud-right-group #menu-dropdown-wrap { width:48px; min-width:0; }
+  .hud-right-group #compass-wrap { flex-shrink:0; }
+  #family-dock #family-next {min-height:34px; min-width:34px;}
+}
+@media(max-width:372px){
+  .hud-row > .pill {font-size:10px!important;gap:3px!important;padding-inline:5px!important;}
+  #vista-toggle-btn{font-size:0;gap:0;width:34px;justify-content:center;}
+  #vista-toggle-btn::before {content:"✨";font-size:14px;}
+  #family-dock #family-next {position:absolute;top:40px;left:0;z-index:0;}
+  #family-dock:has(#family-panel:not([hidden])) #family-next {display:none;}
+  #family-invite {top:calc(148px + env(safe-area-inset-top));gap:4px;}
+  #family-invite button {padding-inline:6px;}
+}
