@@ -1,23 +1,69 @@
 'use strict';
 const canvas = document.getElementById('game-canvas');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+const graphicsNotice=document.getElementById('graphics-notice');
+const graphicsRetry=document.getElementById('graphics-retry');
+graphicsRetry.addEventListener('click',()=>location.reload());
+let graphicsPaused=false;
+const renderer=(()=>{
+  try{
+    const r=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+    r.shadowMap.enabled=true;
+    r.shadowMap.type=THREE.PCFSoftShadowMap;
+    r.toneMapping=THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure=1.08;
+    return r;
+  }catch(err){
+    console.warn('WebGL unavailable',err);
+    graphicsPaused=true;
+    graphicsNotice.hidden=false;
+    graphicsRetry.focus();
+    return null;
+  }
+})();
+if(renderer){
+  // Three.js restores its internal resources first. Leave the same scene,
+  // save and animation loop in place across a temporary interruption.
+  canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();
+    graphicsPaused=true;
+    cancelIslandTouches();
+    input.keys={};input.jumpHeld=false;
+    document.getElementById('graphics-title').textContent='3D 畫面暫時中斷';
+    document.getElementById('graphics-help').textContent='遊戲已暫停，畫面恢復後會自動繼續。若等候後仍無畫面，可以重新載入小島。';
+    graphicsNotice.hidden=false;
+    graphicsRetry.focus();
+  });
+  canvas.addEventListener('webglcontextrestored',()=>{
+    graphicsPaused=false;
+    updateCameraProjection();
+    graphicsNotice.hidden=true;
+  });
+}
 const scene = new THREE.Scene();
 // Keep the root at identity without forcing every static child dirty each frame.
 // Dynamic objects and scene.autoUpdate retain their normal Three.js behavior.
 fixedLocal(scene);
 scene.fog = new THREE.FogExp2(0xf0b294, 0.00185);
-let highQuality = window.innerWidth >= 768;
+// Retain the original first-visit defaults and both resolution caps. Only
+// remember an explicit selection, independently of A/B input response.
+const qualityKey='island-quality-v1';
+let highQuality=window.innerWidth>=768;
+try{
+  const saved=trialStorage.getItem(qualityKey);
+  if(saved==='high'||saved==='smooth')highQuality=saved==='high';
+}catch(_){}
+let renderWidth=0,renderHeight=0;
 // The host has already rotated and sized the game viewport.
 function islandViewport(){return {w:window.innerWidth,h:window.innerHeight}}
 function applyQualitySetting({w,h}=islandViewport()) {
-        const cap = highQuality ? 2.25 : 1.5;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
-        renderer.setSize(w,h,false);
+        if(!renderer||graphicsPaused||w<=0||h<=0)return;
+        const ratio=Math.min(window.devicePixelRatio||1,highQuality?2.25:1.5);
+        // setPixelRatio already resizes the current drawing buffer.
+        if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+        if(w!==renderWidth||h!==renderHeight||canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)){
+          renderer.setSize(w,h,false);
+          renderWidth=w;renderHeight=h;
+        }
       }
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 960);
 function updateCameraProjection() {

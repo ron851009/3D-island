@@ -169,5 +169,46 @@ const VillaCamera=(()=>{
    const radius=r*(.8+.28*t)+1.3*smoothstep(.78,1,t)+b.values.value.z*smoothstep(.1,.56,t);
    return d<.245||delta.addScaledVector(axis,-d).lengthSq()>radius*radius*1.22
  }
- return {track,pitch,begin,display,covers,release};
+ // Only scripted changes of view use this path. Keep the input orbit
+ // and the follow pivot independent from the temporary display camera.
+ const veil=document.getElementById('view-fade');
+ const fromEye=new THREE.Vector3(),fromRot=new THREE.Quaternion(),focus=new THREE.Vector3();
+ let changing=false,age=0,cut=false,opacity=0;
+ function change(){
+   fromEye.copy(camera.position);fromRot.copy(camera.quaternion);
+   changing=true;age=0;
+ }
+ function shade(value){
+   if(value===opacity)return;
+   opacity=value;veil.style.opacity=String(value);
+ }
+ function cancel(){
+   changing=false;shade(0);
+ }
+ function frame(target,dt){
+   if(!changing)return target;
+   camera.lookAt(target);
+   if(!age)cut=opacity>0||fromRot.angleTo(camera.quaternion)>.44||
+     fromEye.distanceToSquared(camera.position)>25;
+   age+=dt;
+   if(cut){
+     // Hold the old direction, cover the cut for at least two frames
+     // (dt <= 50 ms), then reveal the final framing. No orbit through walls.
+     if(age>=.43){cancel();return target}
+     if(age<.16){
+       shade(max(opacity,smoothstep(0,.105,age)));
+       camera.position.copy(fromEye);camera.quaternion.copy(fromRot);
+     }else{
+       shade(1-smoothstep(.22,.43,age));
+       return target
+     }
+   }else{
+     if(age>=.42){cancel();return target}
+     const k=1-smoothstep(0,.42,age);
+     camera.position.lerp(fromEye,k);
+     camera.quaternion.slerp(fromRot,k);
+   }
+   return focus.set(0,0,-1).applyQuaternion(camera.quaternion).add(camera.position);
+ }
+ return {track,pitch,begin,display,covers,release,change,frame,cancel,get covered(){return opacity===1}};
 })();

@@ -33,6 +33,17 @@ const VillaLife=(()=>{
  const {display}=VillaCamera;
  let exposed=false;
  function cameraPass(target,dt,reset=false){
+   const cam=camera.position;
+   if(view()==='star'){
+     cam.set(X+9.89,U+2.864,Z-2.36);
+     target.set(cam.x+6.8+sin(elapsed*.21)*2+13*sin(state.camYaw),cam.y+6+14*state.camPitch,cam.z-13*cos(state.camYaw));
+   }
+   const shown=VillaCamera.frame(target,dt);
+   camera.lookAt(shown);
+   layers(dt,reset||VillaCamera.covered);
+   return shown
+ }
+ function layers(dt,reset){
    const p=state.pos,x=p.x-X,y=p.y,z=p.z-Z,cam=camera.position,a=cam.x-X,b=cam.z-Z;
    const dist2=a*a+b*b,near=x*x+z*z;
    root.visible=skipper||dist2<142*142||near<96*96;
@@ -147,10 +158,6 @@ const VillaLife=(()=>{
      });
      e.mesh.visible=live
    }
-   if(view()==='star'){
-     cam.set(X+9.89,U+2.864,Z-2.36);
-     target.set(cam.x+6.8+sin(elapsed*.21)*2+13*sin(state.camYaw),cam.y+6+14*state.camPitch,cam.z-13*cos(state.camYaw));
-   }
  }
  function tick(t,dt){
    elapsed=t;
@@ -243,6 +250,7 @@ const VillaLife=(()=>{
    spawnHearts(state.pos.clone().add(new THREE.Vector3(0,1.12,0)),4)
  }
  function rest(villa,name,leave,x,y,z,facing,yaw,pitch=.42){
+   VillaCamera.change();
    const spot={villa,name,leave,x:X+x,y,z:Z+z,facing,returnPos:state.pos.clone(),start:elapsed,yaw:state.camYaw,pitch:state.camPitch};
    state.sittingSpot=spot;state.emote=null;state.emoteTimer=0;
    state.pos.set(spot.x,spot.y,spot.z);state.facing=facing;state.vel.set(0,0,0);
@@ -251,6 +259,7 @@ const VillaLife=(()=>{
    updateView();return spot
  }
  function leave(s){
+   VillaCamera.change();
    if(meal){islandFamily.banquet(false);meal=null}
    state.pos.copy(s.returnPos);state.camYaw=s.yaw;state.camPitch=s.pitch;
    state.vel.set(0,0,0);state.grounded=true;state.inWater=false;
@@ -382,9 +391,29 @@ const VillaLife=(()=>{
    if(view()==='star')return 'idle';
    return base
  }
+ function plantFeet(){
+   if(!state.grounded||state.inWater||state.gliding||state.sittingSpot||state.emote==='sit'||state.emote==='dance'||
+      state.sailing||state.trainRiding||state.balloonRiding||state.ferrisRiding||islandFamily.busy)return;
+   const x=state.pos.x-X,z=state.pos.z-Z;
+   // Start at the low edge, using the same runs and landings as the carpenter.
+   const step=familyMotion.stairs;
+   // The porch and deck have three wooden caps raised above their step
+   // colliders. Use the visible tops; leave both doorway triggers alone.
+   if(abs(x)<1.91&&z>7.55&&z<9.65)
+     step(littleGirl,playerGroup,'z',-1,Z+9,.4,.15,3,6,0);
+   if(abs(x)<1.65&&z< -9.35&&z> -11.46)
+     step(littleGirl,playerGroup,'z',1,Z-10.81,.403,.15,3,6,0);
+   if(x< -4.96&&x>=-7&&z>=-4.1&&z<1.18)
+     step(littleGirl,playerGroup,'z',-1,Z+.5,3.9/11,.2,11,Y,.018);
+   if(z< -3.4&&z>=-5.6&&x> -5.61&&x< -2.1)
+     step(littleGirl,playerGroup,'x',1,X-4.96,.36,.2,7,Y+2.2,.027);
+   if(x>=.73&&x<=3.21&&z< -19.35&&z> -30.66)
+     step(littleGirl,playerGroup,'z',1,Z-30,.4,.2,26,.8,.004);
+ }
  function pose(t,dt){
    const k=view(),a=state.sittingSpot;
    scarfRibbon.visible=!(littleGirl&&(k||state.inHouse||state.inWater||skipper));
+   if(littleGirl&&!k&&!skipper)plantFeet();
    if(!littleGirl||!k&&!skipper)return;
    hipLantern.visible=false;
    const j=littleGirl.j,p=playerGroup.position,r=playerGroup.rotation;

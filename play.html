@@ -6,29 +6,30 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.10.25 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.10.26 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
 <link rel="manifest" href="./island.webmanifest?v=622">
 <script defer src="./js/cache.js?v=8fe3ee5d59fa"></script>
-<link rel="stylesheet" href="./island.css?v=9500e0ce46e0">
+<link rel="stylesheet" href="./island.css?v=fd9acb04a1f1">
 <link rel="stylesheet" href="./perf.css?v=8076e8bcf9ae">
   <meta name="theme-color" content="#1a1528">
   <style>html:root{background:#1a1528}</style>
 <script defer src="./js/three.min.js?v=e88777b710dc"></script>
 <script defer src="./js/GLTFLoader.js?v=a28027492ae4"></script>
 
-<script defer src="./js/assets.js?v=75ec5eacfd7b"></script>
+<script defer src="./js/assets.js?v=9703b023483f"></script>
 <script defer src="./js/storage.js?v=285bfe10bc18"></script>
 <script defer src="./js/audio.js?v=6be87257c1c4"></script>
 <script defer src="./js/terrain.js?v=39c4e8b161e3"></script>
-<script defer src="./js/scene.js?v=719adf75f99a"></script>
+<script defer src="./js/scene.js?v=989e7a4f1299"></script>
 <script defer src="./js/creature-joints.js?v=4103ce0b7d4e"></script>
 <script defer src="./js/keeper-motion.js?v=f80204fe1463"></script>
 <script defer src="./js/village-trio.js?v=803f0a5d6557"></script>
 <script defer src="./js/village-evening.js?v=fdc8e9ce6c0f"></script>
-<script defer src="./js/village.js?v=305430ee5180"></script>
+<script defer src="./js/village-parts.js?v=5f0df77514c2"></script>
+<script defer src="./js/village.js?v=4ce9e353a826"></script>
 <script defer src="./js/forest.js?v=4635ceb7127d"></script>
 <script defer src="./js/coast.js?v=23ea407abac3"></script>
 <script defer src="./js/effects.js?v=9a46db50ad30"></script>
@@ -38,15 +39,15 @@
 <script defer src="./js/railway-track.js?v=f1736774a600"></script>
 <script defer src="./js/railway.js?v=5e00cee115fc"></script>
 <script defer src="./js/rides.js?v=edb1b1b01dd1"></script>
-<script defer src="./js/family-art.js?v=459b56c10b0b"></script>
-<script defer src="./js/family-motion.js?v=fc7f93c25194"></script>
+<script defer src="./js/family-art.js?v=5151d0ada04d"></script>
+<script defer src="./js/family-motion.js?v=40a045ebdfe6"></script>
 <script defer src="./js/character.js?v=fc3a8d26f760"></script>
 <script defer src="./js/state.js?v=8f6891e82f72"></script>
-<script defer src="./js/input.js?v=d81a3c458a23"></script>
+<script defer src="./js/input.js?v=f96fe7e9a219"></script>
 <script defer src="./js/journal.js?v=d5c4eb2b528b"></script>
 <script defer src="./js/housing.js?v=13dda8df1c00"></script>
 <script defer src="./js/villa.js?v=3c332ebf242b"></script>
-<script defer src="./js/ui.js?v=8296d4eb3fa7"></script>
+<script defer src="./js/ui.js?v=39a4335d78e0"></script>
 <script defer src="./js/map.js?v=f0b8df7eb65a"></script>
 <script defer src="./js/sky.js?v=e932d1e46308"></script>
 <script defer src="./js/gardens.js?v=d7e16fa29823"></script>
@@ -57,21 +58,31 @@
 <script defer src="./js/marine.js?v=9c4514d68aff"></script>
 <script defer src="./js/animal-rigs.js?v=d48556d882de"></script>
 <script defer src="./js/animals.js?v=bd5375a1f4d0"></script>
-<script defer src="./js/loop.js?v=58e675101d31"></script>
+<script defer src="./js/loop.js?v=7943b8df864d"></script>
 <script defer src="./js/physics.js?v=331f2925abda"></script>
 <script defer src="./js/camera.js?v=44877915d100"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=0f595e33cdbb"></script>
+<script defer src="./js/perf.js?v=a6d74a2b80de"></script>
 <script defer src="./js/visibility.js?v=718d40e7b76d"></script>
 <script defer src="./js/villa-art.js?v=d3dbb55db5be"></script>
-<script defer src="./js/family-home.js?v=314af0588ced"></script>
-<script defer src="./js/villa-camera.js?v=b92e5821ae03"></script>
-<script defer src="./js/villa-life.js?v=7d98ca64ab83"></script>
-<script defer src="./js/debug.js?v=135afa6dbaac"></script>
+<script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=9532ea0a81d4"></script>
+<script defer src="./js/villa-camera.js?v=33899d769bec"></script>
+<script defer src="./js/villa-life.js?v=d17cccd01fe7"></script>
+<script defer src="./js/debug.js?v=068055cf0cb8"></script>
 </head>
 <body>
   <div id="game-container">
     <canvas id="game-canvas"></canvas>
+    <div id="view-fade" aria-hidden="true"></div>
+  </div>
+
+  <div id="graphics-notice" class="overlay-screen" role="alertdialog" aria-modal="true"
+       aria-labelledby="graphics-title" aria-describedby="graphics-help" hidden>
+    <div class="overlay-card">
+      <h2 id="graphics-title">暫時無法開啟 3D 畫面</h2>
+      <p id="graphics-help">瀏覽器無法啟動 WebGL。請關閉其他遊戲分頁後再試一次，或用支援 WebGL 的瀏覽器開啟。</p>
+      <button id="graphics-retry" type="button" class="primary-btn">重新載入小島</button>
+    </div>
   </div>
 
   <!-- Start Screen -->

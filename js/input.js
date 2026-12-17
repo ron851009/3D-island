@@ -282,6 +282,7 @@ window.addEventListener('keyup', (e) => {
         if (k === 'Space') input.jumpHeld = false;
       });
 document.getElementById('start-btn').addEventListener('click', () => {
+        if(graphicsPaused||state.started)return;
         if (joyZone && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window)) {
           joyZone.style.left = `${Math.round(window.innerWidth * 0.22)}px`;
           joyZone.style.top = `${Math.round(window.innerHeight * 0.76)}px`;
@@ -289,7 +290,9 @@ document.getElementById('start-btn').addEventListener('click', () => {
           setTimeout(() => { joyZone.classList.remove('intro-hint'); }, 2200);
         }
         audio.init();
-        state.started = true;state.camYaw=-0.05;state.camPitch=0.088;state.camDist=11.2;
+        // Take over the visible orbit, including its lag, without a snap back.
+        state.camYaw=state._boomYaw??state.camYaw;
+        state.started=true;
         startScreen.style.display = 'none';
         hudEl.style.display = 'block';
         if (window.__bayAquarium) window.__bayAquarium.sync();
@@ -397,6 +400,7 @@ qualityBtn.innerHTML = `${highQuality ? '✨' : '⚡'}<span>畫質</span>`;
 qualityBtn.addEventListener('click', () => {
         audio.init();
         highQuality = !highQuality;
+        try{trialStorage.setItem(qualityKey,highQuality?'high':'smooth')}catch(_){}
         qualityBtn.innerHTML = `${highQuality ? '✨' : '⚡'}<span>畫質</span>`;
         applyQualitySetting();
         showToast(highQuality ? '畫質：精緻高解析（適合平板／旗艦機）' : '畫質：流暢省電模式', 2200);

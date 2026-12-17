@@ -75,6 +75,7 @@ function hudText(element,value){
 }
 function animate(now) {
         animId = requestAnimationFrame(animate);
+        if(graphicsPaused){lastTime=now;return}
         // Use the raw rAF timestamp, independent of the physics timestep cap.
         const measure = typeof islandPerf !== 'undefined' && islandPerf.beginFrame(now);
         let mark;
@@ -2437,6 +2438,7 @@ function animate(now) {
         if (measure) measure.models += performance.now() - mark;
         // V4 Cinematic Lighthouse Rekindle Sequence
         if (state.cinematicTimer > 0) {
+          VillaCamera.cancel();
           if(vistaFading.size)updateVistaOccluders(dt);
           state.cinematicTimer -= dt;
           const progress = 1 - Math.max(0, state.cinematicTimer) / 4.6;
@@ -2548,9 +2550,8 @@ updateDetails();          renderer.render(scene, camera);
           camera.position.copy(desiredCam);
           camClipDebug=clampCameraAgainstObstacles(camTarget,camera.position,dt,homeView.onDeck);
         }
-        VillaLife.camera(camTarget,dt,resetOrbit);
-        camera.lookAt(camTarget);
-        updateTowerFade(camTarget,dt);
+        const shownTarget=VillaLife.camera(camTarget,dt,resetOrbit);
+        updateTowerFade(shownTarget,dt);
         updateVistaOccluders(dt);
         if (measure) measure.occlusion += performance.now() - mark;
         if (debugVisEnabled) updateDebugVisualizer(camTarget, desiredCam, camClipDebug);

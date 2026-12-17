@@ -143,10 +143,14 @@ trimGroundCover7([grassInst]);
 trimGroundCover7([stemInst,petalInst,centerInst]);
 islandVisibility.init();
 window.onload = () => {
+        if(!renderer)return;
         syncResponsiveHUD();
         if (animId) cancelAnimationFrame(animId);
         lastTime = performance.now();
         animate(lastTime);
       };
 
-loadVillageFixtures();loadIslandFeatures();loadHarbor();startModels();document.getElementById('start-btn').disabled=false;
+if(renderer){
+  loadVillageFixtures();loadIslandFeatures();loadHarbor();startModels();
+  document.getElementById('start-btn').disabled=false;
+}

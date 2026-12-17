@@ -639,6 +639,7 @@ function getQuestStatus(npcId) {
       }
 function teleportToSpot(name, x, z, fixedY, stampId) {
         if(state.cinematicTimer>0)return;
+        VillaCamera.change();
         clearTravel55();
         // The map icon describes a landmark. Arrive on the approach, clear of its walls.
         if(stampId==='hometerrace'&&x===-88&&z===86){
@@ -1165,6 +1166,7 @@ petBtn.addEventListener('click', () => {
             state.emote=null;
             state.sittingSpot = inter.spot;
             if(inter.spot.name==='水母灣觀海長椅'){
+              VillaCamera.change();state._smoothCamTarget=null;
               state.camYaw=.80-Math.PI;
               state.camPitch=.16;
             }
@@ -1287,6 +1289,7 @@ petBtn.addEventListener('click', () => {
               if (wp.y < minY) { minY = wp.y; bestG = idx; }
             });
             state.ferrisGondolaIdx = bestG;
+            VillaCamera.change();state._smoothCamTarget=null;
             state.emote=null;state.camYaw=ferrisGroup.rotation.y+.28;state.camPitch=.07;
             if(state.fishingPhase!=='idle')stopFishing(true);
             audio.playShardCollect(2);

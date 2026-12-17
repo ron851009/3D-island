@@ -195,8 +195,8 @@ const islandFamily=(()=>{
  function create(){
    makeHome();bed=makeRoom();
    for(const [i,id] of ids.entries()){
-     const a=family[id]=familyArt.make(id);
-     actors.push(a);a.mesh.visible=false;scene.add(a.mesh);
+     const a=family[id]=familyArt.rig(id);
+     actors.push(a);a.mesh.visible=false;
      // Use the traveller's existing soft contact texture rather than another light.
      const shade=new THREE.Mesh(new THREE.PlaneGeometry(1.34,id==='pup'?1.73:1.34),playerShadow.material.clone());
      shade.material.opacity=.51;shade.position.y=.014;shade.rotation.x=-PI/2;
@@ -592,7 +592,6 @@ const islandFamily=(()=>{
    return meal?'eat':b<1.2?'play':b>4.43?'pet':'wave';
  }
  function update(t,dt){
-   if(!family.dad)create();
    if(VillaLife.serving){prev.copy(state.pos);can.visible=false;hud();return}
    clock+=dt;hud();
    const p=state.pos,inside=state.inHouse,near=!inside&&hypot(p.x+91,p.z-83)<43;
@@ -630,6 +629,60 @@ const islandFamily=(()=>{
    family.dad.spoon.visible=family.mom.spoon.visible=focus;
    wasInside=inside;can.visible=family.mom.mode==='water'&&family.mom.mesh.visible;
    if(littleGirl)familyMotion.pose(littleGirl,VillaLife.mode(mode),t,dt,mode==='walk'||mode==='run'?step:0,look);
+ }
+ // Collision, room layout, save data, poses and daily schedules are ready
+ // before input. Never rebuild them when a background mesh becomes available.
+ if(renderer){
+   create();
+   yard.visible=room.visible=false;
+   prepareFamily(document.currentScript?.dataset.worker);
+ }
+ function prepareFamily(url){
+   const pending=follow?[follow,...ids.filter(id=>id!==follow)]:ids.slice();
+   let worker,watch;
+   function stop(){
+     clearTimeout(watch);
+     if(worker){worker.terminate();worker=null}
+   }
+   function install(id,geometry){
+     const a=family[id];
+     a.mesh.geometry=geometry;
+     scene.add(a.mesh);
+     pending.splice(pending.indexOf(id),1);
+     if(!pending.length)stop();
+   }
+   // File previews and browsers that block workers use the very same modeller.
+   // Schedule one member at a time and leave a paint between jobs.
+   function fallback(){
+     stop();
+     function next(){
+       const id=pending.includes(follow)?follow:pending[0];
+       if(!id)return;
+       const {mesh}=familyArt.make(id);
+       install(id,mesh.geometry);
+       mesh.material.dispose();
+       if(pending.length)schedule();
+     }
+     function schedule(){
+       if(window.requestIdleCallback)requestIdleCallback(next,{timeout:650});
+       else setTimeout(next,90);
+     }
+     if(pending.length)schedule();
+   }
+   if(!url||!window.Worker)return fallback();
+   try{
+     worker=new Worker(url);
+     worker.onerror=worker.onmessageerror=()=>{if(worker)fallback()};
+     worker.onmessage=({data})=>{
+       if(!worker||!pending.includes(data.id))return;
+       const {id,index,attributes}=data,g=family[id].mesh.geometry;
+       g.setIndex(new THREE.BufferAttribute(index,1));
+       for(const [name,array,size] of attributes)g.setAttribute(name,new THREE.BufferAttribute(array,size));
+       install(id,g);
+     };
+     watch=setTimeout(fallback,4500);
+     worker.postMessage(pending);
+   }catch(_){fallback()}
  }
  return {actors,get busy(){return !!activity},feed,nodes,adj,clearLine,update,reserved,route,plan,choose,gather,get hasPhoto(){return meals>0},get layers(){return {room,yard,portrait}},banquet(done){
     if(done){meals++;remember();callAt=clock+480}

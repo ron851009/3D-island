@@ -41,6 +41,20 @@
       touch-action: none;
     }
 
+    #graphics-notice[hidden] { display:none }
+    #graphics-notice { z-index:10000; background:linear-gradient(160deg,#473653,#9b605e 70%,#cc895f) }
+    #graphics-notice .overlay-card { max-height:100%; overflow:auto; touch-action:pan-y }
+    #graphics-title { font-size:21px; color:#ffe7bd; margin:0 0 12px }
+    #graphics-help { color:#fff3df; line-height:1.7; margin:0 0 18px }
+
+    #view-fade {
+      position:absolute;
+      inset:0;
+      opacity:0;
+      pointer-events:none;
+      background:linear-gradient(160deg,#43344c,#865459 70%,#bb7960);
+    }
+
     /* HUD Layer */
     #hud {
       position: fixed;

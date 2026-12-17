@@ -4,13 +4,26 @@
 const familyArt=(()=>{
  const {sin,cos,PI,abs,max,min,exp}=Math, tau=PI*2, sides=[-1,1], ss=THREE.MathUtils.smoothstep;
  const ivory=0xfff1d5, honey=0xd29959, blue=0x467aa5;
- function build(id,draw){
+ // The merger reads unit geometry without mutating it. Reuse the
+ // sphere resolutions for the embroidered details on both threads.
+ const spheres=new Map();
+ function sphere(k){
+   if(!spheres.has(k))spheres.set(k,new THREE.SphereGeometry(1,k,k>12?k*.625|0:k>6?5:4));
+   return spheres.get(k)
+ }
+ function build(id,rigOnly,draw){
    const ids={},bones=[],j={},orig={},ranges=[],tints=[];
    function joint(name,parent,x,y,z){
      const o=new THREE.Vector3(x*.001,y*.001,z*.001);
      const b=new THREE.Bone(); b.name=name; b.position.copy(o);
      if(parent){j[parent].add(b);b.position.sub(orig[parent]);}
      orig[name]=o;ids[name]=bones.length;bones.push(b);j[name]=b;
+   }
+   // Install the live skeleton immediately. Geometry can arrive independently
+   // without rebinding the skeleton, restarting a pose or detaching a prop.
+   if(rigOnly){
+     draw({joint});
+     return finish(new THREE.BufferGeometry());
    }
    const source=villagePart614(id,(_,__,add,cursor)=>{
      function bind(key,fade=null){ranges.push({at:cursor(),key,fade});}
@@ -19,7 +32,7 @@ const familyArt=(()=>{
      }
      function oval(c,x,y,z,w,h,d,r,t,p){
        const m=max(w,h,d),k=m>140?24:m>63?16:m>30?10:m>11?7:6;
-       part(new THREE.SphereGeometry(1,k,k>12?k*.625|0:k>6?5:4),c,x,y,z,w,h,d,r,t,p);
+       part(sphere(k),c,x,y,z,w,h,d,r,t,p);
      }
      function line(c,r,points,closed=false){
        const curve=new THREE.CatmullRomCurve3(points.map(a=>new THREE.Vector3(...a)),closed);
@@ -82,15 +95,18 @@ const familyArt=(()=>{
    }
    g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(sk,4));
    g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(wt,4));
-   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,id==='pup'?.38:.88,0),id==='pup'?1.17:1.58);
-   const mat=villageCloth614.clone();mat.skinning=true;mat.emissive.setHex(0x39201b);mat.emissiveIntensity=.19;
-   mat.onBeforeCompile=heroTone;
-   const mesh=new THREE.SkinnedMesh(g,mat);mesh.name='home-'+id;
-   mesh.castShadow=mesh.receiveShadow=true;
-   for(const b of bones)if(!b.parent)mesh.add(b);
-   mesh.bind(new THREE.Skeleton(bones));
-   const rest={};for(const b of bones)rest[b.name]=b.position.clone();
-   return {id,mesh,j,rest};
+   return finish(g);
+   function finish(g){
+     g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,id==='pup'?.38:.88,0),id==='pup'?1.17:1.58);
+     const mat=villageCloth614.clone();mat.skinning=true;mat.emissive.setHex(0x39201b);mat.emissiveIntensity=.19;
+     if(typeof heroTone==='function')mat.onBeforeCompile=heroTone;
+     const mesh=new THREE.SkinnedMesh(g,mat);mesh.name='home-'+id;
+     mesh.castShadow=mesh.receiveShadow=true;
+     for(const b of bones)if(!b.parent)mesh.add(b);
+     mesh.bind(new THREE.Skeleton(bones));
+     const rest={};for(const b of bones)rest[b.name]=b.position.clone();
+     return {id,mesh,j,rest};
+   }
  }
 
  // Match the sculpted eyes and rounded proportions of islandPortrait616.
@@ -104,7 +120,7 @@ const familyArt=(()=>{
    const {y:H,w:W,skin,hair,chin}=heads[id];
    const blend=(a,b,k)=>new THREE.Color(a).lerp(new THREE.Color(b),k).getHex();
    const tint=(c,x,y,z,w,h,d,yaw=0,roll=0)=>{
-     part(new THREE.SphereGeometry(1,16,10),c,x,H+y,z,w,h,d,roll,yaw);
+     part(sphere(16),c,x,H+y,z,w,h,d,roll,yaw);
    };
    const line=(c,r,points)=>l(c,r,points.map(([x,y,z])=>[x,y+H,z]));
    const rows=[[-chin,1,1,80],[-chin+6,dad?57:56,78,67],[-chin+21,dad?101:kid?109:94,118,48],
@@ -277,12 +293,12 @@ const familyArt=(()=>{
    }
  }
 
- function person(id){
+ function person(id,rigOnly){
    const kid=id==='girl',dad=id==='dad',mom=id==='mom',Y=heads[id].y,hip=kid?519:776;
    const skin=heads[id].skin,shoulder=kid?940:dad?1252:1249,X=kid?189:dad?233:205;
    const elbow=shoulder-(kid?189:256),wrist=elbow-(kid?193:227),leg=kid?94:113,knee=kid?306:440;
    const dress=mom?0x463830:blue;
-   return build(id,api=>{
+   return build(id,rigOnly,api=>{
      const {joint,bind,b,f,l,seam,flower}=api;
      joint('hips','',0,hip,0);joint('spine','hips',0,hip+36,0);
      joint('neck','spine',0,heads[id].neck,0);joint('head','neck',0,Y,0);
@@ -300,6 +316,7 @@ const familyArt=(()=>{
        joint('fingers'+s,'hand'+s,s*(X+54),wrist-51,26);
        joint('thumb'+s,'hand'+s,s*(X+30),wrist-23,53);
      }
+     if(rigOnly)return;
      face(api,id);
      bind('neck');
      const ny=heads[id].neck,nw=kid?62:dad?73:61;
@@ -475,12 +492,18 @@ const familyArt=(()=>{
      }
    });
  }
- function pup(){
-   return build('pup',({b,l,f,bind,joint})=>{
+ function pup(rigOnly){
+   return build('pup',rigOnly,({b,l,f,bind,joint})=>{
      const milk=0xffe7bf,light=0xfff4dc,fur=0xebc596,tan=0xc79268,mask=0x805f54,muzzle=0xecd5b6;
      joint('hips','',0,334,-205);joint('spine','hips',0,352,153);joint('neck','spine',0,383,230);
      joint('head','neck',0,447,318);joint('eyes','head',0,458,472);joint('jaw','head',0,337,477);
      joint('tongue','jaw',0,321,552);joint('tail','hips',0,417,-359);
+     for(const s of sides)joint('ear'+s,'head',s*142,550,268);
+     for(const s of sides)for(const front of [true,false]){
+       const k=(front?'F':'H')+s,x=front?132*s:119*s,z=front?172:-227;
+       joint('leg'+k,'',x,332,z);joint('knee'+k,'leg'+k,x,174,z);joint('paw'+k,'knee'+k,x,61,z);
+     }
+     if(rigOnly)return;
      bind('spine',(_,y,z)=>['hips',1-ss(z,-162,141)]);
      // Round the ribcage and keep the characteristic high, very short tail.
      f(milk,[[-394,0,0,0,344],[-369,93,85,0,342],[-320,149,142,0,341],[-256,175,166,0,342],
@@ -522,7 +545,6 @@ const familyArt=(()=>{
      });
      for(const s of sides){
        // Broad bat ears with a rolled rim, a recessed rose bowl and a cartilage fold.
-       joint('ear'+s,'head',s*142,550,268);
        bind('ear'+s);
        f(milk,[[493,44,38,s*141,275],[543,69,48,s*149,273],[600,79,53,s*163,264],
          [679,85,48,s*175,254],[726,74,43,s*181,250],[761,60,36,s*183,249],[785,39,25,s*183,249],
@@ -571,7 +593,6 @@ const familyArt=(()=>{
      bind('tongue');b(0xe76760,0,297,557,35,40,12,0,0,-.23);l(0x9b3b38,3,[[0,311,570],[0,273,568]]);
      for(const s of sides)for(const front of [true,false]){
        const k=(front?'F':'H')+s,x=front?132*s:119*s,z=front?172:-227;
-       joint('leg'+k,'',x,332,z);joint('knee'+k,'leg'+k,x,174,z);joint('paw'+k,'knee'+k,x,61,z);
        bind('leg'+k,(_,y)=>['knee'+k,1-ss(y,125,224)]);
        f(milk,[[53,40,47,x,z],[79,49,55,x,z+3],[103,44,51,x,z],[141,46,52,x,z-4],
          [174,55,59,x,z-3],[229,front?62:88,front?72:105,x,z],[286,front?71:95,front?88:119,x,z],
@@ -586,5 +607,8 @@ const familyArt=(()=>{
      }
    });
  }
- return {make:id=>id==='pup'?pup():person(id)};
+ return {
+   make:id=>id==='pup'?pup(false):person(id,false),
+   rig:id=>id==='pup'?pup(true):person(id,true)
+ };
 })();

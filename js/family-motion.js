@@ -182,5 +182,61 @@ const familyMotion=(()=>{
      j['thumb'+s].rotation.x=-.14-.33*m.glide-.27*use;
    }
  }
- return {pose};
+ // Project each shoe onto a flight in the uphill direction. The shoulder
+ // and hip swing, gait timing, bone lengths and rest pose still come from pose().
+ function stairs(a,root,axis,sign,start,run,rise,n,base,lip){
+   const j=a.j,r=a.rest,b=j.hips;
+   const u=(root.position[axis]-start)*sign,top=(n-1)*run;
+   const amount=smooth(Math.min(u+.64,top+.64-u)/.28);
+   const floor=base+rise*Math.max(0,Math.min(n,u/run+.5));
+   if(!amount||Math.abs(root.position.y-floor)>rise*1.55)return;
+   // Render a continuous rise. Never write to the physics position.
+   root.position.y+=(floor-root.position.y)*amount;
+   const load=smooth(Math.min(u+.38,top+.38-u)/.38);
+   b.position.y+=(r.hips.y-.032-.011*cos(2*a.phase)*a.amplitude-b.position.y)*load;
+   b.updateWorldMatrix(true,false);
+   const e=b.matrixWorld.elements,i=axis==='x'?0:2;
+   const along=e[8+i]*sign,across=e[i]*sign;
+   // The sole rings are centred 34 mm forward of the ankle. Include the
+   // overhanging trim, and raise the toe just before reaching the next edge.
+   const extent=Math.hypot(.074*across,.125*along)+lip+.003;
+   const upper=-r.calf1.y,lower=-r.shoe1.y;
+   // Leave the resting feet slightly staggered along the flight instead of
+   // lifting both together if the character stops beside a riser.
+   const stagger=.080*(1-smooth(a.amplitude))*smooth(Math.abs(along))*load;
+   let raised=0;
+   for(const side of sides){
+     const thigh=j['thigh'+side],knee=j['calf'+side],shoe=j['shoe'+side];
+     const angle=thigh.rotation.x,shin=angle+knee.rotation.x;
+     const x=thigh.position.x;
+     const stride=-upper*sin(angle)-lower*sin(shin);
+     const pivot=(e[12+i]-start)*sign+x*across;
+     let z=.121*Math.tanh(stride/.144)+side*stagger-.033*load;
+     // Ease the planted shoe towards the usable flat of the tread, then
+     // let the swinging leg cross the edge. The phase reverses on descent.
+     const center=(pivot+(z+.034)*along)/run;
+     z+=run*.146*along*load*cos(2*PI*(center-.047));
+     const lead=pivot+(z+.034)*along+extent;
+     const q=lead/run,step=Math.floor(q);
+     const level=Math.max(0,Math.min(n,step+1+smooth(1+(q-step-1)*run/.076)));
+     const ground=base+level*rise;
+     const lift=Math.max(0,b.position.y-.105-upper*cos(angle)-lower*cos(shin));
+     const sole=ground+.042*Math.tanh(lift/.116)*smooth((floor+rise+.002-ground)/.13);
+     const h=Math.max(.055,(e[13]+x*e[1]+z*e[9]-sole)/e[5]-.105);
+     const bend=acos(Math.max(-1,Math.min(.99999,(h*h+z*z-upper*upper-lower*lower)/(2*upper*lower))));
+     const swing=Math.atan2(-z,h)-Math.atan2(lower*sin(bend),upper+lower*cos(bend));
+     thigh.rotation.x+=(swing-angle)*amount;
+     thigh.rotation.z*=1-amount;
+     knee.rotation.x+=(bend-knee.rotation.x)*amount;
+     shoe.rotation.x+=(-swing-bend-shoe.rotation.x)*amount;
+     // Lift the front panel with the bent knee instead of cutting through it.
+     const panel=j['front'+side],flex=smooth((-swing-.16)/.87);
+     panel.position.z+=.061*flex*amount;
+     panel.position.y+=.022*flex*amount;
+     raised=Math.max(raised,flex*amount);
+   }
+   j.hem.rotation.x-=.095*raised;
+   j.hem.scale.z+=.087*raised;
+ }
+ return {pose,stairs};
 })();

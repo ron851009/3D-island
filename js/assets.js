@@ -612,7 +612,27 @@ function loadVillageFixtures(){
 }
 
 const modelFiles=new Set(["balloon.glb","cat.glb","cottage.glb","ferris.glb","lighthouse.glb","protagonist.glb","小白兔_1024.glb","小綿羊_1024.glb","海豚_1024.glb","海鷗_1024.glb","海龜_最小.glb","狐狸_1024.glb","鹿_1024.glb","pine-a.glb","pine-b.glb","pine-c.glb","pine-d.glb","leaf-a.glb","leaf-b.glb","leaf-c.glb","palm-a.glb","palm-b.glb","rock-a.glb","rock-b.glb","rock-c.glb","rock-d.glb","rock-e.glb","plant-a.glb","plant-b.glb","plant-c.glb","plant-d.glb","plant-e.glb","plant-f.glb"]);
-const modelQueue=[];
+const modelQueue=[],distantModels=[];
+const modelBounds=new THREE.Sphere();
+// Retain the live hosts, collisions, quest state and fallback art. Only
+// schedule the one-off GLB upgrade when a destination is approaching or
+// visible. Once enqueued it cannot be requested again by another path.
+function requestDistant(wanted,urgent){
+  if(urgent){
+    // A visible island might already be queued behind the village when
+    // the player selects it on the map. Promote that request in place.
+    const first=job=>job.site&&wanted(job)?0:1;
+    modelQueue.sort((a,b)=>first(a)-first(b));
+  }
+  for(let i=distantModels.length-1;i>=0;--i){
+    const job=distantModels[i];
+    if(!wanted(job))continue;
+    distantModels.splice(i,1);
+    if(urgent)modelQueue.unshift(job);
+    else modelQueue.push(job);
+  }
+  pumpModels();
+}
 let runningLoads=0,modelsReady=false;
 function loadGlbSmart(loader,filename,onLoad,onProgress,onError){
   if(!modelFiles.has(filename))console.warn('Unlisted asset',filename);
@@ -635,9 +655,25 @@ function pumpModels(){
   }
 }
 function startModels(){
+  const bay=MAP_LANDMARKS.find(l=>l.id==='jellyfish');
+  const jellyBay={x:bay.wx,z:bay.wz};
+  const sites={
+    'sea-arch':seaGate,shipwreck:wreckSite,'wreck-chest':window.__treasureChest,
+    'star-whale':whaleGroup.position,'tide-gate':jellyBay,jellyfish:jellyBay,
+    'daily-chest':dailySpot,pavilion:teaDeck,'tea-set':teaDeck,lotus:teaDeck,'water-lamp':teaDeck
+  };
+  for(let i=modelQueue.length-1;i>=0;i--){
+    const job=modelQueue[i],site=sites[job.filename.slice(0,-4)];
+    if(!site)continue;
+    job.site=site;
+    job.radius=site===teaDeck||site===jellyBay?32:14;
+    distantModels.push(job);
+    modelQueue.splice(i,1);
+  }
   modelsReady=true;
-  const priority=f=>f==='protagonist.glb'?0:f==='ferris.glb'?1:/^plant-/.test(f)?3:
-    /^(star-whale|tide-gate|pearl-shell|jellyfish|starship|shipwreck|sea-arch|[a-z]+-chest)\.glb$/.test(f)?4:2;
+  const priority=f=>f==='protagonist.glb'?0:
+    /^(ferris|cottage|village-.+|cat|小白兔_1024)\.glb$/.test(f)?1:
+    /^plant-/.test(f)?3:2;
   modelQueue.sort((a,b)=>priority(a.filename)-priority(b.filename));
   pumpModels();
 }
@@ -708,6 +744,11 @@ function streamScenery(x,z,preload=false){
   const near=(p,r)=>(p.x-x)**2+(p.z-z)**2<r*r ||
     (p.x-ax)**2+(p.z-az)**2<r*r ||
     (!preload&&(p.x-camera.position.x)**2+(p.z-camera.position.z)**2<r*r);
+  if(distantModels.length||(preload&&modelQueue.length)){
+    // The normal look-ahead includes gliding. A map jump supplies its
+    // destination before the player moves and takes priority in the queue.
+    requestDistant(job=>near(job.site,radius+job.radius+4),preload);
+  }
   for(const zone of detailZones){
     if(near(zone,radius+(zone.root?30:0))){
       if(!zone.root){
@@ -761,6 +802,12 @@ const sceneryView=new THREE.Frustum(),sceneryClip=new THREE.Matrix4();
 function updateSceneryView(){
   camera.updateMatrixWorld();
   sceneryView.setFromProjectionMatrix(sceneryClip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  if(distantModels.length)requestDistant(job=>{
+    const {x,z}=job.site;
+    modelBounds.center.set(x,4,z);
+    modelBounds.radius=job.radius;
+    return sceneryView.intersectsSphere(modelBounds);
+  },false);
   islandVisibility.update(sceneryView);
 }
 function updateFarVisibility(group){
