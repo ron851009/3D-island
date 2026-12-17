@@ -738,7 +738,7 @@ function lighthouseKeeper614(){
     l(gold,8,[[-49,201,302],[-34,183,299],[0,168,292],[34,183,299],[49,201,302]]);
     b(gold,0,257,299,17,17,8);b(navy,0,257,307,8,8,3);
   }
-  return rigLighthouseKeeper([lower,torso,portrait,arm(-1),arm(1)]);
+  return rigIslandVillager([lower,torso,portrait,arm(-1),arm(1)]);
 }
 function createVillagerNPC(spec) {
         const ng = new THREE.Group();
@@ -746,7 +746,9 @@ function createVillagerNPC(spec) {
         ng.position.set(spec.x, ny, spec.z);
         ng.rotation.y = spec.yaw;
         const {id,coatHex:coat,lowerHex:lowerColor,hatHex:hat,hairHex:hair}=spec;
-        const motion=id==='grandpa'&&typeof rigLighthouseKeeper==='function'?lighthouseKeeper614():null;
+        const useRig=typeof rigIslandVillager==='function';
+        const trio=useRig&&typeof islandPortrait616==='function'&&['grandma','captain','painter'].includes(id);
+        const motion=trio?islandPortrait616(id):id==='grandpa'&&useRig?lighthouseKeeper614():null;
         const {lower,torso,headG,lArm,rArm}=motion||standardVillager();
         if(motion) ng.add(motion.mesh);
         else ng.add(lower,torso,headG,lArm,rArm);
@@ -845,7 +847,9 @@ function createVillagerNPC(spec) {
 
         return {lower,torso,headG,lArm,rArm};
         }
-        if (spec.id === 'painter') {
+        if (spec.id==='painter'&&motion) {
+          motion.easel=islandEasel616(spec,ny);
+        } else if (spec.id === 'painter') {
           const easel = new THREE.Group();
           easel.position.set(0.95, 0, 0.55);
           easel.rotation.y = -0.45;

@@ -1,6 +1,8 @@
 'use strict';
 // The keeper's root stays on the patrol path. All offsets below are visual.
-function rigLighthouseKeeper(parts){
+function rigIslandVillager(parts,role='grandpa'){
+  const keeper=role==='grandpa',artist=role==='painter';
+  let easelYaw;
   const {sin,cos,abs,hypot,PI,min,max}=Math;
   const {smoothstep:ss,clamp,lerp}=THREE.MathUtils;
   const bones=[], byName={}, ids={};
@@ -25,22 +27,34 @@ function rigLighthouseKeeper(parts){
     const thigh=bone('leg'+side,null,x,.68,0);
     const shin=bone('shin'+side,null,x,.39,0);
     const boot=bone('boot'+side,null,x,.18,0);
-    const shoulder=bone('sleeve'+side,chest,.275*side,.385,0);
-    const elbow=bone('elbow'+side,shoulder,.069*side,-.202,0);
-    bone('hand'+side,elbow,.026*side,-.21,.038);
+    if(keeper){
+      const shoulder=bone('sleeve'+side,chest,.275*side,.385,0);
+      const elbow=bone('elbow'+side,shoulder,.069*side,-.202,0);
+      bone('hand'+side,elbow,.026*side,-.21,.038);
+    }else{
+      // Independent model-space effectors keep both hands aligned to the work.
+      bone('sleeve'+side,null,.275*side,1.12,0);
+      bone('elbow'+side,null,.344*side,.918,0);
+      bone('hand'+side,null,.37*side,.64,.065);
+    }
     return {side,thigh,shin,boot,x:0,z:0,yaw:0,lift:0};
   });
   const free=byName['sleeve-1'],arm=byName.sleeve1,fore=byName['elbow-1'],carry=byName.elbow1;
   const palm=byName['hand-1'];
-  const lantern=bone('lantern',byName.hand1,0,-.13,.058);
-  const fingers=[0,1,2,3].map(i=>bone('finger'+i,palm,.033-i*.024,-.08,.034));
-  // Keep the brass and light on a single pivot at the grip.
-  const glow=new THREE.Mesh(new THREE.CylinderGeometry(.073,.063,.153,8),
-    new THREE.MeshBasicMaterial({color:0xffe08a}));
-  glow.position.y=-.176;
-  lantern.add(glow);
+  const lantern=keeper?bone('lantern',byName.hand1,0,-.13,.058):bone('tool',null,-.37,.64,.065);
+  const fingers=[0,1,2,3].map(i=>bone('finger'+i,palm,.033-i*.024,keeper?-.08:-.012,keeper ? .034:.007));
+  if(keeper){
+    // Keep the brass and light on a single pivot at the grip.
+    const glow=new THREE.Mesh(new THREE.CylinderGeometry(.073,.063,.153,8),
+      new THREE.MeshBasicMaterial({color:0xffe08a}));
+    glow.position.y=-.176;
+    lantern.add(glow);
 
-  // Bind all five original sections in one draw. Interpolate through the knit
+  }else if(role==='painter'){
+    bone('palette',null,.37,.64,.065);
+  }
+  const profession=keeper?null:trioPose616(role,byName);
+  // Bind the character sections in one draw. Interpolate through the knit
   // and trousers, but leave boots, eyes, hands and lantern rigid.
   const geometry=new THREE.BufferGeometry();
   const indices=[],skin=[],weights=[],positions=[],normals=[],colors=[];
@@ -54,14 +68,20 @@ function rigLighthouseKeeper(parts){
       if(r+1<ranges.length&&i===ranges[r+1][0])r++;
       const key=ranges[r][1],y=position.getY(i);
       let a=ids[key],b=0,w=0;
-      if(key.startsWith('leg')){
+      if(key==='cloth'){
+        // Bind hem to both upper legs, with more influence from the nearer one.
+        const t=ss(position.getX(i),-.26,.26),drape=(1-ss(y,.30,.76))*.37;
+        const waist=ss(y,.675,.81);
+        skin.push(ids.hips,ids['leg-1'],ids.leg1,ids.chest);
+        weights.push((1-drape)*(1-waist),drape*(1-t),drape*t,(1-drape)*waist);
+      }else if(key.startsWith('leg')){
         if(y>.53){b=ids.hips;w=ss(y,.53,.708);}
         else if(y<.27){a=ids['shin'+key.slice(3)];b=ids['boot'+key.slice(3)];w=1-ss(y,.175,.242);}
         else {b=ids['shin'+key.slice(3)];w=1-ss(y,.31,.464);}
       }else if(key.startsWith('sleeve')){
         b=ids['elbow'+key.slice(6)];w=1-ss(y,.806,1.018);
       }
-      skin.push(a,b,0,0);weights.push(1-w,w,0,0);
+      if(key!=='cloth'){skin.push(a,b,0,0);weights.push(1-w,w,0,0);}
       positions.push(position.getX(i),y,position.getZ(i));
       normals.push(normal.getX(i),normal.getY(i),normal.getZ(i));
       colors.push(color.getX(i),color.getY(i),color.getZ(i));
@@ -73,11 +93,11 @@ function rigLighthouseKeeper(parts){
     geometry.setAttribute(name,new THREE.Float32BufferAttribute(data,3));
   geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(skin,4));
   geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
-  geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.94,0),1.31);
+  geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.94,0),keeper?1.31:1.52);
   const material=parts[0].mesh.material.clone();
   material.skinning=true;
   const mesh=new THREE.SkinnedMesh(geometry,material);
-  mesh.name='lighthouse-keeper';
+  mesh.name=keeper?'lighthouse-keeper':'villager-'+role;
   mesh.castShadow=true;
   for(const b of bones)if(!b.parent)mesh.add(b);
   mesh.bind(new THREE.Skeleton(bones));
@@ -110,7 +130,7 @@ function rigLighthouseKeeper(parts){
   let prevX,prevZ,prevYaw,prevTime=-1,active=0,phase=0,stepping=false;
   let pace=0,turn=0,swing=0,weight=0,pelvis=.644;
   function stepFeet(n,dist,time,dt){
-    const {x,z,curYaw:yaw}=n,sy=sin(yaw),cy=cos(yaw);
+    const {x,z}=n,yaw=n.group.rotation.y,sy=sin(yaw),cy=cos(yaw);
     const reset=prevTime<0||time-prevTime>.35||hypot(x-prevX,z-prevZ)>.48;
     const dx=reset?0:x-prevX,dz=reset?0:z-prevZ,dy=reset?0:wrapAngle(yaw-prevYaw);
     prevX=x;prevZ=z;prevYaw=yaw;prevTime=time;
@@ -138,7 +158,7 @@ function rigLighthouseKeeper(parts){
     }
     if(stepping){
       const f=feet[active];
-      const stride=.177+.145*speed;
+      const stride=role==='grandma' ? .16+.115*speed:.177+.145*speed;
       // Advance with measured displacement. Complete a suspended step even
       // when patrol is interrupted by conversation or an obstacle.
       const advance=moving?max(dt*1.85,travel/stride+angle*.75,angle/.54):dt*3.6;
@@ -169,15 +189,21 @@ function rigLighthouseKeeper(parts){
     const lateral=.028*weight+.018*(1-pace)*sin(time*1.02);
     let height=.654+.012*weight*weight-.015*ss(abs(spread),.15,.35);
     hips.rotation.y=-.055*swing;
+    const floorAt=keeper?treeGround:getWalkableHeight;
     for(const f of feet){
       const u=f.x-x,v=f.z-z;
       let floor=0,pitch=0,roll=0;
       if(dist<35&&!state.inHouse){
-        // The keeper's small route stays entirely on the island ground mesh.
-        const h=treeGround(f.x,f.z),c=cos(f.yaw),s=sin(f.yaw);
-        floor=clamp(h-n.baseY,-.12,.12);
-        pitch=clamp(Math.atan((h-treeGround(f.x+s*.16,f.z+c*.16))/.16),-.29,.29);
-        roll=clamp(Math.atan((treeGround(f.x+c*.10,f.z-s*.10)-h)/.10),-.23,.23);
+        // Other villagers may stand on a raised deck or a coastal slope.
+        if(f.x!==f.sampleX||f.z!==f.sampleZ||f.yaw!==f.sampleYaw){
+          const h=floorAt(f.x,f.z),c=cos(f.yaw),s=sin(f.yaw);
+          const grade=keeper ? .29:.58;
+          f.sampleX=f.x;f.sampleZ=f.z;f.sampleYaw=f.yaw;f.surface=h;
+          f.pitch=clamp(Math.atan((h-floorAt(f.x+s*.16,f.z+c*.16))/.16),-grade,grade);
+          f.roll=clamp(Math.atan((floorAt(f.x+c*.10,f.z-s*.10)-h)/.10),keeper?-.23:-grade,keeper ? .23:grade);
+        }
+        floor=clamp(f.surface-n.baseY,keeper?-.12:-.22,keeper ? .12:.22);
+        pitch=f.pitch;roll=f.roll;
       }
       const yawDelta=wrapAngle(f.yaw-yaw);
       f.px=u*cy-v*sy;f.py=floor+f.lift;f.pz=u*sy+v*cy;
@@ -186,18 +212,29 @@ function rigLighthouseKeeper(parts){
       const reach=hypot(f.px+direction.x-lateral-.137*f.side,f.pz+direction.z);
       height=min(height,f.py+direction.y+Math.sqrt(max(.12,.5*.5-reach*reach)));
     }
-    pelvis+=(max(.585,height)-pelvis)*(reset?1:1-Math.exp(-dt*18));
+    const minHip=role==='grandma' ? .535:.585;
+    pelvis+=(max(minHip,height)-pelvis)*(reset?1:1-Math.exp(-dt*18));
+    if(!keeper)pelvis=min(pelvis,max(minHip,height+.017));
     hips.position.set(lateral,pelvis,0);
     for(const f of feet){
       solveLeg(f,f.px,f.py,f.pz);
     }
   }
   let near=false,greet=20,reply=20,gift=false,lastGreet=-20;
+  let calmYaw=0;
   let wave=0,talk=0,bow=0,inspect=0;
   const envelope=(t,r,hold,end)=>ss(t,0,r)*(1-ss(t,hold,end));
   function react(kind){reply=0;gift=kind==='thanks';}
   function update(n,d,time,dt){
     if(prevTime>=0&&time-prevTime>.35){near=false;greet=reply=20;wave=talk=bow=inspect=0;}
+    if(artist){
+      // After greeting, turn back to the stationary easel for the painting
+      // stroke. The interaction root, coordinates and collision never move.
+      if(easelYaw===undefined||time-prevTime>.35)easelYaw=n.curYaw;
+      const target=profession.atCanvas&&reply>2.4&&greet>2.3?n.yaw:n.curYaw;
+      easelYaw+=clamp(wrapAngle(target-easelYaw)*(1-Math.exp(-dt*6)),-dt*4,dt*4);
+      n.group.rotation.y=easelYaw;
+    }
     stepFeet(n,d,time,dt);
     const here=!state.inHouse&&abs(state.pos.y-n.baseY)<2.2;
     if(d>5.8||!here)near=false;
@@ -220,14 +257,20 @@ function rigLighthouseKeeper(parts){
     chest.rotation.set(.038+.042*pace+.016*breath+.095*bow+.04*talk,
       .13*swing-.086*wave+.115*inspect+.045*relax,
       -.036*weight-.026*relax+.044*wave,'YXZ');
+    if(profession)head.rotation.y=calmYaw;
     head.rotation.y+=(look+.22*inspect+.22*envelope(idle-1,.88,2.2,3.3)*(attention ? .2 : 1)
         -.65*chest.rotation.y+.043*turn+.041*sin(time*1.59)-head.rotation.y)*blend;
+    calmYaw=head.rotation.y;
     head.rotation.x=-.035+.018*breath+.019*abs(weight)+nod+.27*inspect-.062*wave;
     head.rotation.z=.028*sin(time*1.7)+.077*wave-.064*talk+.032*bow;
-    const blink=time%10.7;
+    const blink=(time+(keeper?0:abs(n.homeX)*.23))%10.7;
     eyes.scale.y=1-.96*max(envelope(blink-1.9,.085,.105,.22),envelope(blink-5.64,.09,.115,.23),
       envelope(blink-9.94,.079,.105,.224),envelope(reply-.55,.1,.2,.34)*bow);
     mouth.scale.y=1+(talk+bow)*(.55+.46*sin(17*reply)+.23*sin(25*reply));
+    if(profession){
+      profession(n,d,time,dt,attention,wave,talk,bow,swing,breath,pace);
+      return;
+    }
     // The free hand waves twice on arrival, opens to explain a quest and
     // returns to the chest for a thank-you. The other hand keeps the light low.
     const wag=sin((greet-.65)*10.4)*wave;
