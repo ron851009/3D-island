@@ -141,6 +141,7 @@ window.addEventListener('orientationchange', () => {
 });
 trimGroundCover7([grassInst]);
 trimGroundCover7([stemInst,petalInst,centerInst]);
+islandVisibility.init();
 window.onload = () => {
         syncResponsiveHUD();
         if (animId) cancelAnimationFrame(animId);

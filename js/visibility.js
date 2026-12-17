@@ -1,0 +1,227 @@
+'use strict';
+// Only for the fixed main-pass grids and ground cover. No distance thresholds:
+// test world bounds against the final camera, including zoom and cutscenes.
+// Keep full sources in CPU memory and reuse the existing GPU buffers.
+const islandVisibility=(()=>{
+  const tests=[];
+  function changed(tiles,view,forceAll){
+    let dirty=false;
+    for(const t of tiles){
+      const draw=forceAll || view.intersectsBox(t.box);
+      if(t.draw!==draw){t.draw=draw;dirty=true}
+    }
+    return dirty;
+  }
+  function upload(attribute,count){
+    if(!count)return;
+    attribute.updateRange.offset=0;
+    attribute.updateRange.count=count;
+    attribute.needsUpdate=true;
+  }
+
+  // Copy runs of the original indices in row order. This preserves the fitted
+  // shore diagonals, seaside wave geometry and transparent water draw order.
+  // Physics uses the untouched vertices and slopeSplits.
+  function grid(mesh,n,size){
+    const g=mesh.geometry,idx=g.index,p=g.attributes.position;
+    if(n%size || idx?.count!==6*n*n || p.count!==(n+1)**2)return;
+    const source=idx.array.slice(),tiles=[],rows=[],point=new THREE.Vector3();
+    idx.setUsage(THREE.DynamicDrawUsage);
+    mesh.updateWorldMatrix(true,false);
+    for(let z=0;z<n;z+=size){
+      const band=[];
+      for(let x=0;x<n;x+=size){
+        const box=new THREE.Box3();
+        for(let j=z;j<=z+size;j++)for(let i=x;i<=x+size;i++){
+          box.expandByPoint(point.fromBufferAttribute(p,j*(n+1)+i));
+        }
+        // Displacement is at most .22 for the ocean. Both grids are stationary.
+        box.expandByScalar(.55).applyMatrix4(mesh.matrixWorld);
+        const tile={box};
+        tiles.push(tile);
+        band.push(tile);
+      }
+      for(let j=z;j<z+size;j++){
+        const row=[];
+        for(let i=0;i<band.length;i++){
+          const start=6*(j*n+i*size);
+          row.push({tile:band[i],span:source.subarray(start,start+6*size)});
+        }
+        rows.push(row);
+      }
+    }
+    tests.push(view=>{
+      if(!changed(tiles,view,mesh.castShadow))return;
+      let count=0;
+      for(const row of rows)for(const part of row){
+        if(!part.tile.draw)continue;
+        idx.array.set(part.span,count);
+        count+=part.span.length;
+      }
+      g.setDrawRange(0,count);
+      upload(idx,count);
+    });
+  }
+
+  // One tile membership per flower, shared by stem, petals and centre. Include
+  // grass wind, gust and player deflection in local space BEFORE scaling.
+  function cover(batches,padding){
+    const count=batches[0].count;
+    if(!count || batches.some(b=>b.count!==count))return;
+    const byCell=new Map(),sites=[],tiles=[],channels=[];
+    const m=new THREE.Matrix4(),part=new THREE.Box3();
+    for(const b of batches){
+      fixedLocal(b);
+      b.geometry.computeBoundingBox();
+      for(const a of [b.instanceMatrix,b.instanceColor]){
+        if(!a)continue;
+        a.setUsage(THREE.DynamicDrawUsage);
+        channels.push({a,source:a.array.slice(0,count*a.itemSize)});
+      }
+    }
+    for(let i=0;i<count;i++){
+      batches[0].getMatrixAt(i,m);
+      const key=Math.floor(m.elements[12]/10)+','+Math.floor(m.elements[14]/10);
+      let site=byCell.get(key);
+      if(!site){
+        site={box:new THREE.Box3()};
+        byCell.set(key,site);
+        tiles.push(site);
+      }
+      sites.push(site);
+      for(const b of batches){
+        b.getMatrixAt(i,m);
+        part.copy(b.geometry.boundingBox).expandByScalar(padding).applyMatrix4(m);
+        site.box.union(part);
+      }
+    }
+    const selected=new Uint32Array(count);
+    const casts=b=>b.castShadow;
+    tests.push(view=>{
+      if(!changed(tiles,view,batches.some(casts)))return;
+      let kept=0;
+      for(let i=0;i<count;i++)if(sites[i].draw)selected[kept++]=i;
+      for(const {a,source} of channels){
+        const width=a.itemSize,dest=a.array;
+        for(let i=0;i<kept;i++){
+          const start=selected[i]*width;
+          for(let j=0;j<width;j++)dest[i*width+j]=source[start+j];
+        }
+        upload(a,kept*width);
+      }
+      for(const b of batches)b.count=kept;
+    });
+  }
+  // The 48 peaks only translate. Store their original local position and
+  // normal, plus the exact translation previously supplied by modelMatrix.
+  // Keep the original per-peak sphere test but submit one indexed draw.
+  function mountains(peaks){
+    let vertices=0,count=0;
+    for(const p of peaks){
+      vertices+=p.geo.attributes.position.count;
+      count+=p.geo.index.count;
+    }
+    const g=new THREE.BufferGeometry();
+    const pos=new Float32Array(vertices*3),normal=new Float32Array(vertices*3);
+    const offset=new Float32Array(vertices*3),indices=new Uint16Array(count);
+    const parts=[];
+    let base=0;
+    for(const {geo,translation} of peaks){
+      pos.set(geo.attributes.position.array,base*3);
+      normal.set(geo.attributes.normal.array,base*3);
+      for(let i=0;i<geo.attributes.position.count;i++)translation.toArray(offset,(base+i)*3);
+      geo.computeBoundingSphere();
+      const sphere=geo.boundingSphere.clone().translate(translation);
+      const span=geo.index.array.map(i=>i+base);
+      parts.push({sphere,span,translation,order:parts.length});
+      base+=geo.attributes.position.count;
+    }
+    peaks.length=0;
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    g.setAttribute('normal',new THREE.BufferAttribute(normal,3));
+    g.setAttribute('peakOffset',new THREE.BufferAttribute(offset,3));
+    g.setIndex(new THREE.BufferAttribute(indices,1).setUsage(THREE.DynamicDrawUsage));
+    const mesh=new THREE.Mesh(g,mountainMat);
+    mesh.frustumCulled=false;
+    fixedLocal(mesh);
+    scene.add(mesh);
+    // Three sorts opaque objects sharing a material by projected depth.
+    // Maintain that order at overlapping ridges, including the original ties.
+    const projected=new THREE.Vector3(),visible=[],previous=[];
+    const depthOrder=(a,b)=>a.depth-b.depth || a.order-b.order;
+    tests.push(view=>{
+      visible.length=0;
+      for(const p of parts)if(view.intersectsSphere(p.sphere)){
+        p.depth=projected.copy(p.translation).applyMatrix4(sceneryClip).z;
+        visible.push(p);
+      }
+      visible.sort(depthOrder);
+      let dirty=visible.length!==previous.length;
+      let n=0;
+      for(let i=0;i<visible.length;i++){
+        const p=visible[i];
+        if(previous[i]!==p)dirty=true;
+        if(dirty)indices.set(p.span,n);
+        previous[i]=p;
+        n+=p.span.length;
+      }
+      if(!dirty)return;
+      previous.length=visible.length;
+      mesh.visible=n>0;
+      g.setDrawRange(0,n);
+      upload(g.index,n);
+    });
+  }
+  // Small, opaque repeats only. Keep the individual objects in their original
+  // hierarchy for sightline queries. A fading light or pennant immediately
+  // returns to its own material, without affecting its neighbours.
+  function ornaments(group){
+    const {items}=group;
+    if(items.length<2)return;
+    const first=items[0],parent=first.parent;
+    const batch=group.batch=new THREE.InstancedMesh(first.geometry,first.material.clone(),items.length);
+    batch.frustumCulled=false;
+    batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    fixedLocal(batch);
+    if(!first.geometry.boundingSphere)first.geometry.computeBoundingSphere();
+    const local=items.map(obj=>{
+      fixedLocal(obj);
+      return first.geometry.boundingSphere.clone().applyMatrix4(obj.matrix);
+    });
+    const world=new THREE.Sphere(),drawn=[];
+    parent.add(batch);
+    tests.push(view=>{
+      if(parent!==scene)parent.updateWorldMatrix(true,false);
+      let n=0,dirty=false;
+      for(let i=0;i<items.length;i++){
+        const obj=items[i];
+        if(obj.material.transparent || obj.castShadow || !obj.material.visible){
+          obj.layers.enable(0);
+          continue;
+        }
+        obj.layers.disable(0);
+        if(!obj.visible || !view.intersectsSphere(world.copy(local[i]).applyMatrix4(parent.matrixWorld)))continue;
+        if(drawn[n]!==obj){
+          drawn[n]=obj;
+          batch.setMatrixAt(n,obj.matrix);
+          dirty=true;
+        }
+        n++;
+      }
+      batch.visible=n>0;
+      drawn.length=batch.count=n;
+      if(dirty)upload(batch.instanceMatrix,n*16);
+    });
+  }
+  return {
+    init(){
+      mountains(islandPeaks);
+      for(const group of ornamentBatches)ornaments(group);
+      grid(terrainMesh,terrainSegs,16);
+      grid(oceanMesh,144,16);
+      cover([grassInst],.9);
+      cover([stemInst,petalInst,centerInst],.1);
+    },
+    update(view){for(const test of tests)test(view)}
+  };
+})();

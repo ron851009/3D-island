@@ -100,6 +100,51 @@ function vistaMovingAndRoutes(reach){
   pivot.traverseVisible(vistaPart);
  }
 }
+// Occlusion needs a yes/no hit, not sorted intersections, UVs or face data.
+// Only accelerate rigid, single-material triangle meshes. The regular Three
+// path stays in charge of skins, morph targets, lines and custom raycasts.
+const vistaRigidHit=(()=>{
+ const entries=new WeakMap(),inverse=new THREE.Matrix4(),ray=new THREE.Ray();
+ const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),hit=new THREE.Vector3();
+ function partition(g,p,idx){
+  const parts=[];
+  for(let start=0;start<idx.count;start+=288){
+   const end=Math.min(start+288,idx.count),box=new THREE.Box3();
+   for(let i=start;i<end;i++)box.expandByPoint(a.fromBufferAttribute(p,idx.getX(i)));
+   parts.push({start,end,box:box.expandByScalar(.00001)});
+  }
+  const entry={p,idx,pv:p.version,iv:idx.version,parts};
+  entries.set(g,entry);
+  return entry;
+ }
+ return obj=>{
+  const g=obj.geometry,p=g.attributes?.position,idx=g.index,mat=obj.material;
+  if(!idx || idx.count<1536 || !p || p.isInterleavedBufferAttribute || idx.isInterleavedBufferAttribute ||
+     obj.raycast!==THREE.Mesh.prototype.raycast || obj.isSkinnedMesh || obj.isInstancedMesh ||
+     g.morphAttributes.position || Array.isArray(mat) || g.drawRange.start!==0 || g.drawRange.count<idx.count){
+   vistaHits.length=0;
+   obj.raycast(vistaRaycaster,vistaHits);
+   return vistaHits.length!==0;
+  }
+  ray.copy(vistaRaycaster.ray).applyMatrix4(inverse.copy(obj.matrixWorld).invert());
+  if(g.boundingBox && !ray.intersectsBox(g.boundingBox))return false;
+  let e=entries.get(g);
+  if(!e || e.p!==p || e.idx!==idx || e.pv!==p.version || e.iv!==idx.version)e=partition(g,p,idx);
+  for(const part of e.parts){
+   if(!ray.intersectsBox(part.box))continue;
+   for(let i=part.start;i<part.end;i+=3){
+    a.fromBufferAttribute(p,idx.getX(i));
+    b.fromBufferAttribute(p,idx.getX(i+1));
+    c.fromBufferAttribute(p,idx.getX(i+2));
+    if(!(mat.side===THREE.BackSide ? ray.intersectTriangle(c,b,a,true,hit) :
+             ray.intersectTriangle(a,b,c,mat.side!==THREE.DoubleSide,hit)))continue;
+    const d=vistaRaycaster.ray.origin.distanceTo(hit.applyMatrix4(obj.matrixWorld));
+    if(d>=vistaRaycaster.near && d<=vistaRaycaster.far)return true;
+   }
+  }
+  return false;
+ };
+})();
 function vistaTest(list){
  const ray=vistaRaycaster.ray;
  for(const obj of list){
@@ -115,9 +160,7 @@ function vistaTest(list){
   let parent=obj.parent;
   while(parent && parent.visible && parent!==scene)parent=parent.parent;
   if(parent!==scene)continue;
-  vistaHits.length=0;
-  obj.raycast(vistaRaycaster,vistaHits);
-  if(vistaHits.length)vistaHitSet.add(obj);
+  if(vistaRigidHit(obj))vistaHitSet.add(obj);
  }
 }
 function vistaSightline(target,landmark){

@@ -5,6 +5,13 @@ const ferrisHubY = 13.33;
 const ferrisGroup = new THREE.Group();
 const ferrisWheelPivot = new THREE.Group();
 const ferrisGondolas = [];
+// Each set shares a parent, geometry, opaque material and lighting flags.
+const ornamentBatches=[];
+function ornamentSet(){
+  const items=[];
+  ornamentBatches.push({items});
+  return items;
+}
 {
         ferrisGroup.position.set(ferrisX, ferrisY, ferrisZ);
         ferrisGroup.rotation.y = wheelBase.yaw;
@@ -70,6 +77,7 @@ const ferrisGondolas = [];
         ferrisWheelPivot.add(axle);
 
         const gondolaColors = [0xff7b9c, 0xffd166, 0x6be8ff, 0xa8e6cf, 0xc77dff, 0xff9f68, 0x80d8ff, 0xffb3c6];
+        const wheelLights=ornamentSet();
         for (let i = 0; i < 8; i++) {
           const ang = (i / 8) * Math.PI * 2;
           const bx=Math.cos(ang)*ferrisRadius,by=Math.sin(ang)*ferrisRadius;
@@ -81,7 +89,7 @@ const ferrisGondolas = [];
           beam56(ferrisWheelPivot,V(bx,by,-1.45),V(bx,by,1.45),.095,fwGoldMat);
           for(let j=0;j<3;j++){
             const bulb=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),fwBulbMat);
-            bulb.position.copy(p(ang+j*Math.PI/12,1.57));ferrisWheelPivot.add(bulb);
+            bulb.position.copy(p(ang+j*Math.PI/12,1.57));ferrisWheelPivot.add(bulb);wheelLights.push(bulb);
           }
           // V23.2: Tall Spacious Open-Window Panoramic 3D Gondola Cabin (Exact 2.65m Interior Height — Zero Head Clipping!)
           const gPivot = new THREE.Group();
@@ -389,6 +397,7 @@ const ferrisGondolas = [];
             window.__interiorRoom = { group: roomG, light: roomLight, doorX: INTERIOR_X, doorZ: INTERIOR_Z + 5.1 };
           }
 
+          const homePosts=ornamentSet(),homeLights=ornamentSet();
           const homeLampMat = new THREE.MeshBasicMaterial({ color: 0xffe8a3 });
           for (let i = 0; i < 14; i++) {
             const a = (i / 14) * Math.PI * 2;
@@ -404,6 +413,7 @@ const ferrisGondolas = [];
             registerVistaOccluder(post,false,.18);
             registerVistaOccluder(bulb,false,.18);
             scene.add(post, bulb);
+            homePosts.push(post);homeLights.push(bulb);
           }
 
           const haG = new THREE.Group();
@@ -423,6 +433,7 @@ const ferrisGondolas = [];
         // --- 2. Harbor Village Overhead Festival String Lights & Colorful Pennants ---
         const festBulbMat = new THREE.MeshBasicMaterial({ color: 0xffe28a });
         const pennantColors = [0xff6b8b, 0xffd166, 0x6be8ff, 0x80ed99, 0xc77dff];
+        const villageLights=ornamentSet(),flagSets=pennantColors.map(ornamentSet);
         const stringSpans = [
           [[-14,40],[8,32]],
           [[-5,31],[8,32]],
@@ -472,6 +483,7 @@ const ferrisGondolas = [];
               flag.rotation.x = Math.PI;
               flag.position.set(vx, vy - 0.24, vz);
               scene.add(flag);
+              villageLights.push(bulb);flagSets[s % pennantColors.length].push(flag);
             }
           }
           const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);

@@ -138,6 +138,54 @@ function push54(pos,vel,colliders){
 
 // Keep the candidate list local to this motion. Gates and furniture can change
 // between frames. A rotated box is contained by its hx+hz square.
+// Share a broad phase across player, villagers and animals for this synchronous
+// simulation step only. Check the live scenery once per frame: GLB replacement
+// may move or resize a collider without adding one. Preserve insertion order.
+const contactGrid7=(()=>{
+  const cells=new Map(),snapshot=[],empty=[];
+  const cell=x=>Math.floor(x/16);
+  const extent=c=>c.type==='box'?c.hx+c.hz:c.r;
+  let active=false;
+  function refresh(){
+    let dirty=snapshot.length!==colliders.length;
+    for(let i=0;i<colliders.length;i++){
+      const c=colliders[i],r=extent(c),prev=snapshot[i];
+      // Leave a metre of slack so a short NPC step does not rebuild the grid.
+      if(prev && prev.c===c && prev.r===r &&
+          c.x>=prev.x-1 && c.x<=prev.x+1 && c.z>=prev.z-1 && c.z<=prev.z+1)continue;
+      if(!Number.isFinite(c.x+c.z+r)||r<0||r>512){snapshot.length=0;active=false;return}
+      snapshot[i]={c,x:c.x,z:c.z,r};
+      dirty=true;
+    }
+    if(dirty){
+      snapshot.length=colliders.length;
+      cells.clear();
+      for(const {c,x,z,r} of snapshot){
+        // Maximum reach 2, body .46, cached drift 1 and one more NPC
+        // step within the frame (at most 1.12 * .05). Exact checks use c.
+        const pad=r+3.6;
+        for(let i=cell(x-pad);i<=cell(x+pad);i++){
+          let column=cells.get(i);
+          if(!column)cells.set(i,column=new Map());
+          for(let j=cell(z-pad);j<=cell(z+pad);j++){
+            let list=column.get(j);
+            if(!list)column.set(j,list=[]);
+            list.push(c);
+          }
+        }
+      }
+    }
+    active=true;
+  }
+  return {
+    refresh,
+    end(){active=false},
+    candidates(pos,reach){
+      if(!active || !(reach<=2) || colliders.length!==snapshot.length)return colliders;
+      return cells.get(cell(pos.x))?.get(cell(pos.z))||empty;
+    }
+  };
+})();
 const contacts7=[];
 const basket7={type:'circle',r:2.13};
 function collectContacts7(pos,inside,reach) {
@@ -150,7 +198,7 @@ function collectContacts7(pos,inside,reach) {
   }
   const furniture=furniture54(inside?indoorBuilds:placedBuilds);
   for(let pass=inside?1:0;pass<2;pass++){
-    const list=pass?furniture:colliders;
+    const list=pass?furniture:contactGrid7.candidates(pos,reach);
     for(let i=0;i<list.length;i++){
       const c=list[i], pad=reach+.46+(c.type==='box'?c.hx+c.hz:c.r);
       if(Math.abs(pos.x-c.x)>pad||Math.abs(pos.z-c.z)>pad||(c.gate&&!c.gate.visible))continue;

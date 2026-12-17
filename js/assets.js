@@ -761,14 +761,28 @@ const sceneryView=new THREE.Frustum(),sceneryClip=new THREE.Matrix4();
 function updateSceneryView(){
   camera.updateMatrixWorld();
   sceneryView.setFromProjectionMatrix(sceneryClip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  islandVisibility.update(sceneryView);
 }
 function updateFarVisibility(group){
   const batch=group.batch;
   if(!batch)return;
-  batch.visible=batch.castShadow;
-  for(let i=0;!batch.visible && i<batch.count;i++){
-    batch.visible=sceneryView.intersectsSphere(group.bounds[i]);
+  // The level list is independent of the last view. Keep the stable source
+  // order and only refresh transforms when the visible selection changes.
+  const {sources,drawn,bounds}=group;
+  let n=0,dirty=false;
+  for(let i=0;i<sources.length;i++){
+    if(!batch.castShadow && !sceneryView.intersectsSphere(bounds[i]))continue;
+    const obj=sources[i];
+    if(drawn[n]!==obj){
+      drawn[n]=obj;
+      batch.setMatrixAt(n,obj.matrixWorld);
+      dirty=true;
+    }
+    n++;
   }
+  drawn.length=batch.count=n;
+  batch.visible=n>0;
+  if(dirty)batch.instanceMatrix.needsUpdate=true;
 }
 
 // Partition repeated models so distant sectors can drop their GPU instance buffers.
@@ -779,7 +793,7 @@ function batchFar(key,mesh){
   mesh.updateWorldMatrix(true,false);
   const e=mesh.matrixWorld.elements;
   key=sectorAt(e[12],e[14]).id+'/'+key;
-  if(!farGroups.has(key))farGroups.set(key,{items:[],batch:null,bounds:[]});
+  if(!farGroups.has(key))farGroups.set(key,{items:[],batch:null,bounds:[],sources:[],drawn:[]});
   farGroups.get(key).items.push(mesh);
 }
 function updateDetails(){
@@ -810,6 +824,7 @@ function updateDetails(){
       updateFarVisibility(group);
       continue;
     }
+    group.sources.length=group.drawn.length=0;
     if(!count){
       if(group.batch){
         scene.remove(group.batch);
@@ -838,17 +853,14 @@ function updateDetails(){
       scene.add(batch);
     }
     const b=group.batch;
-    b.count=0;
     for(const obj of items)if(obj.userData.zoneLevel===1){
-      const i=b.count++;
-      b.setMatrixAt(i,obj.matrixWorld);
+      const i=group.sources.push(obj)-1;
       // The shared geometry may differ slightly from the individually
       // fitted base. Test the actual submitted shape, with an edge margin.
       const bound=group.bounds[i]||(group.bounds[i]=new THREE.Sphere());
       bound.copy(b.geometry.boundingSphere).applyMatrix4(obj.matrixWorld);
       bound.radius+=.5;
     }
-    b.instanceMatrix.needsUpdate=true;
     updateFarVisibility(group);
   }
 }

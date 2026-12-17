@@ -79,6 +79,7 @@ function animate(now) {
         let mark;
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
+        contactGrid7.refresh();
         const elapsed = now * 0.001;
 
         // Animate GPU ocean ripples & painterly sky clouds
@@ -2434,6 +2435,7 @@ function animate(now) {
         });
 
         if (measure) mark = performance.now();
+        contactGrid7.end();
         updateWildlife(elapsed);
         if (measure) measure.models += performance.now() - mark;
         // V4 Cinematic Lighthouse Rekindle Sequence

@@ -174,15 +174,17 @@ const mountainUniforms = {
         uNightMix: { value: 0 },
         uSunDir: { value: new THREE.Vector3(-0.62, 0.24, -0.74).normalize() }
       };
+const islandPeaks=[];
 const mountainMat = new THREE.ShaderMaterial({
         uniforms: mountainUniforms,
         vertexShader: `
+          attribute vec3 peakOffset;
           varying vec3 vWorldPos;
           varying vec3 vNormalW;
           varying float vElev;
           void main() {
             vElev = clamp((position.y + 8.0) / 72.0, 0.0, 1.0);
-            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vec4 wp = modelMatrix * vec4(position + peakOffset, 1.0);
             vWorldPos = wp.xyz;
             vNormalW = normalize(mat3(modelMatrix) * normal);
             gl_Position = projectionMatrix * viewMatrix * wp;
@@ -242,15 +244,11 @@ for (let i = 0; i < 24; i++) {
         const mz = Math.sin(ang) * dist;
         const mr = 68 + (i % 4) * 16;
         const mh = 78 + ((i * 19) % 58);
-        const mg = new THREE.Group();
-        mg.position.set(mx, -6, mz);
-        const mainPeak = new THREE.Mesh(makeRidgedPeakGeo(mr, mh, i * 1.3), mountainMat);
-        mainPeak.position.y = mh * 0.44;
-        const subPeak = new THREE.Mesh(makeRidgedPeakGeo(mr * 0.72, mh * 0.68, i * 2.7 + 1.1), mountainMat);
-        subPeak.position.set(Math.cos(ang + 1.5) * mr * 0.58, mh * 0.30, Math.sin(ang + 1.5) * mr * 0.58);
-        mg.add(mainPeak, subPeak);
-        mg.traverse(fixedLocal);
-        scene.add(mg);
+        islandPeaks.push(
+          {geo:makeRidgedPeakGeo(mr,mh,i*1.3),translation:new THREE.Vector3(mx,-6+mh*.44,mz)},
+          {geo:makeRidgedPeakGeo(mr*.72,mh*.68,i*2.7+1.1),
+           translation:new THREE.Vector3(mx+Math.cos(ang+1.5)*mr*.58,-6+mh*.30,mz+Math.sin(ang+1.5)*mr*.58)}
+        );
       }
 const starGeo = new THREE.BufferGeometry();
 const starCount = 360;
