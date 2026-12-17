@@ -179,16 +179,31 @@ const islandFamily=(()=>{
    });
    portrait=prop(room,'portrait',-5.79,2.64,-5.829,(b,r,p,f)=>{
      p(oak,0,0,0,2.09,1.23,.071);p(maple,0,0,.04,2,1.16,.03);p(0x98ccd3,0,0,.066,1.88,1.06,.029);
-     b(0xffd765,.52,.29,.094,.188,.184,.018);p(0x4f8e98,0,-.323,.09,1.86,.36,.012);
-     for(const [x,y,c] of [[-.49,.103,blue],[.37,.106,0x635069],[-.04,-.124,0x708cc2],[.666,-.26,cream]]){
-       b(c,x,y-.219,.113,.21,.148,.029);
-       b(x>.6?cream:0x482f22,x,y+.04,.13,.192,.199,.023);b(x>.6?cream:0xffb082,x,y,.151,.161,.136,.02);
+   });
+   // Keep the small relief visible while the photo loads or if the file is unavailable.
+   const relief=prop(portrait,'keepsake',0,0,.082,(b,r,p)=>{
+     b(0xffd765,.52,.29,.01,.172,.172,.008);p(0x4f8e98,0,-.327,.005,1.86,.36,.01);
+     for(const [x,y,c] of [[-.53,.134,blue],[.373,.134,0x635069],[-.103,-.104,0x668cc2],[.679,-.177,cream]]){
+       const dog=x>.61;
+       b(c,x,y-.216,.028,.203,.133,.02);
+       b(dog?cream:0x482f22,x,y+.04,.05,.181,.198,.023);b(dog?cream:0xffb082,x,y,.067,.157,.136,.02);
        for(const s of [-1,1]){
-         b(0x482825,x+.071*s,y,.178,.02,.026,.011);
-         if(x>.6)b(cream,x+.11*s,y+.21,.161,.052,.089,.014,-s*.31);
+         b(0x482825,x+.071*s,y,.095,.02,.026,.011);
+         if(dog)b(cream,x+.11*s,y+.21,.075,.052,.089,.014,-s*.31);
        }
      }
    });
+   // The group portrait is a still rendered with the four game rigs.
+   // Only a household that has unlocked this frame needs the texture.
+   portrait.onBeforeRender=()=>{
+     portrait.onBeforeRender=()=>{};
+     new THREE.TextureLoader().load('./family-portrait-623.webp',texture=>{
+       const print=new THREE.Mesh(new THREE.PlaneGeometry(1.879,1.057),
+         new THREE.MeshBasicMaterial({map:texture,toneMapped:false}));
+       print.name='family-photo';print.position.z=.085;
+       portrait.remove(relief);relief.geometry.dispose();portrait.add(print);
+     },undefined,()=>{ /* The relief is already in the frame. */ });
+   };
    return mat;
  }
  let bed;

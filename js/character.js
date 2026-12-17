@@ -530,7 +530,8 @@ const littleGirl=(()=>{
   glbProtagonist.wrap.add(a.mesh);
   Object.assign(glbProtagonist.bones,{head:a.j.head,neck:a.j.neck,spine2:a.j.spine});
   a.j.head.add(hatSlot);
-  hatSlot.position.set(0,.182,0);hatSlot.scale.setScalar(.76);
+  hatSlot.position.set(0,.177,-.011);hatSlot.scale.setScalar(.87);
+  crownHatG.scale.setScalar(.84);crownHatG.position.y=-.026;
   a.j.hips.add(hipLantern);hipLantern.position.set(.245,.092,-.205);
   bodyPivot.visible=leftLeg.visible=rightLeg.visible=false;
   gliderGroup.position.set(0,1.773,.03);

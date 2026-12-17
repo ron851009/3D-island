@@ -44,15 +44,16 @@ const familyMotion=(()=>{
    if(dog){
      const nap=m.sleep,sit=m.sit,nose=m.eat*(.93+.07*sin(t*8))+m.sniff*.72,bow=m.play*(.65+.33*sin(t*5));
      const bounce=.007*cos(2*p)*moving+.009*run*cos(2*p-.65);
-     j.hips.position.y=r.hips.y-.178*sit-.158*nap+bounce+.004*breath;
+     j.hips.position.y=r.hips.y-.162*sit-.127*nap+bounce+.004*breath;
      j.hips.rotation.z=.03*sin(p)*moving;
-     j.spine.position.y=r.spine.y+.151*sit-.078*nose-.107*bow+.003*breath;
+     j.spine.position.y=r.spine.y+.178*sit-.064*nose-.107*bow+.003*breath;
      j.spine.rotation.y=.065*sin(p)*moving;
      j.tail.rotation.set(.2*sin(10*t),(.54+.33*moving)*sin(t*12)*(1-nap),0);
-     j.neck.position.y=r.neck.y-.06*nap-.024*nose;
+     j.neck.position.y=r.neck.y-.021*nose;
      j.neck.rotation.x=.14*nose+.05*nap;
-     j.head.position.z=r.head.z+.058*nap;
-     j.head.rotation.set(.39*nose+.11*nap+.13*bow-.15*sit+.046*sin(p*2)*moving+.023*breath,
+     j.head.position.y=r.head.y-.088*nap;
+     j.head.position.z=r.head.z+.047*nap-.034*sit;
+     j.head.rotation.set(.355*nose+.10*nap+.13*bow-.15*sit+.046*sin(p*2)*moving+.023*breath,
        (a.look+.133*sin(t*1.67))*(1-nap-nose),(.17*cos(t*1.7)+.07*bow)*(1-nap-nose)+.085*nap);
      j.jaw.rotation.x=(.05+.075*sin(t*9))*(1-nap)+nose*.13;
      j.tongue.scale.setScalar(.002+(.82+.18*sin(t*9))*clamp((.95*run+m.play+.15*smooth((sin(t*1.22)-.78)/.22))*(1-nap-m.sniff-m.sit-m.eat)));
@@ -71,11 +72,18 @@ const familyMotion=(()=>{
          const dy=.266-.007*moving-.021*stride*stride/.014-.065*swing;
          const knee=(front?-1:1)*acos(Math.min(1,(dy*dy+stride*stride-.158**2-.113**2)/(2*.158*.113)));
          const upper=Math.atan2(-stride,dy)-Math.atan2(.113*sin(knee),.158+.113*cos(knee));
-         leg.rotation.x=upper*(1-fold)+(front?-.57:-1.92)*fold;
-         leg.rotation.z=s*(front?.09:.23)*fold;
-         j[K].rotation.x=knee*(1-fold)+(front?-1.45:-2.32)*fold;
-         j[F].rotation.x=-leg.rotation.x-j[K].rotation.x+.24*swing;
-         leg.position.y=.061+(.158*cos(leg.rotation.x)+.113*cos(leg.rotation.x+j[K].rotation.x))*cos(leg.rotation.z)+.059*swing;
+         // Bring the stifle forward at rest. The old backwards fold placed
+         // the hind knee below the path of the planted foot.
+         const restUpper=front?-.24*nap+.24*bow*.73+.17*nose*.58:-1.34*sit-1.58*nap;
+         const restKnee=front?-1.38*nap-1.17*bow*.73-.91*nose*.58:1.58*sit+1.12*nap;
+         leg.rotation.x=upper*(1-fold)+restUpper;
+         leg.rotation.z=s*(front?.095:.14)*fold;
+         j[K].rotation.x=knee*(1-fold)+restKnee;
+         const theta=leg.rotation.x+j[K].rotation.x;
+         j[F].rotation.x=-theta+.21*swing;
+         leg.position.x=r[L].x+s*(front?.022*nap:.054*fold);
+         leg.position.z=r[L].z+(front?.076*nap+.025*sit:-.021*sit);
+         leg.position.y=.061+(.158*cos(leg.rotation.x)+.113*cos(theta))*cos(leg.rotation.z)+.059*swing;
        }
      }
      return;
@@ -91,7 +99,7 @@ const familyMotion=(()=>{
    const runY=.105+(leg1+leg2)*(.961+(mom?.035:.052)*cos(2*p));
    const walkDip=extension*extension/(2*(leg1+leg2));
    const crouch=(.003+.005*moving+walkDip)*(1-run)+(r.hips.y-runY)*run+.054*float*(1+beat)+.087*stoop+(kid?0:.19)*hug;
-   const y=r.hips.y-crouch*(1-down)-(r.hips.y-(kid?.151:.19))*ground-(r.hips.y-(kid?.453:.461))*m.seat;
+   const y=r.hips.y-crouch*(1-down)-(r.hips.y-(kid?.158:.198))*ground-(r.hips.y-(kid?.4574:.468))*m.seat;
    j.hips.position.set((kid?.018:.027)*(moving-.58*run)*sin(p-.18)+.036*float*beat+.007*sin(1.6*t)*(1-down),y,-.055*stoop);
    j.hips.rotation.y=swivel+float*.24*beat;
    j.spine.position.y=r.spine.y+.0035*breath;
@@ -103,8 +111,8 @@ const familyMotion=(()=>{
      a.look+.1*sin(t*1.31)*cos(.72*t)+.68*swivel,.045*sin(1.58*t)+.109*m.wave-.086*float*beat);
    j.mouth.scale.y=1+.036*breath+.097*m.wave*beat+.18*m.eat*sin(t*6);
    j.locks.rotation.set(.057*moving*sin(2*p)+.047*float*beat-.18*stoop,0,.05*moving*cos(p)+.09*float*beat);
-   j.hem.rotation.set(-.017*moving+.049*run*sin(p*2-.48)-1.49*ground-1.37*m.seat-.38*m.jump-.49*stoop-.16*float-.44*hug,.033*beat*moving,.036*sin(p-.45)*moving+.14*float*beat);
-   j.hem.position.y=r.hem.y+.016*ground;
+   j.hem.rotation.set(-.017*moving+.049*run*sin(p*2-.48)-1.49*ground-1.37*m.seat-.38*m.jump-.49*stoop-.16*float-.42*hug,.033*beat*moving,.036*sin(p-.45)*moving+.14*float*beat);
+   j.hem.position.y=r.hem.y+.016*ground+.006*hug;
    j.hem.scale.z=1+(mom?.18:.097)*moving+.097*run+.48*stoop+.25*float+.32*m.jump+.47*hug-.21*down;
    j.hem.scale.x=1+.15*down+.18*float;
    j.hem.position.z=.016*moving+.019*run+.03*stoop;
@@ -121,7 +129,7 @@ const familyMotion=(()=>{
      let pitch=swing*(.23+.31*a.run+(.35+.42*a.run)*lag);
      const lift=swing*((kid?.065:.095)+(kid?.104:.174)*a.run)*(1+.34*lag);
      const z=reach*path+s*r.thigh1.x*sin(swivel);
-     const h=y-.105-lift;
+     const h=y-.105-lift-.002*float;
      const d=Math.min(leg1+leg2-.000001,Math.max(.04,Math.hypot(h,z)));
      let knee=acos(clamp((d*d-leg1*leg1-leg2*leg2)/(2*leg1*leg2)*.5+.5)*2-1);
      let thigh=Math.atan2(-z,h)-Math.atan2(leg2*sin(knee),leg1+leg2*cos(knee));
@@ -149,8 +157,8 @@ const familyMotion=(()=>{
        pitch+=(toe-pitch)*run;
      }
      const blend=1-down;
-     j['thigh'+s].rotation.set(thigh*blend-1.49*m.seat-1.65*ground-(s===1?.89:.13)*m.jump+.18*m.glide+.39*s*sin(7*t)*m.swim,0,s*(.085*ground+.17*float+.1*m.glide));
-     j['calf'+s].rotation.x=knee*blend+1.43*m.seat+.45*ground+.73*m.jump+.23*m.swim+.32*m.glide;
+     j['thigh'+s].rotation.set(thigh*blend-1.49*m.seat-1.65*ground-(s===1?.89:.13)*m.jump+.18*m.glide+.39*s*sin(7*t)*m.swim,0,s*(.085*ground+.129*float+.1*m.glide));
+     j['calf'+s].rotation.x=knee*blend+1.43*m.seat+(kid?.30:.36)*ground+.73*m.jump+.23*m.swim+.32*m.glide;
      j['shoe'+s].rotation.x=-(thigh+knee)*blend+pitch+.18*m.glide+.37*ground+.23*m.jump;
      if(j['front'+s]){
        const front=j['front'+s],back=j['back'+s];
@@ -164,13 +172,13 @@ const familyMotion=(()=>{
      const wave=s===-1?m.wave:0,eat=s===-1?m.eat:0;
      const use=s===1?m.water+m.work:m.work*.4;
      const scoop=.5+.5*sin(4*t),dig=.5+.5*sin(2.5*t),play=m.play*(s===1?1:.35);
-     const twist=wave*(.45+.31*sin(9*t)),hold=ground+m.seat;
-     const X=.09+s*((kid?.29:.31)*moving+.28*run)*cos(p-.21)+.27*run-.54*wave-.4*hold-.46*eat*scoop-.72*m.fish-1.18*hug-.71*use-.58*m.pet-.53*play-.72*float*beat;
-     const roll=.10+.027*breath+.045*moving+.026*run+1.65*wave+.61*hug+.97*float+.96*m.jump+1.92*m.swim+2.71*m.glide+.21*play;
-     j['arm'+s].rotation.set(X+(s*.69*cos(6*t))*m.swim,-s*(.18*hold+.37*wave+.25*m.fish),s*roll);
-     j['elbow'+s].rotation.set(-.204-.82*run-.087*s*moving*cos(p-.50)-.39*hold-1.17*eat*scoop-.47*m.fish-.24*hug-.65*use*dig-.38*m.pet*scoop-.72*play*dig,-s*.036,s*(twist-.15*hold+.13*float));
-     j['hand'+s].rotation.set(-.11*use+.24*eat,.15*s*wave,s*(.23*wave*sin(9*t)+.22*m.water*sin(t*3)+.23*m.pet*beat));
-     j['fingers'+s].rotation.z=-s*(.14+.4*m.run+.62*m.glide+.44*use+.4*m.eat);
+     const twist=wave*(1.36+.19*sin(8*t)),hold=ground+m.seat;
+     const X=.09+s*((kid?.29:.31)*moving+.28*run)*cos(p-.21)+.27*run-.27*wave-.4*hold-.46*eat*scoop-.72*m.fish-1.18*hug-.71*use-.58*m.pet-.53*play-.72*float*beat;
+     const roll=.10+.027*breath+.045*moving+.026*run+1.04*wave+.61*hug+.97*float+.96*m.jump+1.92*m.swim+2.71*m.glide+.21*play;
+     j['arm'+s].rotation.set(X+(s*.69*cos(6*t))*m.swim,-s*(.18*hold+.18*wave+.25*m.fish),s*roll);
+     j['elbow'+s].rotation.set(-.204-.82*run-.19*wave-.087*s*moving*cos(p-.50)-(mom?.75:.39)*hold-(mom?.93:1.17)*eat*scoop-.47*m.fish-.24*hug-.65*use*dig-.38*m.pet*scoop-.72*play*dig,-s*.036,s*(twist-(mom?.045:.15)*hold+.13*float));
+     j['hand'+s].rotation.set(-.11*use+.24*eat,.15*s*wave,s*(.36*wave*sin(8*t-.52)+.22*m.water*sin(t*3)+.23*m.pet*beat));
+     j['fingers'+s].rotation.z=-s*(.14-.18*wave+.4*m.run+.62*m.glide+.44*use+.4*m.eat);
      j['thumb'+s].rotation.x=-.14-.33*m.glide-.27*use;
    }
  }
