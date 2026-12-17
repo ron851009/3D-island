@@ -4,11 +4,12 @@ const flightLabel = document.getElementById('flight-label');
 let viewMode = '';
 let lastViewInput = 0;
 function wakeView(){
+        islandPower.wake();
         if(!viewMode)return;
         lastViewInput = performance.now();
         document.body.classList.remove('quiet','immersed');
       }
-for(const event of ['pointerdown','keydown','wheel','resize']){
+for(const event of ['pointerdown','keydown','wheel','resize','touchstart']){
         window.addEventListener(event,wakeView,{capture:true,passive:true});
       }
 window.addEventListener('pointermove',event=>{
@@ -77,7 +78,7 @@ const scarfAnchor30=new THREE.Vector3(),scarfStep30=new THREE.Vector3();
 let gearPausedMs=0;
 function animate(now) {
         animId = requestAnimationFrame(animate);
-        if(graphicsPaused){lastTime=now;return}
+        if(islandPower.skip(now))return;
         if(window.islandGear?.active){
           // Keep the waves, poses and moving platforms on the island clock.
           gearPausedMs+=Math.max(0,now-lastTime);
@@ -531,8 +532,8 @@ function animate(now) {
             targetHeadPitch = -targetBodyPitch * 0.55;
             audio.footstepTimer -= dt;
             if (audio.footstepTimer <= 0) {
-              audio.playFootstep(false);
-              audio.footstepTimer = isSprinting ? 0.22 : 0.38;
+              if(state.grounded&&!state.balloonRiding)audio.playFootstep(false);
+              audio.footstepTimer = Math.PI / runFreq;
             }
           } else if (!state.grounded && (state.airTime >= 0.14 || state.vel.y > 1.5) && !state.inWater && !state.sittingSpot && !state.ferrisRiding && !state.sailing && !state.trainRiding) {
             // Mid-air jump tuck pose!
@@ -932,7 +933,6 @@ function animate(now) {
           }
 
           // Update audio ambience & adaptive 3-track rotation (Sunset / Ruins Music Box / Starlight Lullaby)
-          const waterProx = Math.max(0, 1 - Math.max(0, state.pos.y) / 9);
           const nearCampfire = Math.hypot(state.pos.x - 19, state.pos.z - 57) < 9.0;
           let sceneTrack = 'sunset';
           const isRaining = state.weatherMode === 'rain';
@@ -943,7 +943,7 @@ function animate(now) {
           } else if (state.pos.x < -38 || state.pos.z < -28 || state.pos.x > 75) {
             sceneTrack = 'ruins';
           }
-          audio.updateEnvironment(elapsed, waterProx, state.gliding ? horizSpeed : 0, state.pos.y, dt, sceneTrack, isRaining);
+          audio.updateEnvironment(elapsed, state.gliding ? horizSpeed : 0, state.pos.y, dt, sceneTrack, isRaining);
 
           // V18: Animate Rain, Rainbow, Shooting Stars, Sky Lanterns & Auto Region Stamps
           rainLines.visible = isRaining && !state.inHouse;

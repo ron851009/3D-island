@@ -1,5 +1,4 @@
 'use strict';
-'use strict';
 class IslandAudio {
         constructor() {
           this.ctx = null;
@@ -10,6 +9,13 @@ class IslandAudio {
           this.windFilter = null;
           this.waveGain = null;
           this.enabled = true;
+          try{this.enabled=trialStorage.getItem('sound-enabled-v1')!=='off'}catch{}
+          this.away=false;
+          this.fadeTimer=null;
+          this.field=null;
+          window.addEventListener('pagehide',()=>{this.away=true;this.sync(true)});
+          window.addEventListener('pageshow',()=>{this.away=false;this.sync()});
+          document.addEventListener('visibilitychange',()=>this.sync(document.hidden));
           this.started = false;
           this.shards = 0;
           this.lighthouseLit = false;
@@ -24,15 +30,47 @@ class IslandAudio {
           this.rainGain = null;
         }
 
-        init() {
-          if (this.started) {
-            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-            return;
-          }
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
+        audible() {
+          return this.enabled && !this.away && !document.hidden && this.ctx?.state==='running';
+        }
 
-          this.ctx = new AudioCtx();
+        resume(){
+          if(!this.ctx||this.away||document.hidden||!this.enabled)return;
+          if(this.ctx.state==='running'||this.ctx.state==='closed')return;
+          // iOS may wait for a gesture after an interruption. A subsequent
+          // canvas touch can retry without creating another context.
+          try{Promise.resolve(this.ctx.resume()).catch(()=>{})}catch{}
+        }
+
+        sync(immediate=false){
+          if(!this.started)return;
+          const ctx=this.ctx,on=this.enabled&&!this.away&&!document.hidden;
+          clearTimeout(this.fadeTimer);
+          this.master.gain.setTargetAtTime(on ? .72 : 0,ctx.currentTime,on ? .077 : .023);
+          if(on){
+            this.resume();
+            if(this.musicTimer===null)this._startMusicLoop();
+            return
+          }
+          clearInterval(this.musicTimer);this.musicTimer=null;
+          const sleep=()=>{
+            if(this.enabled&&!this.away&&!document.hidden)return;
+            this.field.stop();
+            if(ctx.state==='suspended')return;
+            // A rapid foreground change can race the async suspend on iOS.
+            const settled=()=>this.resume();
+            try{Promise.resolve(ctx.suspend()).then(settled,settled)}catch{settled()}
+          };
+          if(immediate)sleep();
+          else this.fadeTimer=setTimeout(sleep,135)
+        }
+
+        init() {
+          if(!this.enabled||this.away||document.hidden)return;
+          if(this.started){this.resume();return}
+          const AudioCtx=window.AudioContext||window.webkitAudioContext;
+          if(!AudioCtx)return;
+          try{this.ctx=new AudioCtx()}catch{return}
           this.master = this.ctx.createGain();
           this.master.gain.value = this.enabled ? 0.72 : 0;
           this.master.connect(this.ctx.destination);
@@ -61,8 +99,9 @@ class IslandAudio {
           this.sfxGain.connect(this.master);
 
           this._setupNoiseLoops();
-          this._startMusicLoop();
-          this.started = true;
+          this.field=new IslandSoundscape(this);
+          this.started=true;
+          this.sync();
         }
 
         _createNoiseBuffer() {
@@ -116,6 +155,7 @@ class IslandAudio {
           rainSrc.buffer = noiseBuf;
           rainSrc.loop = true;
           const rainFilter = this.ctx.createBiquadFilter();
+          this.rainFilter=rainFilter;
           rainFilter.type = 'bandpass';
           rainFilter.frequency.value = 1150;
           rainFilter.Q.value = 0.6;
@@ -128,7 +168,7 @@ class IslandAudio {
         }
 
         _playTone(freq, duration, type, volume, target, attack = 0.03) {
-          if (!this.ctx || !this.enabled) return;
+          if (!this.audible()) return;
           const now = this.ctx.currentTime;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
@@ -146,7 +186,7 @@ class IslandAudio {
         }
 
         _playFilteredTone(freq, duration, type, volume, attack = 0.03, cutoff = 2400) {
-          if (!this.ctx || !this.enabled || freq <= 0) return;
+          if (!this.audible() || freq <= 0) return;
           const now = this.ctx.currentTime;
           const osc = this.ctx.createOscillator();
           const filter = this.ctx.createBiquadFilter();
@@ -170,7 +210,7 @@ class IslandAudio {
           this.currentTrack = trackId;
           this.trackElapsed = 0;
           this.stepIndex = 0;
-          if (this.started) this._startMusicLoop();
+          if (this.started && this.enabled && !this.away && !document.hidden) this._startMusicLoop();
         }
 
         _startMusicLoop() {
@@ -244,7 +284,7 @@ class IslandAudio {
             : this.currentTrack === 'rainpiano' ? 450 : 360;
           if (this.musicTimer) clearInterval(this.musicTimer);
           this.musicTimer = setInterval(() => {
-            if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
+            if (!this.audible()) return;
             const step64 = this.stepIndex % 64;
             const beat = this.stepIndex % 16;
 
@@ -346,7 +386,7 @@ class IslandAudio {
         }
 
         playWhaleSong() {
-          if (!this.ctx || !this.enabled) return;
+          if (!this.audible()) return;
           const now = this.ctx.currentTime;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
@@ -363,8 +403,8 @@ class IslandAudio {
           osc.stop(now + 3.5);
         }
 
-        updateEnvironment(time, waterProximity, glideSpeed, altitude, dt = 0.016, sceneTrack = 'sunset', isRaining = false) {
-          if (!this.ctx || !this.started) return;
+        updateEnvironment(time, glideSpeed, altitude, dt = 0.016, sceneTrack = 'sunset', isRaining = false) {
+          if (!this.started || !this.audible()) return;
           if (this.lockedTrack !== 'auto') {
             if (this.currentTrack !== this.lockedTrack) this._switchTrack(this.lockedTrack);
           } else if (sceneTrack !== this.lastSceneTrack) {
@@ -377,23 +417,11 @@ class IslandAudio {
               this._switchTrack(this.trackOrder[nextIdx]);
             }
           }
-          const now = this.ctx.currentTime;
-          if (this.rainGain) {
-            this.rainGain.gain.setTargetAtTime(isRaining ? 0.095 : 0.0001, now, 0.6);
-          }
-          // Wave swell
-          const waveLfo = 0.65 + 0.35 * Math.sin(time * 0.7);
-          const waveTarget = (0.03 + waterProximity * 0.14) * waveLfo;
-          this.waveGain.gain.setTargetAtTime(waveTarget, now, 0.25);
-
-          // Wind swell when gliding or high up
-          const windTarget = 0.012 + Math.min(0.18, glideSpeed * 0.012 + Math.max(0, altitude - 8) * 0.004);
-          this.windGain.gain.setTargetAtTime(windTarget, now, 0.15);
-          this.windFilter.frequency.setTargetAtTime(420 + glideSpeed * 38, now, 0.15);
+          this.field.mix(time,glideSpeed,altitude,isRaining);
         }
 
         playFootstep(inWater) {
-          if (!this.ctx || !this.enabled) return;
+          if (!this.audible() || this.field.step(inWater)) return;
           if (inWater) {
             this._playTone(210 + Math.random() * 80, 0.14, 'sine', 0.07, this.sfxGain, 0.01);
           } else {
@@ -402,7 +430,7 @@ class IslandAudio {
         }
 
         playJump(isDouble) {
-          if (!this.ctx || !this.enabled) return;
+          if (!this.audible()) return;
           const now = this.ctx.currentTime;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
@@ -419,19 +447,19 @@ class IslandAudio {
         }
 
         playGlideOpen() {
-          if (!this.ctx || !this.enabled) return;
+          if (!this.audible()) return;
           this._playTone(440, 0.25, 'triangle', 0.09, this.sfxGain, 0.02);
           this._playTone(659.25, 0.35, 'sine', 0.07, this.sfxGain, 0.04);
         }
 
         playPianoNote(freq) {
-          if (!this.ctx || !this.enabled) return;
+          if (!this.audible()) return;
           this._playTone(freq, 1.35, 'triangle', 0.14, this.musicGain, 0.012);
           this._playTone(freq * 2.0, 0.85, 'sine', 0.055, this.musicGain, 0.015);
         }
 
         playShardCollect(count) {
-          if (!this.ctx || !this.enabled) return;
+          if (!this.audible()) return;
           this.shards = count;
           const notes = [523.25, 659.25, 783.99, 1046.5];
           notes.forEach((n, i) => {
@@ -442,7 +470,7 @@ class IslandAudio {
         }
 
         playLighthouseRekindle() {
-          if (!this.ctx || !this.enabled) return;
+          if (!this.audible()) return;
           this.lighthouseLit = true;
           const fanfare = [261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1046.5];
           fanfare.forEach((n, i) => {
@@ -454,7 +482,7 @@ class IslandAudio {
         }
 
         playRingPass(index, complete) {
-          if (!this.ctx || !this.enabled) return;
+          if (!this.audible()) return;
           const scale = [523.25, 587.33, 659.25, 783.99, 1046.5];
           const base = scale[Math.min(index, scale.length - 1)];
           this._playTone(base, 0.45, 'triangle', 0.14, this.musicGain, 0.01);
@@ -467,13 +495,13 @@ class IslandAudio {
         }
 
         playSplash() {
-          if (!this.ctx || !this.enabled) return;
+          if (!this.audible()) return;
           this._playTone(170, 0.18, 'sine', 0.1, this.sfxGain, 0.008);
           this._playTone(320, 0.12, 'triangle', 0.06, this.sfxGain, 0.01);
         }
 
         playAnimalSound(species) {
-          if (!this.ctx || !this.enabled) return;
+          if (!this.audible()) return;
           const now = this.ctx.currentTime;
           if (species === 'fox') {
             // Playful fox yip / chirp
@@ -512,7 +540,7 @@ class IslandAudio {
         }
 
         playSeagull() {
-          if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
+          if (!this.audible() || this.field.gull()) return;
           const now = this.ctx.currentTime;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
@@ -532,9 +560,8 @@ class IslandAudio {
 
         toggle() {
           this.enabled = !this.enabled;
-          if (this.master && this.ctx) {
-            this.master.gain.setTargetAtTime(this.enabled ? 0.72 : 0, this.ctx.currentTime, 0.08);
-          }
+          try{trialStorage.setItem('sound-enabled-v1',this.enabled?'on':'off')}catch{}
+          if(this.started)this.sync();else if(this.enabled)this.init();
           return this.enabled;
         }
       }

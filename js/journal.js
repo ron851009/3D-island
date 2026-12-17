@@ -380,12 +380,16 @@ function closeMapModal() {
           mapAnimRaf = 0;
         }
       }
-function runMapAnimLoop() {
+let mapDrawTime=-Infinity;
+function runMapAnimLoop(now) {
         if (!mapModal.classList.contains('open')) {
           mapAnimRaf = 0;
           return;
         }
-        drawMinimap();
+        if (!document.hidden && now-mapDrawTime>=65) {
+          mapDrawTime=now;
+          drawMinimap();
+        }
         mapAnimRaf = requestAnimationFrame(runMapAnimLoop);
       }
 function toggleMap() {

@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.10.30 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.10.31 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
@@ -21,7 +21,8 @@
 
 <script defer src="./js/assets.js?v=05f23f1bc367"></script>
 <script defer src="./js/storage.js?v=8e0a2f0d9e66"></script>
-<script defer src="./js/audio.js?v=6be87257c1c4"></script>
+<script defer src="./js/soundscape.js?v=b41b99ada2dc"></script>
+<script defer src="./js/audio.js?v=721d5f4a79f1"></script>
 <script defer src="./js/terrain.js?v=39c4e8b161e3"></script>
 <script defer src="./js/water.js?v=86dfe0924dc6"></script>
 <script defer src="./js/scene.js?v=3a3569780900"></script>
@@ -44,11 +45,11 @@
 <script defer src="./js/family-motion.js?v=8ee69e54bd26"></script>
 <script defer src="./js/character.js?v=fc3a8d26f760"></script>
 <script defer src="./js/state.js?v=4a1d776cc1da"></script>
-<script defer src="./js/input.js?v=f96fe7e9a219"></script>
-<script defer src="./js/journal.js?v=21749d14b043"></script>
+<script defer src="./js/input.js?v=c40fb3a4e3d1"></script>
+<script defer src="./js/journal.js?v=15dffb07af90"></script>
 <script defer src="./js/housing.js?v=4269b61bbff4"></script>
 <script defer src="./js/villa.js?v=3c332ebf242b"></script>
-<script defer src="./js/ui.js?v=beb8fb2cca7a"></script>
+<script defer src="./js/ui.js?v=c42751e8f860"></script>
 <script defer src="./js/map.js?v=f0b8df7eb65a"></script>
 <script defer src="./js/sky.js?v=e932d1e46308"></script>
 <script defer src="./js/gardens.js?v=d7e16fa29823"></script>
@@ -59,16 +60,17 @@
 <script defer src="./js/marine.js?v=9c4514d68aff"></script>
 <script defer src="./js/animal-rigs.js?v=d48556d882de"></script>
 <script defer src="./js/animals.js?v=bb7bb1c1fe25"></script>
-<script defer src="./js/loop.js?v=1e8f09c5f037"></script>
+<script defer src="./js/power.js?v=7136b649d054"></script>
+<script defer src="./js/loop.js?v=45a4058e72a5"></script>
 <script defer src="./js/physics.js?v=331f2925abda"></script>
 <script defer src="./js/camera.js?v=44877915d100"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=8a4fb9208c95"></script>
+<script defer src="./js/perf.js?v=a6cb314aaadc"></script>
 <script defer src="./js/visibility.js?v=718d40e7b76d"></script>
 <script defer src="./js/villa-art.js?v=02eb5f90fa01"></script>
 <script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=a3c2d8528262"></script>
 <script defer src="./js/villa-camera.js?v=9f38cb301a25"></script>
-<script defer src="./js/villa-life.js?v=deb09eb73115"></script>
+<script defer src="./js/villa-life.js?v=aa132a80aa1a"></script>
 <script defer src="./js/water-motion.js?v=79af236eace3"></script>
 <script defer src="./js/equipment.js?v=69a97859d170"></script>
 <script defer src="./js/traveller.js?v=f51d7a6916f9"></script>
@@ -184,6 +186,7 @@
             <button id="quality-btn" class="menu-tile" type="button" title="切換畫質（流暢／精緻）" aria-label="切換畫質">✨<span>畫質</span></button>
             <button id="photo-btn" class="menu-tile" type="button" title="拍照模式" aria-label="切換拍照模式">📷<span>拍照</span></button>
             <button id="audio-btn" class="menu-tile" type="button" title="音樂音效開關" aria-label="切換音效">🔊<span>音效</span></button>
+            <button id="power-btn" type="button" class="menu-tile" aria-label="切換節能模式">🌿<span>自動</span></button>
             <button id="debug-vis-btn" class="menu-tile" type="button" title="碰撞與定位除錯顯示 (F9)" aria-label="切換碰撞除錯顯示">🛠️<span>除錯</span></button>
             <button id="perf-btn" class="menu-tile" type="button" aria-haspopup="dialog" aria-controls="perf-panel">📊<span>效能</span></button>
           </div>

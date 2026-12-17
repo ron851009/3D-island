@@ -70,17 +70,17 @@ const islandPerf = (() => {
     const env = [
       innerWidth + '×' + innerHeight + ' → ' + w + '×' + h,
       'DPR ' + (window.devicePixelRatio || 1) + '／渲染 ' + (Number(renderer.getPixelRatio()) || w / innerWidth).toFixed(2) + '×',
-      '畫質' + (highQuality ? '精緻' : '流暢'), '光影' + (vOn.value ? '精緻' : '原貌'),
+      '節能模式 ' + islandPower.mode, '畫質' + (highQuality ? '精緻' : '流暢'), '光影' + (vOn.value ? '精緻' : '原貌'),
       '即時陰影' + (renderer.shadowMap.enabled ? '開' : '關'),
       '抗鋸齒' + (typeof aa === 'boolean' ? (aa ? '開' : '關') : '未知')
     ].join(' · ');
     return { width: canvas.width, height: canvas.height, w: innerWidth, h: innerHeight,
-      quality: highQuality, light: vOn.value, sky: state.skyMode, weather: state.weatherMode, env };
+      power:islandPower.mode, quality: highQuality, light: vOn.value, sky: state.skyMode, weather: state.weatherMode, env };
   }
   function changed() {
     return settings && (settings.width !== canvas.width || settings.height !== canvas.height ||
       settings.w !== innerWidth || settings.h !== innerHeight ||
-      settings.quality !== highQuality || settings.light !== vOn.value ||
+      settings.power !== islandPower.mode || settings.quality !== highQuality || settings.light !== vOn.value ||
       settings.sky !== state.skyMode || settings.weather !== state.weatherMode);
   }
   function pause() {
@@ -223,8 +223,9 @@ const islandPerf = (() => {
     byId('env').textContent = config.env;
     byId('rows').innerHTML = labels.map((label,i) =>
       '<tr><th scope="row">' + label + '</th><td>' + a[i] + '</td><td>' + b[i] + '</td></tr>').join('');
-    byId('text').value = ['夕陽燈塔島 V6.10.30 · A 原版 / B 輕盈', config.env,
+    byId('text').value = ['夕陽燈塔島 V6.10.31 · A 原版 / B 輕盈', config.env,
       '天色 ' + config.sky + ' · 天氣 ' + config.weather, ...labels.map((label,i) => label + '  ' + a[i] + ' / ' + b[i]),
+      '自動待機與省電的 30 FPS 可能計入超過 33.3 ms，測原速可在選單切換。',
       '主表各組保留最近 7,200 幀。觸控僅計每幀第一筆遊戲滑動至繪圖提交，不含螢幕顯示。接收指遊戲處理滑動的時間。P95 各自計算，不能相加。',
       '轉向落差為戶外橫滑時的平滑角差，受滑動速度影響。更新分項單位 ms。', ...segmentReport()].join('\n');
     byId('text').hidden = true;

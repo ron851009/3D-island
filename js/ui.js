@@ -259,6 +259,7 @@ function renderCookModal() {
               state.shellCoins -= r.coins;
               state.dishBag[r.id] = (state.dishBag[r.id] || 0) + 1;
               state.dishesCooked = (state.dishesCooked || 0) + 1;
+              audio.field?.cook();
               updateCoinUI();
               saveFarmProgress();
               saveJournalProgress();
@@ -644,6 +645,7 @@ function getQuestStatus(npcId) {
       }
 function teleportToSpot(name, x, z, fixedY, stampId) {
         if(state.cinematicTimer>0)return;
+        islandPower.wake();
         VillaCamera.change();
         clearTravel55();
         // The map icon describes a landmark. Arrive on the approach, clear of its walls.

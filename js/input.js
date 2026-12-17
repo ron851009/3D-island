@@ -358,8 +358,8 @@ document.getElementById('start-btn').addEventListener('click', () => {
           }
         })();
       });
+if(!audio.enabled)audioBtn.innerHTML='🔇<span>音效</span>';
 audioBtn.addEventListener('click', () => {
-        audio.init();
         const on = audio.toggle();
         audioBtn.innerHTML = `${on ? '🔊' : '🔇'}<span>音效</span>`;
       });

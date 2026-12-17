@@ -336,7 +336,7 @@ const VillaLife=(()=>{
      case 'skiff':return board();
      case 'cook':return openCookModal('recipes');
      case 'oven':
-       gesture('work',-6.24,-7);diary.bakes++;audio.playShardCollect(4);
+       gesture('work',-6.24,-7);diary.bakes++;audio.field?.cook();audio.playShardCollect(4);
        showToast('披薩烤好了！到右邊露臺餐桌叫家人開飯。',2850);break;
      case 'hearth':
        diary.fire=!diary.fire;gesture('work',-6.23,3.14);
