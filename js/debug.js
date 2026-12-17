@@ -131,8 +131,7 @@ function handleViewportChange() {
         updateCameraProjection();
         syncResponsiveHUD();
         // Reset active touches on orientation flip so joystick never sticks
-        camTouchId = null;
-        hideFloatingJoystick();
+        cancelIslandTouches();
       }
 window.addEventListener('resize', handleViewportChange);
 window.visualViewport?.addEventListener('resize', updateCameraProjection);

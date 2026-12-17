@@ -1324,15 +1324,21 @@ function animate(now) {
         const baseFov = camera.aspect >= 1.2 ? 54 : camera.aspect < 0.75 ? 62 : 58;
         const glideBoost = state.gliding ? (state.hasWindCharm ? 10.5 : 8.2) : 0;
         const targetFov = baseFov + glideBoost;
-        if (Math.abs(camera.fov - targetFov) > 0.08) {
-          camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 5.2);
+        // Optical zoom leaves the orbit, terrain clearance and room walls alone.
+        // Compose it with the glide FOV and update the projection at most once.
+        const targetZoom = state.cinematicTimer > 0 ? 1 : state.camZoom;
+        const changingFov = Math.abs(camera.fov - targetFov) > .08;
+        if (changingFov || camera.zoom !== targetZoom) {
+          if (changingFov) camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 5.2);
+          const dz = targetZoom - camera.zoom;
+          camera.zoom = Math.abs(dz) < .0005 ? targetZoom : camera.zoom + dz * (1 - Math.exp(-dt * 21));
           camera.updateProjectionMatrix();
         }
 
         // Animate Updraft Rings
-        updrafts.forEach((u, ui) => {
+        updrafts.forEach((u) => {
           u.rings.forEach((ring, ri) => {
-            const prog = ((elapsed * 0.42 + ri / u.rings.length + ui * 0.17) % 1);
+            const prog = ((elapsed * 0.42 + ri / u.rings.length + u.phase * 0.17) % 1);
             ring.position.y = prog * u.height;
             const s = 0.65 + Math.sin(prog * Math.PI) * 0.65;
             ring.scale.set(s, s, s);
@@ -1946,7 +1952,7 @@ function animate(now) {
               bestInteract = { valid55:()=>reach55(aq,4.1,3), type: 'aquarium', label: `🐠 餵食星光生態池（${aquaSwimmers.length} 條魚）` };
             }
           }
-          // V42: Animate Dynamic Tide Sandbar, Golden Updraft Wind Rings & Light Shrines
+          // V42: Animate Dynamic Tide Sandbar & Light Shrines
           if (window.__v42Tide) {
             const td = window.__v42Tide;
             // Smooth 90s tide cycle starting in Low Tide so player sees the secret sandbar right away!
@@ -1973,13 +1979,6 @@ function animate(now) {
                 bestInteract = { valid55:()=>reach55({x:td.x,y:.24,z:td.z},3.4,2.3,"water"), type: 'tide_chest', label: '🐚 打開退潮祕徑寶箱' };
               }
             }
-          }
-          for (let ui = 0; ui < v42UpdraftVisuals.length; ui++) {
-            const uv = v42UpdraftVisuals[ui];
-            uv.rings.forEach((rm, ri) => {
-              rm.position.y = ((elapsed * 4.5 + ri * 4.5) % (uv.height * 0.55));
-              rm.rotation.z += dt * 1.8;
-            });
           }
           if (window.__v43Memories) {
             window.__v43Memories.list.forEach((m) => {

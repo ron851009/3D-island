@@ -18,6 +18,7 @@ const state = {
         camYaw: -0.05,
         camPitch: 0.088,
         camDist: 11.2,
+        camZoom: 1,
         targetSkyMix: 0,
         currentSkyMix: 0,
         skyMode: 'auto', // 'auto' | 'sunset' | 'dusk' | 'night'
@@ -547,7 +548,7 @@ function clearTravel55(resetAll=false){
         state.grounded=true;state.airTime=0;state.jumpsLeft=2;
         state._smoothCamTarget=null;state.vel.set(0,0,0);
         playerGroup.visible=true;gliderGroup.visible=false;
-        input.keys={};input.joyX=input.joyY=0;camTouchId=null;hideFloatingJoystick();
+        input.keys={};cancelIslandTouches();
         for(const el of [petBtn,giftBtn,fishBtn,actionPromptEl])if(el)el.style.display='none';
         if(resetAll){
           state.cinematicTimer=0;state.cinematicBurstDone=false;
@@ -574,6 +575,7 @@ function resetGame() {
         state.camYaw = -0.05;
         state.camPitch = 0.088;
         state.camDist = 11.2;
+        state.camZoom = 1;
         state.gliding = false;
         state.targetSkyMix = 0;
         shardCountEl.textContent = `0/${TOTAL_SHARDS}`;

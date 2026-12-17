@@ -66,27 +66,117 @@ function flushJoystickKnob() {
         joyKnobDirty = false;
         joyKnob.style.transform = `translate(${input.joyX * joyMax}px, ${input.joyY * joyMax}px)`;
       }
+let camTouchId = null;
+const lastCamTouch = { x: 0, y: 0, sensX: 0, sensY: 0 };
+const tapStart = { x: 0, y: 0, t: 0, moved: false, paired: false };
+const joyOrigin = { x: 0, y: 0 };
+let pinch = null;
+function startCameraTouch(id,x,y) {
+        camTouchId = id;
+        lastCamTouch.x = tapStart.x = x;
+        lastCamTouch.y = tapStart.y = y;
+        const refDim = Math.max(320, Math.min(window.innerWidth,window.innerHeight));
+        lastCamTouch.sensX = 2.6 / refDim;
+        lastCamTouch.sensY = 2.0 / refDim;
+        tapStart.t = performance.now();
+        tapStart.moved = tapStart.paired = false;
+      }
+function cancelIslandTouches() {
+        pinch = null;
+        camTouchId = null;
+        hideFloatingJoystick();
+      }
+function pinchSpan() {
+        return Math.max(20, Math.hypot(lastCamTouch.x - pinch.x, lastCamTouch.y - pinch.y));
+      }
+canvas.addEventListener('touchstart', (e) => {
+        if (!state.started || state.cinematicTimer > 0) return;
+        audio.init();
+        const width = window.innerWidth, height = window.innerHeight;
+        const canMove = !currentView() || state.sailing;
+        // A two-thumb grip uses the lower left corner for walking. A pair
+        // placed together near the middle may straddle the floating stick zone.
+        const thumb = (x,y) => x < width * .32 && y > height * .55;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (pinch) break;
+          const t = e.changedTouches[i], x = t.clientX, y = t.clientY;
+          const moveZone = canMove && x < width * .46 && y > height * .34;
+          if (camTouchId === null && joyTouchId !== null && !joyMoved &&
+              performance.now() - joyStartT < 220 && (moveZone || !thumb(joyOrigin.x,joyOrigin.y))) {
+            startCameraTouch(joyTouchId,joyOrigin.x,joyOrigin.y);
+            hideFloatingJoystick();
+          } else if (moveZone && joyTouchId === null &&
+                     (camTouchId === null || thumb(x,y) || (!tapStart.paired && performance.now() - tapStart.t > 220))) {
+            joyTouchId = t.identifier;
+            joyOrigin.x = x; joyOrigin.y = y;
+            joyStartT = performance.now();
+            joyMoved = false;
+            showFloatingJoystick(x,y,width,height);
+            continue;
+          }
+          if (camTouchId === null) {
+            startCameraTouch(t.identifier,x,y);
+          } else {
+            // Track only canvas touches. Holding Jump or tapping a HUD button
+            // must not count as a second finger, even if TouchList is reordered.
+            pinch = {id:t.identifier,x,y,active:false};
+            pinch.span = pinchSpan();
+            tapStart.paired = true;
+            if (e.cancelable) e.preventDefault();
+          }
+        }
+      }, { passive: false });
 window.addEventListener('touchmove', (e) => {
         if (joyTouchId === null && camTouchId === null) return;
+        let zoomMoved = false;
         for (let i = 0; i < e.changedTouches.length; i++) {
           const t = e.changedTouches[i];
           if (t.identifier === joyTouchId) {
             if (typeof islandPerf !== 'undefined') islandPerf.touch(e.timeStamp);
             updateJoystick(t.clientX, t.clientY);
+          } else if (pinch && t.identifier === pinch.id) {
+            pinch.x = t.clientX;
+            pinch.y = t.clientY;
+            zoomMoved = true;
           } else if (t.identifier === camTouchId) {
             const dx = t.clientX - lastCamTouch.x;
-            if (typeof islandPerf !== 'undefined') islandPerf.touch(e.timeStamp, dx !== 0);
             const dy = t.clientY - lastCamTouch.y;
             lastCamTouch.x = t.clientX;
             lastCamTouch.y = t.clientY;
+            if (pinch) { zoomMoved = true; continue; }
+            if (!tapStart.moved && Math.hypot(t.clientX-tapStart.x,t.clientY-tapStart.y)>=14)
+              tapStart.moved = true;
+            if (typeof islandPerf !== 'undefined') islandPerf.touch(e.timeStamp, dx !== 0);
             state.camYaw -= dx * lastCamTouch.sensX;
             state.camPitch = Math.max(-0.18, Math.min(1.28, state.camPitch + dy * lastCamTouch.sensY));
           }
+        }
+        // Sample after both coordinates have been updated. At the limits
+        // keep tracking finger spacing so reversing direction works at once.
+        if (zoomMoved) {
+          const span = pinchSpan();
+          if (!pinch.active && Math.abs(span - pinch.span) < 4) return;
+          if (typeof islandPerf !== 'undefined') islandPerf.touch(e.timeStamp);
+          if (state.cinematicTimer <= 0)
+            state.camZoom = THREE.MathUtils.clamp(state.camZoom * span / pinch.span, .75, 2.25);
+          pinch.span = span;
+          pinch.active = true;
         }
       }, { passive: true, capture: true });
 window.addEventListener('touchend', (e) => {
         for (let i = 0; i < e.changedTouches.length; i++) {
           const t = e.changedTouches[i];
+          if (pinch && (t.identifier === camTouchId || t.identifier === pinch.id)) {
+            // The remaining finger resumes orbit at its own current location.
+            if (t.identifier === camTouchId) {
+              camTouchId = pinch.id;
+              lastCamTouch.x = pinch.x;
+              lastCamTouch.y = pinch.y;
+            }
+            if (pinch.active && Math.abs(state.camZoom - 1) < .025) state.camZoom = 1;
+            pinch = null;
+            continue;
+          }
           if (t.identifier === joyTouchId) {
             const wasTap = !joyMoved && (performance.now() - joyStartT < 360);
             const tapX = t.clientX;
@@ -100,44 +190,16 @@ window.addEventListener('touchend', (e) => {
             const tapDist = Math.hypot(t.clientX - tapStart.x, t.clientY - tapStart.y);
             const tapDur = performance.now() - tapStart.t;
             camTouchId = null;
-            if (tapDist < 14 && tapDur < 400 && typeof handleBuildCanvasTap === 'function') {
+            if (!tapStart.paired && !tapStart.moved && tapDist < 14 && tapDur < 400 && typeof handleBuildCanvasTap === 'function') {
               handleBuildCanvasTap(t.clientX, t.clientY);
             }
           }
         }
       });
-window.addEventListener('touchcancel', () => {
-        camTouchId = null;
-        hideFloatingJoystick();
-      });
-let camTouchId = null;
-const lastCamTouch = { x: 0, y: 0, sensX: 0, sensY: 0 };
-const tapStart = { x: 0, y: 0, t: 0 };
-canvas.addEventListener('touchstart', (e) => {
-        if (!state.started) return;
-        audio.init();
-        const width = window.innerWidth, height = window.innerHeight;
-        for (let i = 0; i < e.changedTouches.length; i++) {
-          const t = e.changedTouches[i];
-          const inLeftMoveZone = (t.clientX < width * 0.46) && (t.clientY > height * 0.34);
-          if ((!currentView() || state.sailing) && inLeftMoveZone && joyTouchId === null) {
-            joyTouchId = t.identifier;
-            joyStartT = performance.now();
-            joyMoved = false;
-            showFloatingJoystick(t.clientX, t.clientY, width, height);
-          } else if (camTouchId === null) {
-            camTouchId = t.identifier;
-            lastCamTouch.x = t.clientX;
-            lastCamTouch.y = t.clientY;
-            const refDim = Math.max(320, Math.min(width, height));
-            lastCamTouch.sensX = 2.6 / refDim;
-            lastCamTouch.sensY = 2.0 / refDim;
-            tapStart.x = t.clientX;
-            tapStart.y = t.clientY;
-            tapStart.t = performance.now();
-          }
-        }
-      }, { passive: true });
+window.addEventListener('touchcancel', cancelIslandTouches);
+window.addEventListener('blur', cancelIslandTouches);
+window.addEventListener('pagehide', cancelIslandTouches);
+document.addEventListener('visibilitychange', () => { if (document.hidden) cancelIslandTouches(); });
 let mouseDragging = false;
 const lastMouse = { x: 0, y: 0 };
 const mouseTapStart = { x: 0, y: 0, t: 0 };

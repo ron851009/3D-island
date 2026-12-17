@@ -393,14 +393,12 @@ const fireflyMat = new THREE.PointsMaterial({
       });
 const fireflies = new THREE.Points(fireflyGeo, fireflyMat);
 scene.add(fireflies);
+// The two mainland launches overlook the falls and the west coast.
+// The third column belongs to the outlying Coral Island across the bridge.
 const updraftSpecs = [
-        { x: -24, z: -4, height: 22 },
-        { x: 10, z: 6, height: 20 },
-        { x: 30, z: 8, height: 20 },
-        { x: -8, z: -24, height: 24 },
-        { x: -10, z: -61, height: 26 },
-        { x: 25, z: 60, height: 24 },
-        { x: -93, z: 14, height: 26 }
+        { x: -10, z: -61, height: 26, phase: 4 },
+        { x: 25, z: 60, height: 24, phase: 5 },
+        { x: -93, z: 14, height: 26, phase: 6 }
       ];
 const updrafts = [];
 const updraftRingGeo = new THREE.TorusGeometry(2.1, 0.06, 6, 20);
@@ -424,7 +422,7 @@ updraftSpecs.forEach((u) => {
           rings.push(ring);
         }
         scene.add(g);
-        updrafts.push({ x: u.x, z: u.z, baseY, height: u.height, rings });
+        updrafts.push({ ...u, baseY, rings });
       });
 const fxParticles = [];
 const fxRings = [];

@@ -570,30 +570,6 @@ window.__v42Tide = {
         x: TIDE_X, z: TIDE_Z, r: 5.2, group: tideSandbarGroup, chest: tideChest,
         isLow: true, chestReady: true, lastIsLow: true
       };
-const v42UpdraftVisuals = [];
-[
-        { x: -16, z: -24, height: 28 },
-        { x: 12, z: -26, height: 30 },
-        { x: 24, z: 10, height: 26 }
-      ].forEach((u) => {
-        const baseY = treeGround(u.x, u.z);
-        const ug = new THREE.Group();
-        ug.position.set(u.x, baseY, u.z);
-        const rings = [];
-        for (let ri = 0; ri < 3; ri++) {
-          const rm = new THREE.Mesh(
-            new THREE.TorusGeometry(2.3 + ri * 0.28, 0.08, 6, 20),
-            new THREE.MeshBasicMaterial({ color: 0xffe49c, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false })
-          );
-          rm.rotation.x = Math.PI / 2;
-          rm.position.y = ri * 4.5;
-          ug.add(rm);
-          rings.push(rm);
-        }
-        scene.add(ug);
-        if (typeof updrafts !== 'undefined') updrafts.push({ x: u.x, z: u.z, baseY, height: u.height, rings });
-        v42UpdraftVisuals.push({ group: ug, rings, height: u.height });
-      });
 const SHRINE_KEY = 'sunset_island_v42_shrines';
 let savedShrines = [];
 try { savedShrines = JSON.parse(trialStorage.getItem(SHRINE_KEY) || '[]'); } catch (e) {}
