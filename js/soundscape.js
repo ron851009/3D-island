@@ -172,7 +172,7 @@ class IslandSoundscape {
     if(!this.data)return false;
     const material=wet?'wet':this.surface(state.pos);
     this.left=!this.left;
-    this.one(material,wet ? .117 :.091,this.left?-.055:.055,.928+.144*this.random());
+    this.one(material,(wet ? .117 : .091)*.60,this.left?-.055:.055,.928+.144*this.random());
     return true
   }
   gull(){
@@ -220,7 +220,7 @@ class IslandSoundscape {
       }else if(a.mode==='eat'||VillaLife.serving){
         this.nearby('dish',b.x,b.y,b.z,8,.066*g,1.28,2.5)
       }else if(a.mode==='walk'||a.mode==='run'){
-        this.nearby(this.surface(b),b.x,b.y,b.z,5,.042*g,.41,.15,'family')
+        this.nearby(this.surface(b),b.x,b.y,b.z,5,.042*g*.78,.41,.15,'family')
       }
     }
   }
@@ -230,7 +230,7 @@ class IslandSoundscape {
     const {x,y,z}=dog.mesh.position,mode=dog.mode;
     const g=(inside===Villa.inside(x-Villa.X,z-Villa.Z)?1:.20);
     if(mode==='run'||mode==='walk'){
-      this.nearby('paw',x,y,z,6,.088*g,mode==='run' ? .14 :.25,.044)
+      this.nearby('paw',x,y,z,6,.088*g*.78,mode==='run' ? .14 :.25,.044)
     }
     if((mode==='play'&&this.lastDog!=='play')||(dog.job==='welcome'&&this.lastDog!=='welcome')){
       this.nearby('bark',x,y,z,10,.107*g,10,5)

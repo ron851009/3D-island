@@ -148,18 +148,19 @@ function renderJournal() {
           });
           journalBodyEl.appendChild(grid);
         } else if (currentJournalTab === 'fish') {
-          const gotSpecies = Object.keys(state.fishLog).length;
+          const species=[...FISH_CATCHES,festivalCatch,...Object.values(WEATHER_LEGENDS).filter(f=>state.fishLog[f.id])];
+          const gotSpecies = species.filter(f=>state.fishLog[f.id]).length;
           const summary = document.createElement('div');
           summary.className = 'j-item';
-          summary.innerHTML = `<div class="j-item-title">🎣 海釣圖鑑（已收集 ${gotSpecies}/${FISH_CATCHES.length} 種）</div><div class="j-item-sub">靠近水邊或停船於海面即可拋竿，釣起的魚會打包成小點心餵食花貓與動物。</div>`;
+          summary.innerHTML = `<div class="j-item-title">🎣 海釣圖鑑（已收集 ${gotSpecies}/${species.length} 種）</div><div class="j-item-sub">靠近水邊或停船於海面即可拋竿，釣起的魚會打包成小點心餵食花貓與動物。</div>`;
           journalBodyEl.appendChild(summary);
           const grid = document.createElement('div');
           grid.className = 'j-grid';
-          FISH_CATCHES.forEach((f) => {
+          species.forEach((f) => {
             const rec = state.fishLog[f.id];
             const card = document.createElement('div');
             card.className = 'j-item' + (rec ? '' : ' locked');
-            card.innerHTML = `<div class="j-item-title">${f.icon} ${rec ? f.name : '？？？'}</div><div class="j-item-sub">${rec ? `最長 ${rec.maxCm} cm（${rec.count} 尾）<br>${f.desc}` : '在夕陽海域拋竿試試手氣吧！'}</div>`;
+            card.innerHTML = `<div class="j-item-title">${f.icon} ${rec ? f.name : '？？？'}</div><div class="j-item-sub">${rec ? `最長 ${rec.maxCm} cm（${rec.count} 尾）<br>${f.desc}` : f===festivalCatch?'在島上活動參加海灣釣魚祭。':'在夕陽海域拋竿試試手氣吧！'}</div>`;
             grid.appendChild(card);
           });
           journalBodyEl.appendChild(grid);

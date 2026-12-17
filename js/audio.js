@@ -423,9 +423,9 @@ class IslandAudio {
         playFootstep(inWater) {
           if (!this.audible() || this.field.step(inWater)) return;
           if (inWater) {
-            this._playTone(210 + Math.random() * 80, 0.14, 'sine', 0.07, this.sfxGain, 0.01);
+            this._playTone(210 + Math.random() * 80, 0.14, 'sine', 0.042, this.sfxGain, 0.01);
           } else {
-            this._playTone(95 + Math.random() * 35, 0.07, 'triangle', 0.055, this.sfxGain, 0.005);
+            this._playTone(95 + Math.random() * 35, 0.07, 'triangle', 0.033, this.sfxGain, 0.005);
           }
         }
 

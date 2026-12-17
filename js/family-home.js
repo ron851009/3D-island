@@ -224,7 +224,19 @@ const islandFamily=(()=>{
  function blocked(){return !state.started||state.buildMode||state.cinematicTimer>0||isVistaBarBlockedByUI()}
  function vehicle(){return state.ferrisRiding||state.sailing||state.trainRiding||state.balloonRiding}
  function safe(){return !blocked()&&!vehicle()&&!state.inWater&&state.grounded&&!state.gliding&&state.fishingPhase==='idle'&&!state.sittingSpot}
- function dismiss(){invite.hidden=true;callEnd=0;callAt=clock+480}
+ const visits=['meal','walk','ball','sunset','picnic','photo'];
+ const calls={
+   meal:['媽媽喊妳吃飯囉！','回家吃飯'],walk:['爸爸想陪妳走走。','一起散步'],ball:['熊熊叼著球在等妳。','回家玩球'],
+   sunset:['爸爸想去西岸看夕陽。','去西岸'],picnic:['媽媽備好野餐籃了。','去花田'],photo:['今天要不要拍張全家福？','去花田']
+ };
+ let nextVisit=0,calling='meal',distance=0,strolling=false;
+ function stroll(){
+   if(!safe())return;
+   if(follow!=='dad'&&follow!=='mom')choose('dad');
+   strolling=true;distance=0;
+   showToast('跟'+names[follow]+'在戶外走一小段路，慢慢來。',3000);
+ }
+ function dismiss(){invite.hidden=true;callEnd=0;callAt=clock+300}
  function finish(done){
    if(!activity)return;
    if(done){
@@ -245,6 +257,7 @@ const islandFamily=(()=>{
    close();
    if(blocked())return;
    finish(false);follow=id===follow?'':id;
+   distance=0;strolling=false;
    if(follow)islandPost.mark('follow');
    remember();
    showToast(!follow?names[id]+'先回家了':vehicle()||state.inWater||state.gliding?names[follow]+'會在落地後跟上':names[follow]+'來陪妳探險了',2150);
@@ -277,7 +290,8 @@ const islandFamily=(()=>{
  by('next').addEventListener('click',()=>choose(ids[(ids.indexOf(follow)+1)%3]));
  by('x').addEventListener('click',close);
  for(const id of ids)by(id).addEventListener('click',()=>choose(id));
- for(const id of ['meal','yes','ball'])by(id).addEventListener('click',()=>gather(id==='ball'?'ball':'meal'));
+ by('yes').addEventListener('click',()=>{if(invite.hidden)return;dismiss();islandFete.start(calling)});
+ for(const id of ['meal','ball'])by(id).addEventListener('click',()=>gather(id==='ball'?'ball':'meal'));
  by('later').addEventListener('click',dismiss);
  function avoid(inside){
    // Give the player priority. A passing family member sidesteps a resting one.
@@ -330,7 +344,9 @@ const islandFamily=(()=>{
    if(!yard)return;
    if(callEnd&&(clock>=callEnd||hide||!safe()||!panel.hidden||menuDropdownEl.classList.contains('open')||vistaPanel.classList.contains('open')))dismiss();
    if(!callEnd&&!activity&&clock>=callAt&&safe()&&panel.hidden&&!menuDropdownEl.classList.contains('open')&&!vistaPanel.classList.contains('open')){
-     by('call').textContent=meals%2?'爸爸喊妳吃飯囉！':'媽媽喊妳吃飯囉！';
+     calling=visits[nextVisit++%visits.length];
+     by('call').textContent=calling==='meal'&&meals%2?'爸爸喊妳吃飯囉！':calls[calling][0];
+     by('yes').textContent=calls[calling][1];
      invite.hidden=false;callEnd=clock+18;
    }
  }
@@ -487,7 +503,7 @@ const islandFamily=(()=>{
      const beat=shared%19;
      if(beat>1&&beat<4.2){remark=dad;dad.line='小番茄洗好了，要切一半嗎？'}
      if(beat>4.6&&beat<8){remark=mom;mom.line='留兩顆，等她回來擺小兔子。'}
-     if(remark){
+     if(remark===dad||remark===mom){
        const j=remark.j;
        j.head.rotation.y-=.54*sin((beat>4.5?beat-4.6:beat-1)*.92);
        j.mouth.scale.y*=1.27+.27*sin(beat*15)
@@ -642,6 +658,8 @@ const islandFamily=(()=>{
      turn(a,welcome?yaw:facing,dt);a.wait+=dt;mode=task;
      if(job&&abs(angle((welcome?yaw:facing)-a.mesh.rotation.y))<.33)a.job=job;
      if(welcome&&a.wait<.84)mode='play';
+     if(welcome&&d<2.4&&a.wait>=.84){mode='sit';look=.36*sin(a.wait*3)}
+     if(welcome&&d<3&&a.wait<1.85){remark=a;a.line='熊熊在門口等妳回來。'}
      if(task==='sleep'){p.y+=(y+.126-p.y)*min(1,dt*11);if(d<1.24)mode='sit'}
      if(task==='play'&&!person)ball.rotation.x=-sin(5*a.wait);
      if(task==='wave'||task==='sit')look=clamp(angle(yaw-a.mesh.rotation.y),-.51,.51);
@@ -694,7 +712,16 @@ const islandFamily=(()=>{
    if(a.wait>.32)turn(a,yaw,dt);
    let mode=d>.003?(d>dt*2.15?'run':'walk'):'idle';
    if(a.wait>.55){
-     if(dog)mode=state.emote==='dance'?'play':a.wait%11<2?'sniff':'sit';
+     if(dog){
+       const wantsBall=a.wait>3&&a.wait<5&&!state.emote;
+       mode=state.emote==='sit'||state.sittingSpot?(a.wait>6?'sleep':'sit'):
+           wantsBall||state.emote==='dance'?'play':a.wait%11<2?'sniff':'sit';
+       if(wantsBall){remark=a;a.line='熊熊趴低前腳，想跟妳玩球。'}
+       if(state.emote==='wave'||dist<1.15&&mode==='sit'){
+         mode='sit';a.nuzzle=true;
+         remark=a;a.line='熊熊歪著頭，把耳朵湊了過來。';
+       }
+     }
      else if(state.emote==='dance'||state.emote==='wave')mode=state.emote;
      else if(state.sittingSpot||state.emote==='sit')mode='sit';
      else if(dist<1.22)mode='hug';
@@ -750,6 +777,7 @@ const islandFamily=(()=>{
  function update(t,dt){
    remark=null;
    for(const a of actors)a.job='';
+   family.pup.nuzzle=false;
    if(VillaLife.serving){
      prev.copy(state.pos);can.visible=false;
      hidePrep();
@@ -761,6 +789,15 @@ const islandFamily=(()=>{
    const p=state.pos,inside=state.inHouse,near=!inside&&hypot(p.x+91,p.z-83)<43;
    const step=hypot(prev.x-p.x,prev.z-p.z),speed=step/max(.001,dt);
    prev.copy(p);room.visible=inside;if(yard)yard.visible=near;
+   if(islandFete.active){
+     can.visible=false;hidePrep();family.dad.spoon.visible=family.mom.spoon.visible=false;
+     islandFete.pose(t,dt);return;
+   }
+   if((follow==='dad'||follow==='mom')&&(strolling||!islandPost.met('ramble'))&&!inside&&safe()&&
+      !activity&&step>.001&&step<.78&&family[follow].mesh.visible&&family[follow].mesh.position.distanceToSquared(p)<28){
+     distance+=step;
+     if(distance>=18){strolling=false;islandPost.mark('ramble');showToast(names[follow]+'停下來，指著遠處的帆船。這段散步收進相簿了。',3000)}
+   }
    if(activity&&(inside||state.buildMode||state.cinematicTimer>0||!state.grounded||state.inWater||state.sittingSpot||state.fishingPhase!=='idle'||vehicle()||state.emote||hypot(p.x-table.x,p.z-table.z-(focus?-1.035:1.52))>.18))finish(false);
    if(activity&&clock-since>(focus?10:10.2))finish(true);
    if(near||atGate)arrival(p);
@@ -853,7 +890,7 @@ const islandFamily=(()=>{
  function hidePrep(){
    if(kitchen)kitchen.visible=spoon.visible=greens.visible=false
  }
- return {actors,hidePrep,get remark(){return remark},get thrownBall(){return activity==='ball'?ball:null},get busy(){return !!activity},feed,nodes,adj,clearLine,update,reserved,route,plan,choose,gather,get hasPhoto(){return meals>0},get layers(){return {room,yard,portrait}},banquet(done){
+ return {actors,hidePrep,close,stroll,get remark(){return remark},get thrownBall(){return activity==='ball'?ball:null},get busy(){return !!activity},feed,nodes,adj,clearLine,update,reserved,route,plan,choose,gather,get hasPhoto(){return meals>0},get layers(){return {room,yard,portrait}},banquet(done){
     if(done){meals++;remember();callAt=clock+480}
     for(const a of Object.values(family)){a.trip='';a.path=null;a.wait=0;if(a.spoon)a.spoon.visible=false}
  },get closeView(){return focus},get members(){return family},get status(){return {follow,activity,meals,games,table,bed,clock}}};

@@ -1307,7 +1307,7 @@ function animate(now) {
         const targetFov = baseFov + glideBoost;
         // Optical zoom leaves the orbit, terrain clearance and room walls alone.
         // Compose it with the glide FOV and update the projection at most once.
-        const targetZoom = state.cinematicTimer > 0 ? 1 : state.camZoom;
+        const targetZoom = islandFete.active ? camera.zoom : state.cinematicTimer > 0 ? 1 : state.camZoom;
         const changingFov = Math.abs(camera.fov - targetFov) > .08;
         if (changingFov || camera.zoom !== targetZoom) {
           if (changingFov) camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 5.2);
@@ -1804,7 +1804,7 @@ function animate(now) {
 
         // V20 Wave 3: Giant Starlight Ocean Whale + Song + Beach Shell Auto-Collect
         whaleState.angle += dt * 0.042;
-        const distToWhale=swimWhale(whaleState.angle);
+        const distToWhale=swimWhale(islandFete.whaleAngle(whaleState.angle));
         const {x:wx,z:wz}=whaleGroup.position;
         if (whaleTailPivot) whaleTailPivot.rotation.x = Math.sin(elapsed * 2.4) * 0.34;
         if (whaleState.songCooldown > 0) whaleState.songCooldown -= dt;
@@ -2451,76 +2451,86 @@ function animate(now) {
           return;
         }
 
-        // Smooth cinematic camera pull-back when sitting/riding, or cozy close-up inside house!
-        const homeView=VillaCamera.track(state,dt);
-        const desiredCamDist = VillaLife.range() || homeView.range || (islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2);
-        if(!state._smoothCamTarget)state.camDist=desiredCamDist;
-        else if(homeView.active&&!state.sittingSpot&&!islandFamily.closeView){
-          const change=(desiredCamDist-state.camDist)*(1-Math.exp(-3.65*dt));
-          state.camDist+=THREE.MathUtils.clamp(change,-3.65*dt,3.65*dt);
-        }else state.camDist += (desiredCamDist - state.camDist) * Math.min(1, dt * 3.5);
+        // A visit owns one camera pass. Test occlusion from the lens that
+        // will actually render, and keep the exploration zoom untouched.
+        if (islandFete.active) {
+          if (measure) mark = performance.now();
+          islandFete.frame(dt);
+          updateTowerFade(null,dt);
+          updateVistaOccluders(dt);
+          if (measure) measure.occlusion += performance.now() - mark;
+        } else {
+          // Smooth cinematic camera pull-back when sitting/riding, or cozy close-up inside house!
+          const homeView=VillaCamera.track(state,dt);
+          const desiredCamDist = VillaLife.range() || homeView.range || (islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2);
+          if(!state._smoothCamTarget)state.camDist=desiredCamDist;
+          else if(homeView.active&&!state.sittingSpot&&!islandFamily.closeView){
+            const change=(desiredCamDist-state.camDist)*(1-Math.exp(-3.65*dt));
+            state.camDist+=THREE.MathUtils.clamp(change,-3.65*dt,3.65*dt);
+          }else state.camDist += (desiredCamDist - state.camDist) * Math.min(1, dt * 3.5);
 
-        // V39: Smooth Third-Person Camera Target (eliminates micro vertical jitter on uneven hills!)
-        const newTarget = !state._smoothCamTarget;
-        if (newTarget) {
-          state._smoothCamTarget = new THREE.Vector3(state.pos.x, homeView.aim, state.pos.z);
+          // V39: Smooth Third-Person Camera Target (eliminates micro vertical jitter on uneven hills!)
+          const newTarget = !state._smoothCamTarget;
+          if (newTarget) {
+            state._smoothCamTarget = new THREE.Vector3(state.pos.x, homeView.aim, state.pos.z);
+          }
+          const camFollowXZ = Math.min(1, dt * 18);
+          const camFollowY = homeView.active ? 1-Math.exp(-dt*10) : Math.min(1, dt * 11);
+          if (Math.hypot(state.pos.x - state._smoothCamTarget.x, state.pos.z - state._smoothCamTarget.z) > 12) {
+            state._smoothCamTarget.set(state.pos.x, homeView.aim, state.pos.z);
+          } else {
+            state._smoothCamTarget.x += (homeView.x - state._smoothCamTarget.x) * camFollowXZ;
+            state._smoothCamTarget.z += (homeView.z - state._smoothCamTarget.z) * camFollowXZ;
+            state._smoothCamTarget.y += (homeView.aim - state._smoothCamTarget.y) * camFollowY;
+          }
+          const camTarget = state._smoothCamTarget;
+          if(islandFamily.closeView){camTarget.y=state.pos.y+.79;camTarget.z=state.pos.z+.87;}
+          if(state.balloonRiding)camTarget.set(state.pos.x,state.pos.y+4.8,state.pos.z);
+          if(state.ferrisRiding)camTarget.set(state.pos.x,state.pos.y+.68,state.pos.z);
+          // A water landing or a sudden step can leave the smoothed aim below
+          // the surface. Avoid turning that small gap into a near-vertical view.
+          if(!state.inHouse)camTarget.y=Math.max(camTarget.y,cameraFloor(camTarget.x,camTarget.z)+.96);
+          // Keep following the same pivot at wall edges. Occluders change
+          // opacity independently, never the lag or radius of the orbit.
+          const lastPivot=state._hillPivot;
+          const resetOrbit=newTarget||!lastPivot||lastPivot.distanceToSquared(camTarget)>144||state._boomYaw===undefined;
+          if(resetOrbit){
+            state._boomYaw=state.camYaw;
+            state._boomPitch=state.camPitch;
+            state._boomReach=state.camDist;
+            state._safePitch=undefined;
+          }else{
+            const quickOrbit = typeof islandLightFeel !== 'undefined' && islandLightFeel && state.started &&
+              !state.inHouse && !state.sittingSpot && !state.ferrisRiding && !state.trainRiding && !state.balloonRiding && !state.sailing;
+            const turn=state.camYaw-state._boomYaw,alpha=1-Math.exp(-dt*(quickOrbit ? 30 : 12));
+            state._boomYaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*alpha;
+            state._boomPitch+=(state.camPitch-state._boomPitch)*alpha;
+          }
+          if(!lastPivot)state._hillPivot=camTarget.clone();
+          else lastPivot.copy(camTarget);
+          const orbitPitch=VillaCamera.pitch(state._boomPitch,homeView,dt,resetOrbit);
+          const horizDist = Math.cos(orbitPitch) * state.camDist;
+          const vertDist = Math.sin(orbitPitch) * state.camDist;
+          const desiredCam = new THREE.Vector3(
+            camTarget.x + Math.sin(state._boomYaw) * horizDist,
+            camTarget.y + vertDist,
+            camTarget.z + Math.cos(state._boomYaw) * horizDist
+          );
+          if (measure) mark = performance.now();
+          let camClipDebug = null;
+          if (state.inHouse) {
+            state._safePitch=undefined;
+            camera.position.copy(desiredCam);
+          } else {
+            camera.position.copy(desiredCam);
+            camClipDebug=clampCameraAgainstObstacles(camTarget,camera.position,dt,homeView.onDeck);
+          }
+          const shownTarget=VillaLife.camera(camTarget,dt,resetOrbit);
+          updateTowerFade(shownTarget,dt);
+          updateVistaOccluders(dt);
+          if (measure) measure.occlusion += performance.now() - mark;
+          if (debugVisEnabled) updateDebugVisualizer(camTarget, desiredCam, camClipDebug);
         }
-        const camFollowXZ = Math.min(1, dt * 18);
-        const camFollowY = homeView.active ? 1-Math.exp(-dt*10) : Math.min(1, dt * 11);
-        if (Math.hypot(state.pos.x - state._smoothCamTarget.x, state.pos.z - state._smoothCamTarget.z) > 12) {
-          state._smoothCamTarget.set(state.pos.x, homeView.aim, state.pos.z);
-        } else {
-          state._smoothCamTarget.x += (homeView.x - state._smoothCamTarget.x) * camFollowXZ;
-          state._smoothCamTarget.z += (homeView.z - state._smoothCamTarget.z) * camFollowXZ;
-          state._smoothCamTarget.y += (homeView.aim - state._smoothCamTarget.y) * camFollowY;
-        }
-        const camTarget = state._smoothCamTarget;
-        if(islandFamily.closeView){camTarget.y=state.pos.y+.79;camTarget.z=state.pos.z+.87;}
-        if(state.balloonRiding)camTarget.set(state.pos.x,state.pos.y+4.8,state.pos.z);
-        if(state.ferrisRiding)camTarget.set(state.pos.x,state.pos.y+.68,state.pos.z);
-        // A water landing or a sudden step can leave the smoothed aim below
-        // the surface. Avoid turning that small gap into a near-vertical view.
-        if(!state.inHouse)camTarget.y=Math.max(camTarget.y,cameraFloor(camTarget.x,camTarget.z)+.96);
-        // Keep following the same pivot at wall edges. Occluders change
-        // opacity independently, never the lag or radius of the orbit.
-        const lastPivot=state._hillPivot;
-        const resetOrbit=newTarget||!lastPivot||lastPivot.distanceToSquared(camTarget)>144||state._boomYaw===undefined;
-        if(resetOrbit){
-          state._boomYaw=state.camYaw;
-          state._boomPitch=state.camPitch;
-          state._boomReach=state.camDist;
-          state._safePitch=undefined;
-        }else{
-          const quickOrbit = typeof islandLightFeel !== 'undefined' && islandLightFeel && state.started &&
-            !state.inHouse && !state.sittingSpot && !state.ferrisRiding && !state.trainRiding && !state.balloonRiding && !state.sailing;
-          const turn=state.camYaw-state._boomYaw,alpha=1-Math.exp(-dt*(quickOrbit ? 30 : 12));
-          state._boomYaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*alpha;
-          state._boomPitch+=(state.camPitch-state._boomPitch)*alpha;
-        }
-        if(!lastPivot)state._hillPivot=camTarget.clone();
-        else lastPivot.copy(camTarget);
-        const orbitPitch=VillaCamera.pitch(state._boomPitch,homeView,dt,resetOrbit);
-        const horizDist = Math.cos(orbitPitch) * state.camDist;
-        const vertDist = Math.sin(orbitPitch) * state.camDist;
-        const desiredCam = new THREE.Vector3(
-          camTarget.x + Math.sin(state._boomYaw) * horizDist,
-          camTarget.y + vertDist,
-          camTarget.z + Math.cos(state._boomYaw) * horizDist
-        );
-        if (measure) mark = performance.now();
-        let camClipDebug = null;
-        if (state.inHouse) {
-          state._safePitch=undefined;
-          camera.position.copy(desiredCam);
-        } else {
-          camera.position.copy(desiredCam);
-          camClipDebug=clampCameraAgainstObstacles(camTarget,camera.position,dt,homeView.onDeck);
-        }
-        const shownTarget=VillaLife.camera(camTarget,dt,resetOrbit);
-        updateTowerFade(shownTarget,dt);
-        updateVistaOccluders(dt);
-        if (measure) measure.occlusion += performance.now() - mark;
-        if (debugVisEnabled) updateDebugVisualizer(camTarget, desiredCam, camClipDebug);
 
         islandDay.caption();
         // Float frameless lore whisper gently right above the traveler's head!
@@ -2539,9 +2549,13 @@ function animate(now) {
         if (measure) {
           measure.sectors = performance.now() - mark;
           islandPerf.beginRender();
-          try { renderer.render(scene, camera); }
-          finally { islandPerf.endFrame(); }
-        } else {
+        }
+        if(islandFete.active)islandFete.guests();
+        try {
           renderer.render(scene, camera);
+          if(islandFete.active)islandFete.expose();
+        } finally {
+          if(islandFete.active)islandFete.restore();
+          if(measure)islandPerf.endFrame();
         }
       }

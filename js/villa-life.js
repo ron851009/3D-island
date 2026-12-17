@@ -353,7 +353,8 @@ const VillaLife=(()=>{
         ['相簿 · 一頓飯的時間','一起吃飯 '+meals+' 次，烤了 '+diary.bakes+' 份披薩。'],
         ['相簿 · 草地上的腳印','陪熊熊玩了 '+games+' 場球，盪過 '+diary.swing+' 次鞦韆。'],
         ['相簿 · 窗外的海','在陽台數了 '+diary.stars+' 次星星，給花澆了 '+diary.garden+' 次水。']];
-       page(...pages[book++%pages.length]);return
+       const [title,line]=pages[book++%pages.length];
+       page(title,line+'　到「家人」翻看回憶相簿。');return
      }
      case 'read':
        gesture('play',-3.43,-3);

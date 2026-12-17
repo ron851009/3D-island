@@ -4,6 +4,8 @@
 const islandPost=window.islandPost=(()=>{
   const {jobs,keepsakes,chats}=islandLetters;
   const byOwner=new Map(NPC_QUESTS.map(q=>[q.npcId,q]));
+  for(const [npcId,npcName,icon] of [['dad','爸爸','🧣'],['mom','媽媽','🌼'],['pup','熊熊','🐾']])
+    byOwner.set(npcId,{npcId,npcName,icon,family:true});
   const stamps=new Map(ISLAND_STAMPS.map(p=>[p.id,p]));
   const districts=new Map([...stamps].map(([k,v])=>[k,v.name]));
   districts.set('train','海灣小火車車站');districts.set('merchant','每日星光商船');
@@ -48,9 +50,13 @@ const islandPost=window.islandPost=(()=>{
     teaSeat:'在水上茶屋入座',wave:'在表情選單揮手',soak:'泡一次露天溫泉',sit:'在表情選單選擇坐下',
     pup:'為熊熊補飼料',ball:'陪熊熊玩完一場球',swing:'在別墅花樹下盪鞦韆',
     oven:'用別墅烤爐做披薩',hearth:'添火或熄滅壁爐',read:'讀一段睡前故事',play:'玩積木、騎木馬或抱小熊',
+    portrait:'拍一張全家福並收進回憶相簿',ramble:'邀爸爸或媽媽同行，在戶外一起步行 18 公尺',afterglow:'和家人一起看夕陽，選一個回家的約定',
+    flotilla:'參加星燈祭，和島民一起放天燈',salvo:'為海灣煙火大會選色並點火',sunny:'在向日葵花季帶蜜蜂飛過三叢花',
+    wishStar:'在流星觀測夜選擇心願，等流星劃過',silver:'參加釣魚祭，成功釣起銀線月鯛',familyPicnic:'與家人分享野餐，替熊熊倒水',pod:'在洄游季看鯨魚浮出海面並聆聽鯨歌',
     atlas:'收齊群島十四枚印章',wish:'完成任何一項海島心願',badge:'獲得一枚成就徽章'
   };
   const check={
+    silver:()=>!!state.fishLog.silver_bream?.count,
     ring:()=>Number.isFinite(glideChallenge.bestTime),lit:()=>state.lighthouseLit,memory:()=>v43Memories.some(m=>m.done),shrine:()=>v42Shrines.some(s=>s.lit),
     meal:()=>islandFamily.status.meals>0,harvest:()=>totalHarvested>0,
     buddy:()=>!!companionState.id,pet:()=>state.animalsFed>0,

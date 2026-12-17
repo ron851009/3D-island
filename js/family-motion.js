@@ -58,6 +58,7 @@ const familyMotion=(()=>{
        (a.look+.133*sin(t*1.67))*(1-nap-nose),(.17*cos(t*1.7)+.07*bow)*(1-nap-nose)+.085*nap);
      j.jaw.rotation.x=(.05+.075*sin(t*9))*(1-nap)+nose*.13;
      j.tongue.scale.setScalar(.002+(.82+.18*sin(t*9))*clamp((.95*run+m.play+.15*smooth((sin(t*1.22)-.78)/.22))*(1-nap-m.sniff-m.sit-m.eat)));
+     if(a.nuzzle){j.head.rotation.z+=.18*sin(t*3.2);j.neck.rotation.x-=.12;j.tail.rotation.y+=.26*sin(t*16)}
      for(const s of sides){
        j['ear'+s].rotation.set(.11*sin(2*p+s*.23)*moving-.38*nap,.1*s,s*(-.12*nap+.16*Math.pow(Math.max(0,sin(t*3+s)),9)));
        for(const front of [true,false]){

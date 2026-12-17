@@ -833,6 +833,12 @@ function updateFriendCounter() {
         friendCountEl.textContent = `🐾 ${total}/6`;
         return total;
       }
+const WEATHER_LEGENDS = {
+  rain: { id: 'rainbow_koi', name: '🌈 彩虹錦鯉王', icon: '👑', minCm: 82, maxCm: 120, desc: '細雨彩虹時才現身的傳說錦鯉王，已游進海灣星光生態池！', legend: true },
+  meteor: { id: 'star_whale_fry', name: '🌌 星夜幻月魚王', icon: '🌟', minCm: 90, maxCm: 135, desc: '流星雨之夜降臨的星辰魚王，已游進海灣星光生態池！', legend: true },
+  firefly: { id: 'firefly_dragon', name: '✨ 螢火金龍魚', icon: '🐉', minCm: 78, maxCm: 112, desc: '伴隨漫天螢火起舞的金色魚王，已游進海灣星光生態池！', legend: true }
+};
+const festivalCatch={id:'silver_bream',name:'銀線月鯛',icon:'🐟',minCm:34,maxCm:57,desc:'背上那道細細的銀線，像茶屋外的月光。'};
 const FISH_CATCHES = [
         { id: 'tai', name: '夕陽鯛魚', icon: '🐟', minCm: 24, maxCm: 48, desc: '鱗片閃著晚霞般的橘金色光芒！' },
         { id: 'butterfly', name: '珊瑚蝶魚', icon: '🐠', minCm: 14, maxCm: 26, desc: '帶著珊瑚海灣的蔚藍條紋，非常有活力！' },
@@ -927,7 +933,8 @@ fishBtn.addEventListener('click', () => {
           spawnExpandingRing(new THREE.Vector3(bp.x, WATER_LEVEL + 0.08, bp.z), 0xffe066, 0.3, 2.6, 0.7);
 
           // Keep the fishing odds. Fill unread slots before repeating a letter.
-          if (Math.random() < 0.32) {
+          const fishingDay=islandFete.fishing;
+          if (!fishingDay && Math.random() < 0.32) {
             const bIdx = islandPost.nextBottle();
             const story = BOTTLE_STORIES[bIdx];
             state.bottlesRead++;
@@ -939,13 +946,8 @@ fishBtn.addEventListener('click', () => {
             awardShellCoins(25);
             showToast('🍾 釣到一封神秘的「漂流瓶」！已收錄手冊（+25 🪙）', 3200);
           } else {
-            const WEATHER_LEGENDS = {
-              rain: { id: 'rainbow_koi', name: '🌈 彩虹錦鯉王', icon: '👑', minCm: 82, maxCm: 120, desc: '細雨彩虹時才現身的傳說錦鯉王，已游進海灣星光生態池！', legend: true },
-              meteor: { id: 'star_whale_fry', name: '🌌 星夜幻月魚王', icon: '🌟', minCm: 90, maxCm: 135, desc: '流星雨之夜降臨的星辰魚王，已游進海灣星光生態池！', legend: true },
-              firefly: { id: 'firefly_dragon', name: '✨ 螢火金龍魚', icon: '🐉', minCm: 78, maxCm: 112, desc: '伴隨漫天螢火起舞的金色魚王，已游進海灣星光生態池！', legend: true }
-            };
             const leg = WEATHER_LEGENDS[state.weatherMode];
-            const c = (leg && Math.random() < 0.38) ? leg : FISH_CATCHES[Math.floor(Math.random() * FISH_CATCHES.length)];
+            const c = fishingDay?festivalCatch:(leg && Math.random() < 0.38) ? leg : FISH_CATCHES[Math.floor(Math.random() * FISH_CATCHES.length)];
             const cm = Math.round(c.minCm + Math.random() * (c.maxCm - c.minCm));
             state.fishCaught++;
             const prev = state.fishLog[c.id] || { count: 0, maxCm: 0 };
@@ -960,6 +962,7 @@ fishBtn.addEventListener('click', () => {
             const rodLv = (typeof v43Upgrades !== 'undefined' ? (v43Upgrades.rod || 0) : 0);
             const fishCoins = Math.round((c.legend ? 85 : (cm >= 40 ? 35 : 20)) * (1 + rodLv * 0.15));
             awardShellCoins(fishCoins);
+            if(fishingDay)islandFete.landed(cm);
             showToast(`${c.icon} 釣到了 ${cm}cm ${c.name}！（+${fishCoins} 🪙・點心 ${cropSnacks} 份）`, 3400);
           }
         }

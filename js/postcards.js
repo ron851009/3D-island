@@ -129,5 +129,22 @@ const islandLetters=(()=>{
       '隔了一年，有群孩子捧著向日葵來敲門。最大的那朵底下掛著一張舊茶單，是我的字。',
       '後來人人都說，第七張椅子留給船長。其實，誰走累了，誰就坐。茶還熱著，妳要不要也坐一會兒？']]
   };
+  // Each outing is repeatable. Its letter, like the original six, pays only once.
+  function invitation(key,who,places,title,needs,request,reply){
+    letter('day-'+key,who,places,title,40,needs,request,reply);
+    jobs[jobs.length-1].plan=key;
+  }
+  invitation('photo','mom','flowerfield hometerrace','全家都在裡面','portrait','爸爸每回都忙著拍我們，洗出來的照片總少一個人。這次把他也拉進來吧。','照片裡，妳在牽爸爸，他在看妳。只有熊熊記得要看鏡頭呢。');
+  invitation('walk','dad','village hometerrace','慢半步的鞋','ramble','從前我要放慢一點妳才跟得上。今天讓我跟著妳走一小段路吧。','妳經過石階還回頭等我。我把鞋帶重新綁了一次，這樣就能多走一會。');
+  invitation('sunset','dad','ruins','把黃昏帶回家','afterglow','晚餐前還有點時間，去西岸陪我看看太陽吧。','妳說天空像一大碗橘子冰，回家後我真的削了一盤橘子。');
+  invitation('meal','mom','hometerrace','椅背上的小外套','meal','鍋子裡還剩最後一杓濃湯。今天回家一起吃飯，好嗎？','我把妳的小外套掛回椅背上了。這樣一早進廚房，就像妳已經坐在那裡一樣。');
+  invitation('ball','pup','hometerrace','濕漉漉的球','ball','熊熊把球推到妳腳下，往草地跑了兩步，又折回來看妳。','球上黏著一片小花瓣。熊熊趴在旁邊，等妳再說一次「去吧」。');
+  invitation('lights','grandpa','teahouse','一盞燈慢了半拍','flotilla','茶屋的朋友都到了。替我們數三聲，讓紙燈一起飛起來吧。','最後一盞總算跟上了。妳數到三以後，我還多聽了一會兒笑聲。');
+  invitation('sparks','painter','carnival','晚空的調色盤','salvo','今晚的煙火由妳來點。我只帶了張深藍色的紙，想請大家替我選顏色。','畫裡最亮的那兩顆星，是站在旁邊的老船長眼裡的倒影。');
+  invitation('bloom','grandma','flowerfield','向日葵的信差','sunny','花開時，蜜蜂從第一朵花逛到最後一朵。請帶牠走完這一趟。','種子曬好了，留一包給妳。等到明年，路邊又會多出一串小太陽。');
+  invitation('stars','scholar','crystal','許願以前','wishStar','我帶了兩張星圖。妳想把願望送給誰？等流星經過再告訴我。','空白那張星圖，留給將來的妳。也許有一天，妳會在上面畫出一條自己的路。');
+  invitation('catch','captain','teahouse','潮線上的銀光','silver','收線時別太急。這個季節的魚，背上有一道像月光的銀線。','等妳再來港邊，看看我帽子上的魚形小別針，像不像那晚的銀光？');
+  invitation('picnic','pup','flowerfield','野餐籃旁的空位','familyPicnic','熊熊聞聞野餐籃，叼來牠的小碗。帶全家去花田，記得替牠倒水。','大家吃飽了，熊熊枕著籃子打瞌睡。牠的耳朵還跟著風動。');
+  invitation('tide','captain','teahouse','大海換氣的時候','pod','看見水面上那一小朵白雲嗎？陪我等鯨魚換氣，聽聽牠的回音。','海圖上我多畫了道彎。以後的船都從遠一點的地方繞過，留一條安靜的路給牠。');
   return {jobs,keepsakes,chats,album};
 })();

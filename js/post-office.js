@@ -7,13 +7,13 @@ const islandOffice=(()=>{
   const headings={board:'委託板',letters:'島民故事',box:'收藏匣'};
   const badges={available:'可接取',active:'進行中',ready:'可回報',done:'已完成'};
   const order={ready:0,active:1,available:2,done:3};
-  const shortName={grandpa:'守燈塔爺爺',grandma:'農莊婆婆',captain:'海灣老船長',painter:'寫生旅人',scholar:'觀星學者',teahost:'茶屋老闆娘'};
+  const shortName={dad:'爸爸',mom:'媽媽',pup:'熊熊',grandpa:'守燈塔爺爺',grandma:'農莊婆婆',captain:'海灣老船長',painter:'寫生旅人',scholar:'觀星學者',teahost:'茶屋老闆娘'};
   const actors=[...P.byOwner.keys()].map(k=>[k,P.name(k)]);
   const siteIds=Object.keys(P.keepsakes);
   const rows=P.all.map(q=>({q,id:q.id}));
   const pages=islandLetters.jobs.map(q=>({q,id:q.id}));
   const albums=Object.keys(islandLetters.album);
-  const chapters=k=>pages.filter(({q})=>q.who===k&&P.status(q)==='done').length;
+  const chapters=k=>pages.filter(({q})=>!q.plan&&q.who===k&&P.status(q)==='done').length;
   const secret={
     flora:'紙背沾著花粉。「給那晚陪我等第一隻螢火蟲的人，牠飛起來的時候，妳的手還緊緊牽著我。——婆婆」',
     cape:'紙背有兩個針孔。「第一串風鈴太重，爺爺替我剪短了線。剪下來的那截，後來綁在他的鑰匙上。」',
@@ -160,7 +160,7 @@ const islandOffice=(()=>{
     btn(cap,'po-return','‹ 清單',back);
     if(q){
       const affinity=Math.max(0,Math.min(5,Number(state.npcAffinity[q.who])||0));
-      node(cap,'span','',P.name(q.who)+'  ·  ♥ '+affinity+'/5');
+      node(cap,'span','',P.name(q.who)+(P.byOwner.get(q.who).family?'  ·  家人':'  ·  ♥ '+affinity+'/5'));
       node(cap,'span','po-state '+st,letters?(finished?'已拆信':'待回信'):badges[st]);
     }else node(cap,'span','',item.sub);
     if(!q&&item.got&&!item.owner)seal(paper,item.kind);
@@ -189,7 +189,8 @@ const islandOffice=(()=>{
       node(paper,'p','po-prose',finished?q.reply:'回報這份委託後，島民會寫信給妳。這封信會一直留在這裡。');
       if(finished)node(paper,'p','po-sig','—— '+P.name(q.who));
       btn(foot,'po-main','查看委託',()=>{reset();selected=q.id;pageOpen=true;draw()});
-      if(finished)btn(foot,'po-soft','翻老照片',()=>{
+      if(q.plan)btn(foot,'po-soft','看活動',()=>{close();islandFete.openPlan(q.plan)});
+      else if(finished)btn(foot,'po-soft','翻老照片',()=>{
         reset();mode='box';collection='photos';selected='photo-'+q.who;pageOpen=true;draw();
       });
     }else{
@@ -206,9 +207,12 @@ const islandOffice=(()=>{
       if(st==='available')btn(foot,'po-main','接取委託',()=>act(q,'accept'));
       if(st==='ready')btn(foot,'po-main','回報領獎',()=>act(q,'deliver'));
       if(!finished&&st!=='available')btn(foot,st==='active'?'po-main':'po-soft',P.isFocused(q)?'取消追蹤':'追蹤',()=>act(q,'track'));
-      if(!finished&&st!=='ready')btn(foot,'po-soft','看地圖',map);
+      if(!finished&&st!=='ready'){
+        if(q.plan)btn(foot,'po-soft','看活動',()=>{close();islandFete.openPlan(q.plan)});
+        else btn(foot,'po-soft','看地圖',map);
+      }
       const n=npcs.find(n=>n.id===q.who);
-      if(n)btn(foot,'po-soft','找委託人',()=>{close();islandDay.visit(n)});
+      if(n&&(!q.plan||finished))btn(foot,'po-soft','找委託人',()=>{close();islandDay.visit(n)});
       if(finished&&!q.legacy)btn(foot,'po-main','讀回信',()=>{reset();mode='letters';selected=q.id;pageOpen=true;draw()});
     }
     if(pageOpen&&compact())paper.focus({preventScroll:true});
@@ -254,12 +258,12 @@ const islandOffice=(()=>{
     currentJournalTab='stamps';
     journalTabsEl.querySelectorAll('.j-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab==='stamps'));
   }
-  function open(book=false,focus=false){
+  function open(book=false,focus=false,letter=''){
     if(!state.started||graphicsPaused||state.cinematicTimer>0)return;
     returnTo=book?journalBtn:menuToggleBtn;
     closeMenuDropdown();closeVistaPanel();closeMapModal();audio.init();
     cancelIslandTouches();input.keys={};input.jumpHeld=false;
-    reset();selected=P.pin()?.id||'';pageOpen=focus&&!!selected;
+    reset();selected=letter||P.pin()?.id||'';pageOpen=focus&&!!selected;
     journalModal.classList.add('po-up','open');sheet.hidden=false;
     draw();if(!pageOpen||!compact())$('close').focus({preventScroll:true});
   }
