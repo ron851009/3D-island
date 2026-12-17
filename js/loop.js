@@ -2330,6 +2330,8 @@ function animate(now) {
 
         const showGiftBtn = !!(uiAllowed && state.nearestInteract && state.nearestInteract.type === 'npc' && getTotalDishesCount() > 0);
         if (giftBtn) giftBtn.style.display = showGiftBtn ? 'inline-block' : 'none';
+        const sidePrompt=(state.inHouse || (Math.abs(state.pos.x-Villa.X)<13 && state.pos.z>Villa.Z-39 && state.pos.z<Villa.Z+12)) && !state.sittingSpot && !state.sailing;
+        if(petPromptEl.classList.contains('by-villa')!==sidePrompt)petPromptEl.classList.toggle('by-villa',sidePrompt);
         petBtn.style.display = showPetBtn ? 'inline-block' : 'none';
         if (showFishBtn) {
           fishBtn.style.display = 'inline-block';
@@ -2482,23 +2484,27 @@ updateDetails();          renderer.render(scene, camera);
         }
 
         // Smooth cinematic camera pull-back when sitting/riding, or cozy close-up inside house!
-        const desiredCamDist = VillaLife.range() || (islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2);
+        const homeView=VillaCamera.track(state,dt);
+        const desiredCamDist = VillaLife.range() || homeView.range || (islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2);
         if(!state._smoothCamTarget)state.camDist=desiredCamDist;
-        else state.camDist += (desiredCamDist - state.camDist) * Math.min(1, dt * 3.5);
+        else if(homeView.active&&!state.sittingSpot&&!islandFamily.closeView){
+          const change=(desiredCamDist-state.camDist)*(1-Math.exp(-3.65*dt));
+          state.camDist+=THREE.MathUtils.clamp(change,-3.65*dt,3.65*dt);
+        }else state.camDist += (desiredCamDist - state.camDist) * Math.min(1, dt * 3.5);
 
         // V39: Smooth Third-Person Camera Target (eliminates micro vertical jitter on uneven hills!)
         const newTarget = !state._smoothCamTarget;
         if (newTarget) {
-          state._smoothCamTarget = new THREE.Vector3(state.pos.x, state.pos.y + 1.65, state.pos.z);
+          state._smoothCamTarget = new THREE.Vector3(state.pos.x, homeView.aim, state.pos.z);
         }
         const camFollowXZ = Math.min(1, dt * 18);
-        const camFollowY = Math.min(1, dt * 11);
+        const camFollowY = homeView.active ? 1-Math.exp(-dt*10) : Math.min(1, dt * 11);
         if (Math.hypot(state.pos.x - state._smoothCamTarget.x, state.pos.z - state._smoothCamTarget.z) > 12) {
-          state._smoothCamTarget.set(state.pos.x, state.pos.y + 1.65, state.pos.z);
+          state._smoothCamTarget.set(state.pos.x, homeView.aim, state.pos.z);
         } else {
-          state._smoothCamTarget.x += (state.pos.x - state._smoothCamTarget.x) * camFollowXZ;
-          state._smoothCamTarget.z += (state.pos.z - state._smoothCamTarget.z) * camFollowXZ;
-          state._smoothCamTarget.y += ((state.pos.y + (state.inHouse?1.05:1.65)) - state._smoothCamTarget.y) * camFollowY;
+          state._smoothCamTarget.x += (homeView.x - state._smoothCamTarget.x) * camFollowXZ;
+          state._smoothCamTarget.z += (homeView.z - state._smoothCamTarget.z) * camFollowXZ;
+          state._smoothCamTarget.y += (homeView.aim - state._smoothCamTarget.y) * camFollowY;
         }
         const camTarget = state._smoothCamTarget;
         if(islandFamily.closeView){camTarget.y=state.pos.y+.79;camTarget.z=state.pos.z+.87;}
@@ -2525,7 +2531,7 @@ updateDetails();          renderer.render(scene, camera);
         }
         if(!lastPivot)state._hillPivot=camTarget.clone();
         else lastPivot.copy(camTarget);
-        const orbitPitch=state._boomPitch+VillaLife.lift(state._boomPitch,dt);
+        const orbitPitch=VillaCamera.pitch(state._boomPitch,homeView,dt,resetOrbit);
         const horizDist = Math.cos(orbitPitch) * state.camDist;
         const vertDist = Math.sin(orbitPitch) * state.camDist;
         const desiredCam = new THREE.Vector3(
@@ -2536,12 +2542,13 @@ updateDetails();          renderer.render(scene, camera);
         if (measure) mark = performance.now();
         let camClipDebug = null;
         if (state.inHouse) {
+          state._safePitch=undefined;
           camera.position.copy(desiredCam);
         } else {
           camera.position.copy(desiredCam);
-          camClipDebug=clampCameraAgainstObstacles(camTarget,camera.position,dt);
+          camClipDebug=clampCameraAgainstObstacles(camTarget,camera.position,dt,homeView.onDeck);
         }
-        VillaLife.camera(camTarget,dt);
+        VillaLife.camera(camTarget,dt,resetOrbit);
         camera.lookAt(camTarget);
         updateTowerFade(camTarget,dt);
         updateVistaOccluders(dt);

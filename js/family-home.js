@@ -67,8 +67,9 @@ const islandFamily=(()=>{
    }
    return null;
  }
+ const herbX=-5.32,herbZ=-.67;
  function footprints(x,z){
-   return [box(x,z,1.76,1.49),box(x+2.98,z-.66,1.34,1.44),box(x-3.02,z-.33,.97,.84),box(x+.21,z+2.29,2.61,1.15)];
+   return [box(x,z,1.76,1.49),box(x+2.98,z-.66,1.34,1.44),box(x+herbX,z+herbZ,.42,.98),box(x+.21,z+2.29,2.61,1.15)];
  }
  function makeHome(){
    const x=X+4.22,z=Z-15.78;
@@ -78,7 +79,8 @@ const islandFamily=(()=>{
    yard=new THREE.Group();yard.position.set(x,6,z);scene.add(yard);
    solid(x,z,.73,.49,.416);
    solid(kennel.x,kennel.z,.69,.545,1.19);
-   solid(x-3.04,z-.67,.82,.29,.43);
+   // Keep the line of stepping stones open from the porch to the pier.
+   solid(x+herbX,z+herbZ,.29,.82,.52);
    prop(yard,'picnic',0,0,0,(b,r,p,f,dish)=>{
      p(0xc56951,0,.009,0,3.38,.014,2.69);
      p(0xf1a570,0,.019,0,3.26,.009,2.57);
@@ -127,14 +129,14 @@ const islandFamily=(()=>{
      for(let k=-1;k<=1;k++)b(red,k*.091,1.05-.034*abs(k),.58,.035,.043,.025,-k*.5);
      pillow(0,1.244,0xdb6954);dish(-.951,0,1.31,red);dish(-1.37,0,1.31,blue,true);
    });
-   prop(yard,'herbs',-3.04,0,-.67,(b,r,p,f)=>{
+   prop(yard,'herbs',herbX,.09,herbZ,(b,r,p,f)=>{
      for(let i=0;i<3;i++)p(i===2?maple:oak,0,.09+i*.139,0,1.638,.132,.555);
      for(const s of [-1,1])p(maple,.68*s,.242,.272,.104,.483,.061);
      for(let k=-3;k<=3;k++){
        b(green,.222*k,.449,0,.15,.162,.2);
        f(.222*k,.57+.077*sin(2*k),.137,[0xffcf38,0xff9074,0xfdf6c5][(k+3)%3]);
      }
-   });
+   }).rotation.y=PI/2;
    flowers=prop(yard,'daisies',3.49,0,-1.29,(b,r,p,f)=>{
      for(let k=0;k<6;k++)f(.801+.118*sin(k*4),.16+.245*sin(k),k*.22,cream);
    });
@@ -292,10 +294,12 @@ const islandFamily=(()=>{
        const distance=hypot(dx,dz),pad=(b?.id==='pup'||a.id==='pup') ? .745 : .695;
        if(distance>=pad)continue;
        const mx=distance>.001?dx/distance:1,mz=distance>.001?dz/distance:0;
-       const move=(actor,s)=>{
+       const move=(actor,s,lateral=0)=>{
          const v=actor.mesh.position;
          collectContacts7(v,inside,1.68);
-         const x=v.x+mx*s,z=v.z+mz*s;
+         const x=v.x+mx*s-mz*lateral,z=v.z+mz*s+mx*lateral;
+         if(b&&abs(v.y-state.pos.y)<.72&&hypot(x-state.pos.x,z-state.pos.z)<.694)return false;
+         if(abs(s)+abs(lateral)>.32&&!free((v.x+x)*.5,(v.z+z)*.5,inside,v.y))return false;
          if(!free(x,z,inside,v.y))return false;
          {
            const y=getWalkableHeight(x,z,v.y,true);
@@ -306,7 +310,15 @@ const islandFamily=(()=>{
        };
        const delta=pad-distance;
        if(b&&a.mode!=='walk'&&a.mode!=='run'&&move(b,-delta))continue;
-       if(!move(a,delta)&&b)move(b,-delta);
+       if(move(a,delta)||b&&move(b,-delta))continue;
+       // Reversing through a doorway can pin a companion against the
+       // jamb. Try the two tangents without stepping through furniture.
+       const side=a.passSide||1;
+       for(const f of [.38,.7,.92,1]){
+         const out=pad*Math.sqrt(1-f*f)-distance,along=side*f*pad;
+         if(move(a,out,along)){a.passSide=side;break}
+         if(move(a,out,-along)){a.passSide=-side;break}
+       }
      }
    }
  }
@@ -511,6 +523,9 @@ const islandFamily=(()=>{
    if(a.trip!=='follow'||dist>8.5||abs(v.y-p.y)>3.3||a.stuck>.75){
      if(!state.grounded||!join(a,inside)){a.mesh.visible=false;a.trip='waiting';return}
    }
+   // The floor cutaway may have hidden this companion last frame.
+   // Re-evaluate visibility without resetting the route or the gait.
+   a.mesh.visible=true;
    let d=0;
    const last=trail[trail.length-1];
    if(state.grounded&&(!last||hypot(p.x-last.x,p.z-last.z)>.27)){

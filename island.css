@@ -2773,3 +2773,22 @@ body:is(.photo-mode,.cinematic,.build-mode) :is(#family-dock,#family-invite) { d
   #family-invite {top:calc(148px + env(safe-area-inset-top));gap:4px;}
   #family-invite button {padding-inline:6px;}
 }
+/* Keep the child, companion and stair treads clear in a landscape phone viewport. */
+@media (orientation:landscape) and (min-width:600px) {
+  body:not(.viewing) #pet-prompt.by-villa {
+    left:auto;
+    right:max(124px,calc(var(--island-right,env(safe-area-inset-right)) + 100px));
+    bottom:max(27px,calc(var(--island-bottom,env(safe-area-inset-bottom)) + 17px));
+    flex-direction:column;
+    align-items:flex-end;
+    gap:6px;
+    transform:none;
+    z-index:22;
+  }
+  #pet-prompt.by-villa button {
+    min-height:44px;
+    max-width:min(29vw,224px);
+    padding:8px 14px;
+    white-space:normal;
+  }
+}

@@ -87,7 +87,15 @@ const Villa=(()=>{
    solid(-11.02,-18.65,.1,16.68,-1,6.89,'rail');
    for(const x of [-9.66,-1.43])solid(x,-26.96,2.84,.16,-1,6.91,'rail');
    solid(-.65,-23.38,.13,7.22,-1,6.98,'rail');
-   solid(-5.81,-18.69,10.32,16.57,-2,4.33,'foundation');
+   // The overhanging rockwork is above the original seabed. Register its
+   // actual waterline with both swimmers and boat hulls. Split the long
+   // footprint to fit the marine broad phase, including the waterfall lip.
+   const site={x:X,z:Z,yaw:0};
+   for(const mid of [-14.55,-22.85])
+     seaBox(site,'villa-foundation',-5.86,mid,5.28,4.15,-2,4.33);
+   seaBox(site,'villa-spill',-5.23,-27.25,3.21,.39,-2,4.33);
+   // Reserve room to turn and sweep the oars past the masonry.
+   marineWalls.push({x:X-5.86,z:Z-24.15,hx:6.57,hz:4.64,cos:1,sin:0});
    // Pier sides follow the step height and leave a real boarding gap.
    for(let i=0;i<26;i++)for(const x of [.76,3.18])
       solid(x,-20-(i+.5)*.4,.145,.405,-2,6-i*.2+1.28,'rail');

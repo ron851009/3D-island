@@ -415,6 +415,7 @@ function buildVillaArt(){
 
    }
    plankFloor(-7,-4.96,-5.6,-3.4,Y+2.2);
+   for(const z of [-5.39,-3.61])link([-4.99,Y+2.09,z],[-2.4,U-.12,z],.14,cedar,.208);
    box(-5.96,Y+1.05,-4.5,2,2.1,2.13,cedar);
    for(let i=0;i<10;i++)box(-4.94,Y+.099+i*.11,-1.48-i*.188,.072,.196+2*i*.11,3.97-i*.376,cedar);
  },'stairs');
@@ -820,14 +821,22 @@ function buildVillaArt(){
    }
  },'garden');
  const skiff=part('skiff',()=>{
+   const beam=i=>.98-.699*(i/7.5)**2;
    for(let i=-7;i<=7;i++){
-     const w=.972-.697*(i/7)**2;
-     box(0,.057,i*.293,w*2,.246,.302,cedar);
+     const a=beam(i-.5),b=beam(i+.5),w=(a+b)/2,z=i*.293;
+     const length=hypot(.293,b-a)+.025,angle=Math.atan2(b-a,.293);
+     const l=[-a,.191,z-.1465],r=[a,.191,z-.1465],s=[b,.191,z+.1465],t=[-b,.191,z+.1465];
+     triangle(l,t,r,i%2?cedar:0xd48b50);triangle(t,s,r,i%2?cedar:0xd48b50);
+     box(0,-.115,z,2*min(a,b),.578,.30,oak);
      for(const e of [-1,1]){
-       box(w*e,.286,i*.293,.124,.341,.327,oak);
-       box(w*e,.491,i*.293,.151,.111,.34,honey)
+       box(w*e,.026,z,.155,.846,length,oak,0,angle*e);
+       box(w*e,.491,z,.177,.111,length+.019,honey,0,angle*e)
      }
-     if(i%4===0)box(0,.416,i*.293,w*2,.082,.297,honey)
+     if(i%4===0)box(0,.416,z,w*2,.082,.297,honey)
+   }
+   for(const s of [-1,1]){
+     box(0,.04,s*2.166,.653,.82,.107,oak);
+     box(0,.49,s*2.16,.726,.117,.13,honey)
    }
 
  },'garden');

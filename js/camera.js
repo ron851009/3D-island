@@ -92,7 +92,7 @@ function checkCameraWalls(p) {
     new THREE.Vector3(x+first*dx,hitY+first*(p.y-hitY),z+first*dz):null,safeT:1};
 }
 
-function clampCameraAgainstObstacles(origin,camPos,dt=1/30) {
+function clampCameraAgainstObstacles(origin,camPos,dt=1/30,onDeck=false) {
   const x=camPos.x-origin.x,z=camPos.z-origin.z;
   const horizontal=Math.hypot(x,z)||.001;
   const length=camPos.distanceTo(origin)||.001;
@@ -118,7 +118,9 @@ function clampCameraAgainstObstacles(origin,camPos,dt=1/30) {
   }
   // Ease up before a steep uphill sightline, without forcing the camera to
   // anticipate a jump or a change of deck when riding.
-  if(state.grounded && !state.inWater && !state.sailing && !state.trainRiding &&
+  // Below the private stair is the seabed. Looking ahead from that
+  // height mistakes the lawn behind the traveller for an uphill ridge.
+  if(!onDeck && state.grounded && !state.inWater && !state.sailing && !state.trainRiding &&
      !state.ferrisRiding && !state.balloonRiding && origin.y-cameraFloor(origin.x,origin.z)<3.4 &&
      state.vel.x**2+state.vel.z**2>3){
     const ax=origin.x+state.vel.x*.36,az=origin.z+state.vel.z*.36;

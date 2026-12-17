@@ -6,7 +6,7 @@ const VillaLife=(()=>{
  const key='sunset-villa-24',diary={fire:true,blocks:0,garden:0,bakes:0,nights:0,stars:0,swing:0,meals:0};
  try{let o=JSON.parse(trialStorage.getItem(key));if(o)for(const k in diary)if(typeof diary[k]===typeof o[k])diary[k]=o[k]}catch(_){}
  const save=()=>{try{trialStorage.setItem(key,JSON.stringify(diary))}catch(_){}};
- let elapsed=0,lean=0,loft=false,wet=0,skipper=false,moored=null,meal=null,book=0;
+ let elapsed=0,loft=false,wet=0,skipper=false,moored=null,meal=null,book=0;
  const view=()=>state.sittingSpot?.villa;
  function range(){
    const k=view();
@@ -14,129 +14,114 @@ const VillaLife=(()=>{
    if(k==='swing'||k==='teddy'||k==='horse'||k==='bed')return 4.79;
    if(k==='sun'||k==='sea'||k==='tea'||k==='dip')return 4.53;
    if(k==='supper')return 5.35;
-   if(state.inHouse)return (k==='dinner'?6.35:5.78);
+   if(state.inHouse&&k)return k==='dinner'?6.35:5.78;
    if(meal)return 6.82;
    return 0;
  }
- function lift(angle,dt){
-   const x=state.pos.x-X,z=state.pos.z-Z;
-   const atHouse=state.inHouse&&view()!=='star';
-   const stairs=atHouse&&x< -2.08&&z<1.12&&state.pos.y<U-.13;
-   const atPier=x>.31&&x<3.67&&z< -18.4&&z> -33&&!state.sailing&&!state.inWater;
-   const limit=stairs?.724:atHouse?.42:atPier?.654:0;
-   const target=limit>0?max(0,limit-angle):0;
-   lean+=(target-lean)*(1-Math.exp(-11*dt));if(lean<.00001)lean=0;return lean;
+ // Clip the actual segment against each interval. Sampling along it used
+ // to miss slender posts and alternately reveal and hide large sections.
+ function through(x,y,z,dx,dy,dz,x0,x1,y0,y1,z0,z1){
+   let a=0,b=1;
+   if(abs(dx)<1e-6){if(x<x0||x>x1)return false}
+   else{const l=(x0-x)/dx,r=(x1-x)/dx;a=max(a,min(l,r));b=min(b,max(l,r))}
+   if(abs(dz)<1e-6){if(z<z0||z>z1)return false}
+   else{const l=(z0-z)/dz,r=(z1-z)/dz;a=max(a,min(l,r));b=min(b,max(l,r))}
+   if(abs(dy)<1e-6){if(y<y0||y>y1)return false}
+   else{const l=(y0-y)/dy,r=(y1-y)/dy;a=max(a,min(l,r));b=min(b,max(l,r))}
+   return a<=b
  }
- function seen(p,cam){
-   // Test the eye-to-player segment, never change camera distance on contact.
-   const x=p.x-X,z=p.z-Z,y=p.y,dx=cam.x-p.x,dz=cam.z-p.z,dy=cam.y-p.y-1;
-   for(let i=1;i<=18;i++){
-     const k=i/18,h=y+1+k*dy;
-     if(h>5.97&&h<U+7&&abs(x+k*dx)<7.69&&abs(z+k*dz)<6.23)return true;
-   }
-   return false;
- }
- function cameraPass(target,dt){
+ const {display}=VillaCamera;
+ let exposed=false;
+ function cameraPass(target,dt,reset=false){
    const p=state.pos,x=p.x-X,y=p.y,z=p.z-Z,cam=camera.position,a=cam.x-X,b=cam.z-Z;
-   const dist2=(a*a+b*b);
-   root.visible=skipper||dist2<142*142||x*x+z*z<96*96;
-   if(!root.visible)return;
-   const stair=onStairs(x,z);
-   // From the steps to the dock the eye can otherwise enter the solid
-   // pool foundation. Raise it continuously with the sight line slope.
-   if(x>.44&&x<3.6&&z< -19&&z> -34&&y<6.7&&!state.sailing){
-     const w=THREE.MathUtils.smoothstep(-z,19,21)*(1-THREE.MathUtils.smoothstep(-z,30.45,34));
-     const dx=max(0,(x-a)/(x+.49)),dz=max(0,(b-z)/max(1.1,-19.5-z));
-     const minY=y+1.13+min(16,max(0,(6.96-y-1.13)*dx,(8.52-y-1.13)*dz));
-     cam.y+=max(0,minY-cam.y)*w;
-   }
-   const upstairs=y>U-.44&&y<U+3.35&&(!stair||x> -3.49);
-   const inView=state.inHouse||x*x+z*z<610&&seen(p,cam);
-   const room=inView&&y<U+3.35;
-
+   const dist2=a*a+b*b,near=x*x+z*z;
+   root.visible=skipper||dist2<142*142||near<96*96;
+   if(!root.visible){exposed=false;return}
+   const stair=onStairs(x,z)&&y<U+.5&&y>Y-.2;
+   const atDoors=abs(x)<2.07&&abs(z)<7.66&&y>Y-.65&&y<Y+2.8;
+   const across=(l,r,t,end,h1,h2)=>through(x,y+1,z,a-x,cam.y-y-1,b-z,l,r,h1,h2,t,end);
+   const pad=exposed&&!reset?.71:.21;
+   const room=exposed=y<U+3.35&&(state.inHouse||atDoors||near<625&&
+     across(-7.23-pad,7.23+pad,-5.93-pad,5.93+pad,5.89,U+6.95));
+   // Bring up the landing as the traveller rounds the L. Keep the lower
+   // floor through the open stairwell until it is actually out of view.
+   const upstairs=y<U+3.35&&(stair?y>=U-1.21:y>U-.41);
    loft=room&&upstairs;
-   const low=!room||!upstairs||stair,high=!room||upstairs;
-   const onFront=z>5.47&&abs(x)<2.47&&z<8.51&&y<Y+2.87;
-   const across=(l,r,t,bottom,h1,h2)=>{
-     for(let j=0;j<=16;j++){
-       const u=j/16,f=x+(a-x)*u,g=z+(b-z)*u,h=y+1+(cam.y-y-1)*u;
-       if(f>l&&f<r&&g>t&&g<bottom&&h>h1&&h<h2)return true;
-     }
-     return false
-   };
-   const inShade=across(-7.4,-1,-10,-5.11,8.1,10.8)||z< -5.34&&z> -10.3&&x< -1.03&&x> -7.6&&y<Y+2.78;
-   const d=dist2<78*78;
-   const detail=room||dist2<29*29;
-   const interior=room||detail&&doors.some(d=>d.key!=='east'&&d.v>.018);
-   // The solid facade masks the opposite side. Keep both at a reveal.
+   const approaching=abs(x)<3.18&&abs(z)<10.65&&y>Y-.7&&y<Y+2.8;
+   // When walking out the rear door the camera can still be in the
+   // kitchen. Clear that foreground until the eye is past the patio.
+   const leaving=room&&!state.inHouse&&(z< -8.7||z>8.21||abs(x)>8.78);
+   const interior=!leaving&&(room||approaching||dist2<29*29&&doors.some(d=>d.key!=='east'&&d.v>.018));
+   const low=!loft||stair,high=!room||upstairs;
+   const nearHouse=near<25*25,d=dist2<78*78;
+   const onFront=z>5.14&&abs(x)<2.65&&z<9.36&&y<Y+2.87;
+   // Test both ends of the sightline. The near wall becomes the far
+   // wall as the child steps through it, before the camera follows.
+   const face={south:b>4.64||z>5.46,north:b< -4.64||z< -5.46,
+     east:a>6.12||x>6.85,west:a< -6.12||x< -6.85};
    const farSide={north:b>1,south:b< -1,east:a< -1,west:a>1};
-   const face={south:b>5.32||z>5.46,north:b< -5.32||z< -5.46,
-     east:a>6.77||x>6.88,west:a< -6.77||x< -6.88};
+   const inShade=across(-7.4,-1,-10,-5.11,8.1,10.8)||z< -5.34&&z> -10.3&&x< -1.03&&x> -7.6&&y<Y+2.78;
+   const rearHidden=!room&&b>7&&abs(a)<5.8&&cam.y<13.7;
+   const frontHidden=!room&&b< -7&&abs(a)<5.72&&cam.y<13.7;
+   const cover=nearHouse&&across(-2.65,2.65,5.3,8.95,8.65,11.01);
+   const eaves=nearHouse&&(across(-8.1,8.1,-6.48,6.52,13.04,17.29)||across(6.76,10.54,-2.82,5.96,12.4,14.21));
+   const hidePorch=frontHidden||room&&face.south;
+   const offPier=z< -10&&z> -52&&abs(x)<27&&y<5.98&&!Villa.swimming(p);
+   const seaCut=offPier?(state.sailing?2.58:.78):0;
+   // Widen the foreground opening for the deep stone plinth. A narrow
+   // aperture alone leaves the camera staring at the inside of the pool.
+   const cliff=seaCut&&x>-26&&x<15&&z> -45&&min(x,a)<1.52?seaCut:0;
+   const width=cliff?10.4*(1-smoothstep(-.72,1.52,min(x,a)))*
+     (1-smoothstep(4.7,5.98,y))*smoothstep(-33.7,-27,max(z,b)):0;
+   const bank=seaCut&&across(-.8,10,-20.32,-9.33,-1,6.65);
+   const nearCut=nearHouse?.78:0;
+   VillaCamera.begin(cam,p,dt,reset);
    for(const {o,level,name} of art.sections){
-     let visible=true;
+     let show=true,radius=0,wide=0;
      switch(level){
        case 'down':case 'up':{
          const upper=level==='up',side=o.userData.face;
-         visible=(upper?high:low)&&(!room||!face[side]);
-         if(room&&stair&&upper&&y<U-.25)visible=false;
-         if(!room&&!interior&&farSide[side]&&dist2>12*12)visible=false;
-
+         show=upper?high&&(!room||!face[side]):!room||!face[side]||loft&&!stair;
+         if(!room&&!interior&&farSide[side]&&dist2>12*12)show=false;
+         if(room||nearHouse&&!show)radius=nearCut;
          break
        }
-       case 'roof':visible=!room;break;
-       case 'loft':visible=upstairs&&room;break;
-       case 'cover':visible=!room&&!onFront&&!across(-2.65,2.65,5.3,8.95,8.65,11.01)&&!(room&&b>4.56);break;
-       case 'porch':visible=!(room&&face.south)&&!across(-2.09,-1.56,7.29,7.94,6.76,9.43)&&!across(1.56,2.09,7.29,7.94,6.76,9.43);break;
-       case 'terrace':visible=!(room&&!upstairs&&a>6.2&&x<6.84)&&!(room&&x>9.6&&y<U);break;
-       case 'partition':visible=loft&&(name==='partition1'?!(a>1.12&&x<1.46||a<1.58&&x>1.26):!(a< -1.05&&x> -1.46||a>-1.6&&x<-1.22));break;
-       case 'stairs':visible=interior;break;
-       case 'living':visible=low&&interior&&(!loft||stair);break;
-       case 'child':case 'parents':visible=loft;break;
-       case 'shade':visible=d&&!inShade&&!(room&&b< -5.02);break;
-       case 'deck':visible=d&&!(room&&b< -5.88&&z> -5.46);break;
-       case 'tree':visible=d&&!across(5.35,12.6,-16,-8.53,9.09,13.86);break;
-       case 'garden':visible=d||['poolDeck','jetty','lawn','spill'].includes(name);break;
+       case 'roof':show=!room&&!eaves;radius=(room||eaves)?nearCut:0;break;
+       case 'loft':show=loft;radius=stair||name==='guard'?nearCut:0;break;
+       case 'cover':show=!room&&!onFront&&!cover&&!frontHidden;radius=nearCut;break;
+       case 'porch':show=!frontHidden;radius=nearCut;break;
+       case 'terrace':show=!(room&&!upstairs&&a>6.2&&x<6.84)&&!(room&&x>9.6&&y<U);radius=nearCut;break;
+       case 'partition':
+         show=loft&&(name==='partition1'?!(a>.69&&x<1.61||a<1.99&&x>1.07):!(a<-.69&&x>-1.61||a>-1.99&&x<-1.07));
+         radius=nearCut;break;
+       case 'stairs':show=interior;radius=nearCut;break;
+       case 'living':show=low&&interior;if(name==='fire')show=show&&diary.fire;radius=nearCut;break;
+       case 'child':case 'parents':show=loft;radius=nearCut;break;
+       case 'shade':show=d&&!inShade&&!rearHidden&&!(room&&b< -5.02);radius=nearCut;break;
+       case 'deck':show=d&&(name==='deck'||!rearHidden);radius=nearCut;break;
+       case 'tree':show=d;radius=nearCut;break;
+       case 'garden':
+         if(name==='skiff'||name==='blooms')continue;
+         show=d||name==='poolDeck'||name==='jetty'||name==='lawn'||name==='spill';
+         if(name==='poolDeck'||name==='foam'||name==='spill'){radius=cliff;wide=width}
+         if(bank&&name==='lawn')radius=seaCut;
+         if(name==='tree'||name==='swing'||name==='canopy')radius=nearCut;
+         if(name==='jetty'&&offPier)radius=state.sailing?seaCut:.52;
+         break;
        case 'prop':continue;
+       default:
+         if(name==='light'){show=!hidePorch;radius=nearCut}
      }
-     o.visible=visible
+     display(o,show,radius,near>33*33,wide);
    }
-   // Only remove the individual cabinet / partition in the sight line.
-   // The orbit's radius stays continuous even inside the double-height stairwell.
-   if(detail){
-     if(!stair&&(across(-7.15,-4.78,-5.79,.64,6.73,10.93)||across(-5.23,-2.26,-5.7,-3.19,7.04,11.13)))draws.stairs.visible=false;
-     if(across(-7,-5.84,1.56,4.51,6.57,10.04))draws.hearth.visible=false;
-     if(across(1.06,7.1,-5.66,-4.39,6.48,9.84)||across(5.82,7.02,-4.62,-2.2,6.67,7.76))draws.kitchen.visible=false;
-     if(across(1.65,4.95,-3.13,-1.96,6.51,8.07))draws.island.visible=false;
-     if(across(3.39,4.44,.75,1.68,8.64,10.01))draws.pendant.visible=false;
-     if(across(-4.69,-2.14,-3.58,-2.59,6.63,8.96)&&!stair)draws.shelf.visible=false;
-     if(across(-7.19,-5.54,-8.47,-5.87,6.67,9.71))draws.oven.visible=false;
-     if(across(9.31,10.09,-2.18,5.2,10.29,11.48))draws.balustrade.visible=false;
-     if(across(9.39,9.79,-2.1,5.15,11.32,13.56))draws.balconyPosts.visible=false;
-     if(across(5.79,10.1,-12.86,-11.75,7.6,10.5)){
-       draws.tree.visible=false;
-       if(view()!=='swing')swing.visible=false
-     }
-     if(across(-7.16,7.16,-9.44,-8.83,7.42,9.71))draws.posts.visible=false;
-     if(across(-8.1,8.1,-6.48,6.52,13.04,17.29))draws.roof.visible=false;
-     if(stair&&y<U-.03&&across(-7.05,-2.21,-3.61,.74,y+1.43,11.49))draws.handles.visible=false;
-     if(!draws.stairs.visible)draws.handles.visible=false;
-     if(across(6.76,10.54,-2.82,5.96,12.4,14.21))draws.roof.visible=false;
-   }
-   if(!room&&b>7&&abs(a)<5.8&&cam.y<13.7){
-     // The rear canopy and kitchen sit below the eaves on the far side.
-     draws.pergola.visible=draws.oven.visible=draws.patio.visible=draws.posts.visible=false;
-   }
-   if(!room&&b< -7&&abs(a)<5.72&&cam.y<13.7)draws.porch.visible=draws.porchRoof.visible=false;
-   draws.light.visible=draws.porch.visible;
-   fire.visible=draws.hearth.visible&&diary.fire;
-   blooms.visible=draws.porch.visible&&diary.garden>0;
-   water.visible=draws.poolDeck.visible&&dist2<120*120;
+   display(water,dist2<120*120,cliff,true,width);
+   display(blooms,!frontHidden&&diary.garden>0,nearCut);
    skiff.visible=skipper||d;
    const home=window.islandFamily;
    if(home){
      const f=home.layers;
      if(f.room){
-       f.room.visible=interior&&low&&!loft;
+       f.room.visible=interior&&low;
        if(f.portrait)f.portrait.visible=draws.hearth.visible&&home.hasPhoto;
      }
      if(f.yard)f.yard.visible=d;
@@ -146,13 +131,21 @@ const VillaLife=(()=>{
        if(room&&inside(v.x-X,v.z-Z)&&up!==upstairs&&abs(v.y-y)>2.03&&!onStairs(v.x-X,v.z-Z))actor.mesh.visible=false;
      }
    }
+   // Low furniture below the sight line stays put. Only cut the individual
+   // foreground surfaces of high items, including furniture moved by players.
    for(const e of indoorBuilds){
-     let show=interior&&((e.y>Y+2)?loft:low&&!loft);
-     if(show&&!(state.sittingSpot&&e.restRef===state.sittingSpot)){
-       const v=bounds57.get(e.type),u=rect57(e),w=abs(u.c)*u.w+abs(u.t)*u.d,h=abs(u.t)*u.w+abs(u.c)*u.d;
-       if(across(u.x-X-w,u.x-X+w,u.z-Z-h,u.z-Z+h,e.y+.15,e.y+v.height))show=false
-     }
-     e.mesh.visible=show
+     const show=interior&&((e.y>Y+2)?loft:low);
+     if(!show&&!e.mesh.visible)continue;
+     if(!e.mesh.hasEventListener('removed',VillaCamera.release))e.mesh.addEventListener('removed',VillaCamera.release);
+     const v=bounds57.get(e.type),u=rect57(e),w=abs(u.c)*u.w+abs(u.t)*u.d,h=abs(u.t)*u.w+abs(u.c)*u.d;
+     const cut=show&&(!state.sittingSpot||e.restRef!==state.sittingSpot)&&across(u.x-X-w-.4,u.x-X+w+.4,u.z-Z-h-.4,u.z-Z+h+.4,e.y+.13,e.y+v.height+.38);
+     let live=false;
+     e.mesh.traverse(child=>{
+       if(!child.isMesh)return;
+       display(child,show,cut?.77:0,reset||!nearHouse||state.buildMode);
+       if(child.visible)live=true
+     });
+     e.mesh.visible=live
    }
    if(view()==='star'){
      cam.set(X+9.89,U+2.864,Z-2.36);
@@ -172,16 +165,19 @@ const VillaLife=(()=>{
      const open=close(p)||islandFamily.actors.some(a=>a.mesh.visible&&close(a.mesh.position));
      d.v+=((open?1:0)-d.v)*(1-Math.exp(-(open?19:5)*dt));
      const l=d.s*d.w*(.25+.521*d.v);
+     // Recess the fittings as each leaf slides into its wall pocket.
+     d.o.scale.z=1-.61*smoothstep(.09,.82,d.v);
      d.o.position.x=d.x+l*cos(d.ry);d.o.position.z=d.z-l*sin(d.ry);
    }
-   if(root.visible)draws.roof.material.emissiveIntensity=.097+.914*state.currentSkyMix;
+   if(root.visible)draws.floor.material.emissiveIntensity=.097+.914*state.currentSkyMix;
    fire.scale.y=.94+.12*sin(9*t)+.061*cos(14*t);
    if(x*x+z*z<42*42){
      const a=water.geometry.attributes.position;
      for(let i=0;i<a.count;i++)a.setZ(i,.029*sin(a.getX(i)*3.6+t*2.4)*cos(a.getY(i)*3.3+.8*t));
      a.needsUpdate=true;
      foam.position.set(.119*sin(t),.032+.027*sin(t*2.72),.124*cos(t*1.27));
-     spill.position.y=.016*cos(t*4.2);if(!skipper){skiff.position.y=.034+.09*sin(1.7*t);skiff.rotation.z=.059*cos(t*1.39)}
+     spill.position.y=.016*cos(t*4.2);
+     if(!skipper){skiff.position.y=freeboard(X+5.04,Z-35.9,t);skiff.rotation.z=.04*cos(t*1.39)}
    }
    swing.rotation.x=(view()==='swing'?.316:.029)*sin(1.77*t);
    horse.rotation.x=view()==='horse'?.194*sin(3.22*t):0;
@@ -302,15 +298,21 @@ const VillaLife=(()=>{
    moored={...boatState};skipper=true;
    Object.assign(boatState,{x:X+5.04,z:Z-35.9,yaw:PI,speed:0});
    boatGroup.visible=false;state.sailing=true;state.vel.set(0,0,0);
-   state.camYaw=0;state.camPitch=.26;audio.playSplash();
+   audio.playSplash();
    showToast('推搖桿划船，離船後木舟會回到別墅。',2900)
+ }
+ function freeboard(x,z,t){
+   // Same two swells as the ocean vertex shader. The keel stays below
+   // their trough and the floorboards above their crest during a roll.
+   return .119+.071*sin(x*.09+t*1.3)+.059*cos(z*.11+t*1.1);
  }
  function row(t){
    if(!state.sailing){dock();return}
-   skiff.position.set(boatState.x-X,.075*sin(t*1.7),boatState.z-Z);
+   skiff.position.set(boatState.x-X,freeboard(boatState.x,boatState.z,t),boatState.z-Z);
    skiff.rotation.set(0,boatState.yaw,.048*cos(t*1.61),'YXZ');
    const effort=min(1,abs(boatState.speed)*.3);
-   for(const s of [-1,1])draws['oar'+s].rotation.set(0,-s*.54*sin(t*4.08)*effort,s*(.022-effort*(.247+.229*cos(t*4.08))),'YXZ')
+   const fold=1-smoothstep(3.08,4.46,hypot(skiff.position.x-1.97,skiff.position.z+35.9));
+   for(const s of [-1,1])draws['oar'+s].rotation.set(0,s*(fold*PI/2-(1-fold)*.54*sin(t*4.08)*effort),s*(.022-effort*(.247+.229*cos(t*4.08))),'YXZ')
  }
  function dock(){
    if(!skipper)return false;
@@ -420,6 +422,6 @@ const VillaLife=(()=>{
      for(const s of [-1,1]){j['arm'+s].rotation.x=-1.18+.31*v;j['elbow'+s].rotation.x=-.76-.4*v}
    }
  }
- return {art,tick,pose,mode,range,lift,camera:cameraPass,prompt,use,leave,diary,dine,dock,
+ return {art,tick,pose,mode,range,camera:cameraPass,prompt,use,leave,diary,dine,dock,
     get serving(){return !!meal},get rowing(){return skipper}};
 })();
