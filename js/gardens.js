@@ -79,7 +79,7 @@ function plantBroadleaf(){
       }
 plantBroadleaf();
 const groveRGBA=new Uint8Array(groveMask.length*4);
-for(let i=0;i<groveMask.length;i++)groveRGBA.fill(groveMask[i],4*i,4*i+4);
+for(let i=0;i<groveMask.length;i++)groveRGBA[4*i]=groveMask[i];
 const groveTex=new THREE.DataTexture(groveRGBA,768,512,THREE.RGBAFormat);
 groveTex.magFilter=groveTex.minFilter=THREE.LinearFilter;
 groveTex.needsUpdate=true;
@@ -87,7 +87,7 @@ terrainMat.onBeforeCompile=sh=>{
  sh.uniforms.groveMap={value:groveTex};
  sh.uniforms.vista=vOn;sh.uniforms.night=vNight;sh.uniforms.track={value:pathTex};
  sh.vertexShader='varying vec2 vt;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vt=(position.xz-vec2(-16.,12.))/32.;');
- sh.fragmentShader='varying vec2 vt;uniform sampler2D groveMap;uniform sampler2D track;uniform float vista;uniform float night;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n vec2 p=texture2D(track,vt).rg; float edge=max(abs(vt.x-.5),abs(vt.y-.5)); vec3 pathCol=mix(vec3(.52,.29,.145),vec3(.30,.37,.48),night)*(.74+p.g*.48); diffuseColor.rgb=mix(diffuseColor.rgb,pathCol,vista*p.r*(1.-smoothstep(.39,.5,edge))); diffuseColor.rgb*=texture2D(groveMap,(vt*32.+vec2(176.,172.))/vec2(384.,256.)).r;');
+ sh.fragmentShader='varying vec2 vt;uniform sampler2D groveMap;uniform sampler2D track;uniform float vista;uniform float night;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n vec2 p=texture2D(track,vt).rg; float edge=max(abs(vt.x-.5),abs(vt.y-.5)); vec3 pathCol=mix(vec3(.52,.29,.145),vec3(.30,.37,.48),night)*(.74+p.g*.48); diffuseColor.rgb=mix(diffuseColor.rgb,pathCol,vista*p.r*(1.-smoothstep(.39,.5,edge))); vec4 land=texture2D(groveMap,(vt*32.+vec2(176.,172.))/vec2(384.,256.));\n diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.54,.31,.151),vec3(.27,.32,.42),night)*(.88+.21*p.g),land.g);\n diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.125,.239,.060),vec3(.054,.12,.149),night),land.b);\n diffuseColor.rgb*=land.r;');
 };
 function clearPlanting7(x,z,r){
   // Leave the interiors of the pasture, kitchen garden and plaza unobstructed.
@@ -275,7 +275,7 @@ function trimGroundCover7(batches){
   let kept=0;
   for(let i=0;i<batches[0].count;i++){
     const x=positions[i*16+12],y=positions[i*16+13],z=positions[i*16+14];
-    if(!clearPlanting7(x,z,.3)||getPathDistance(x,z)<1.5)continue;
+    if(islandPaths.inLane(x,z)||!clearPlanting7(x,z,.3)||getPathDistance(x,z)<1.5)continue;
     let blocked=false;
     for(const c of colliders){
       const range=.38+(c.type==='box'?c.hx+c.hz:c.r);

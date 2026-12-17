@@ -1025,6 +1025,7 @@ petBtn.addEventListener('click', () => {
             state.emote=null;
             if(state.fishingPhase!=='idle')stopFishing(true);
           }
+          if(inter.type==='hideaway'){quietPlaces.visit(inter.place);return}
           if (inter.type === 'npc') {
             islandDay.release();
             const npc = inter.npc;

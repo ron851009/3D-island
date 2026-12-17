@@ -21,11 +21,17 @@ const islandVisibility=(()=>{
          obj.material?.displacementMap || Array.isArray(obj.material))return true;
       const world=obj.matrixWorld,ball=g.boundingSphere;
       center.copy(ball.center).applyMatrix4(world);
-      // The Frobenius norm bounds any scale, even under a sheared parent.
-      // Two extra world units exceed the PCF footprint and depth bias.
+      // Bound the squared stretch by the largest absolute row sum of
+      // A^T A. Tight for rotated orthogonal axes, conservative with shear.
+      // Two world units also cover the PCF footprint and depth bias.
       const e=world.elements;
-      const radius=2+ball.radius*Math.sqrt(e[0]*e[0]+e[1]*e[1]+e[2]*e[2]+
-        e[4]*e[4]+e[5]*e[5]+e[6]*e[6]+e[8]*e[8]+e[9]*e[9]+e[10]*e[10]);
+      const xy=Math.abs(e[0]*e[4]+e[1]*e[5]+e[2]*e[6]);
+      const xz=Math.abs(e[0]*e[8]+e[1]*e[9]+e[2]*e[10]);
+      const yz=Math.abs(e[4]*e[8]+e[5]*e[9]+e[6]*e[10]);
+      const radius=2+ball.radius*Math.sqrt(Math.max(
+        e[0]*e[0]+e[1]*e[1]+e[2]*e[2]+xy+xz,
+        e[4]*e[4]+e[5]*e[5]+e[6]*e[6]+xy+yz,
+        e[8]*e[8]+e[9]*e[9]+e[10]*e[10]+xz+yz));
       let enter=0,exit=Infinity;
       for(let k=0;k<6;k++){
         const d=planes[k].distanceToPoint(center)+radius,rate=slopes[k];
@@ -91,11 +97,10 @@ const islandVisibility=(()=>{
   function grid(mesh,n,size){
     const g=mesh.geometry,idx=g.index,p=g.attributes.position;
     if(n%size || idx?.count!==6*n*n || p.count!==(n+1)**2)return;
-    const source=idx.array.slice(),tiles=[],rows=[],point=new THREE.Vector3();
+    const source=idx.array.slice(),tiles=[],point=new THREE.Vector3();
     idx.setUsage(THREE.DynamicDrawUsage);
     mesh.updateWorldMatrix(true,false);
     for(let z=0;z<n;z+=size){
-      const band=[];
       for(let x=0;x<n;x+=size){
         const box=new THREE.Box3();
         for(let j=z;j<=z+size;j++)for(let i=x;i<=x+size;i++){
@@ -103,27 +108,29 @@ const islandVisibility=(()=>{
         }
         // Displacement is at most .22 for the ocean. Both grids are stationary.
         box.expandByScalar(.55).applyMatrix4(mesh.matrixWorld);
-        const tile={box};
-        tiles.push(tile);
-        band.push(tile);
-      }
-      for(let j=z;j<z+size;j++){
-        const row=[];
-        for(let i=0;i<band.length;i++){
-          const start=6*(j*n+i*size);
-          row.push({tile:band[i],span:source.subarray(start,start+6*size)});
-        }
-        rows.push(row);
+        tiles.push({box});
       }
     }
-    const changed=cellTest(tiles);
+    const changed=cellTest(tiles),bands=n/size,stride=size*6;
+    // Reuse the source spans. Only scan the coverage mask once per band,
+    // rather than visiting every tile for every line of the grid.
+    const spans=new Array(n*bands);
+    for(let i=0;i<spans.length;i++)spans[i]=source.subarray(i*stride,(i+1)*stride);
+    const kept=new Uint16Array(bands);
     tests.push(view=>{
       if(!changed(view,mesh.castShadow))return;
       let count=0;
-      for(const row of rows)for(const part of row){
-        if(!part.tile.draw)continue;
-        idx.array.set(part.span,count);
-        count+=part.span.length;
+      for(let band=0;band<bands;band++){
+        let length=0;
+        for(let k=0;k<bands;k++)if(tiles[band*bands+k].draw)kept[length++]=k;
+        if(!length)continue;
+        for(let row=0;row<size;row++){
+          const start=(band*size+row)*bands;
+          for(let k=0;k<length;k++){
+            idx.array.set(spans[start+kept[k]],count);
+            count+=stride;
+          }
+        }
       }
       g.setDrawRange(0,count);
       upload(idx,count);
@@ -285,11 +292,15 @@ const islandVisibility=(()=>{
       mountains(islandPeaks);
       for(const group of ornamentBatches)ornaments(group);
       sunVisibility();
-      grid(terrainMesh,terrainSegs,16);
-      grid(oceanMesh,144,16);
+      grid(terrainMesh,terrainSegs,8);
+      grid(oceanMesh,144,8);
       cover([grassInst],.9);
       cover([stemInst,petalInst,centerInst],.1);
     },
-    update(view){for(const test of tests)test(view)}
+    update(view){
+      for(const test of tests)test(view);
+      islandPaths.update(view);
+      quietPlaces.update(view);
+    }
   };
 })();

@@ -110,6 +110,7 @@ function reason57(b,skip=null,inside=state.inHouse,loading=false){
           !(inside?INDOOR_BUILD_CATALOG:BUILD_CATALOG).some(o=>o.id===b.type))return '家具或位置無效';
         const a=rect57(b), X=INTERIOR_X,Z=INTERIOR_Z;
         if(!loading&&window.islandFamily?.reserved(a,inside))return '這裡要留給家人和熊熊活動';
+        if(!inside&&!loading&&window.quietPlaces?.reserved(a))return '請留一點空間給小徑與觀景處';
         const conflict=Villa.buildCheck(a,b.y,inside);
         if(conflict)return conflict;
         if(!inside&&b.y<WATER_LEVEL+.15)return '請放在陸地上';

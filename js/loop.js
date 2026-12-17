@@ -813,6 +813,7 @@ function animate(now) {
               companionState.yaw = Math.atan2(tx - companionState.x, tz - companionState.z);
               companionState.hopPhase += dt * 11;
             }
+            quietPlaces.guide(companionState);
             const gY = Math.max(WATER_LEVEL + 0.08, getWalkableHeight(companionState.x, companionState.z,state.pos.y,true));
             const hoverY = companionState.id === 'butterfly'
               ? gY + 1.55 + Math.sin(elapsed * 3.6) * 0.22
@@ -2218,6 +2219,7 @@ function animate(now) {
           const prompt=VillaLife.prompt();
           if(prompt)bestInteract=prompt;
         }
+        if(!bestInteract&&!bestAnimal&&!requestedNPC)bestInteract=quietPlaces.prompt();
         if(requestedNPC)bestInteract=requestedNPC;
         const uiAllowed = state.started && !document.body.classList.contains('photo-mode') && (!!currentView() || actionPromptEl.style.display !== 'block');
         const canPetWild = uiAllowed && bestAnimal && canPetHeight && animal55(bestAnimal) && !state.gliding && !state.inWater && !bestInteract && !state.sittingSpot && !state.sailing;
