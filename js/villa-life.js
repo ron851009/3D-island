@@ -410,7 +410,7 @@ const VillaLife=(()=>{
  }
  function pose(t,dt){
    const k=view(),a=state.sittingSpot;
-   scarfRibbon.visible=!(littleGirl&&(k||state.inHouse||state.inWater||skipper));
+   scarfRibbon.visible=state.ribbonId!=='none'&&!(littleGirl&&(k||state.inHouse||state.inWater||skipper));
    if(littleGirl&&!k&&!skipper)plantFeet();
    if(!littleGirl||!k&&!skipper)return;
    hipLantern.visible=false;

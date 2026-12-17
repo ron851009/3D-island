@@ -16,7 +16,7 @@ function spawnParticle(pos, vel, colorHex, size, life) {
         fxParticles.push({ sprite: sp, vel: vel.clone(), life, maxLife: life, size });
       }
 const atmosphereTint=new THREE.Color();
-const vistaModalIds=['map-modal','journal-modal','shop-modal','cook-modal','piano-modal','merchant-modal'];
+const vistaModalIds=['gear-modal','map-modal','journal-modal','shop-modal','cook-modal','piano-modal','merchant-modal'];
 function isVistaBarBlockedByUI(){
  if(document.body.classList.contains('photo-mode')||document.body.classList.contains('cinematic')||document.body.classList.contains('build-mode'))return true;
  if(typeof victoryScreen!=='undefined'&&victoryScreen&&victoryScreen.style.display==='flex')return true;
@@ -311,7 +311,7 @@ function updateAtmosphere(dt) {
         mountainUniforms.uSunDir.value.copy(skyUniforms.uSunDir.value);
         grassUniforms.uNightMix.value = t;
         grassUniforms.uPlayerPos.value.copy(state.pos).y += .85;
-        playerLanternLight.intensity = 1.05 + t * 1.45;
+        playerLanternLight.intensity = state.lampId==='none' ? 0 : 1.05 + t * 1.45;
         const lamps = vOn.value ? THREE.MathUtils.smoothstep(t,.055,.85) : t;
         for (let li = 0; li < trailLanternLights.length; li++) {
           trailLanternLights[li].intensity = 0.85 + lamps * 1.65;

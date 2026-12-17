@@ -24,6 +24,10 @@ function saveJournalProgress() {
             lanternsLaunched: state.lanternsLaunched,
             outfitId: state.outfitId,
             hatId: state.hatId,
+            shoeId: state.shoeId,
+            ribbonId: state.ribbonId,
+            lampId: state.lampId,
+            charmId: state.charmId,
             fireworksLaunched: state.fireworksLaunched,
             achievements: state.achievements,
             fishCaught: state.fishCaught,
@@ -43,7 +47,8 @@ function saveJournalProgress() {
             giftsGiven: state.giftsGiven,
             dailyChestDate: state.dailyChestDate
           }));
-        } catch (e) {}
+          return true;
+        } catch (e) { return false }
       }
 function loadJournalProgress() {
         try {
@@ -66,7 +71,14 @@ function loadJournalProgress() {
             state.chestOpened = true;
             if (window.__treasureChest && window.__treasureChest.orb) window.__treasureChest.orb.visible = true;
           }
-          if (d.hasWindCharm) state.hasWindCharm = true;
+          if (d.hasWindCharm) {
+            state.hasWindCharm = true;
+            // Old saves always had the boost once the chest was opened.
+            state.charmId = d.charmId === 'none' ? 'none' : 'wind';
+          }
+          for (const key of ['shoeId','ribbonId','lampId']) {
+            if (typeof d[key] === 'string') state[key] = d[key];
+          }
           if (typeof d.shellCoins === 'number') state.shellCoins = d.shellCoins;
           if (d.ownedShopItems && typeof d.ownedShopItems === 'object') state.ownedShopItems = d.ownedShopItems;
           if (d.questState && typeof d.questState === 'object') state.questState = d.questState;

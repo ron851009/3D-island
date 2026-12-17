@@ -5,6 +5,7 @@ if (window.__dailyChest && state.dailyChestDate === window.__dailyChest.todayKey
         window.__dailyChest.group.visible = false;
       }
 const OUTFITS = [
+        { id: 'denim', name: '原裝牛仔藍', jacket: 0x608ab2, tunic: 0xfaf3e1, trim: 0xc69850 },
         { id: 'sunset', name: '經典夕陽黃', jacket: 0xf0ad38, tunic: 0x2d7b8c, trim: 0xf4c056 },
         { id: 'sakura', name: '櫻花和風粉', jacket: 0xf7a8c4, tunic: 0x9c3d54, trim: 0xfff1e6 },
         { id: 'sailor', name: '海風水手藍', jacket: 0x3a86c8, tunic: 0xf5efe6, trim: 0xffd166 },
@@ -15,7 +16,7 @@ const OUTFITS = [
         { id: 'sunsetsilk', name: '🌅 晚霞流金長袍', jacket: 0xff7b54, tunic: 0x6a2c70, trim: 0xffe082, shopId: 'outfit_sunsetsilk' }
       ];
 const HATS = [
-        { id: 'none', name: '經典包頭' },
+        { id: 'none', name: '不戴頭飾' },
         { id: 'straw', name: '🌾 農莊草帽' },
         { id: 'beret', name: '🎨 紅色貝雷帽' },
         { id: 'crown', name: '🌸 櫻花花環' },
@@ -63,6 +64,7 @@ function unlockAchievement(id) {
         showToast(`🏆 達成成就「${a.icon} ${a.title}」— ${a.desc}`, 3800);
       }
 function applyAppearance() {
+        window.islandGear?.apply();
         const o = OUTFITS.find((x) => x.id === state.outfitId) || OUTFITS[0];
         jacketTop.material.color.setHex(o.jacket);
         sleeveMat.color.setHex(o.jacket);
@@ -119,7 +121,7 @@ function renderJournal() {
           const stampedCount = Object.keys(state.stampsLog).length;
           const summary = document.createElement('div');
           summary.className = 'j-item';
-          summary.innerHTML = `<div class="j-item-title">✨ 旅人足跡總覽</div><div class="j-item-sub">景點印章 ${stampedCount}/${ISLAND_STAMPS.length}・海釣 ${state.fishCaught} 尾・漂流瓶 ${state.bottlesLog.length}/${BOTTLE_STORIES.length}・貝殼 ${state.shellsCollected} 枚・天燈 ${state.lanternsLaunched} 盞・點心 ${cropSnacks} 份${state.hasWindCharm ? '・✨已裝備海風護符' : ''}</div>`;
+          summary.innerHTML = `<div class="j-item-title">✨ 旅人足跡總覽</div><div class="j-item-sub">景點印章 ${stampedCount}/${ISLAND_STAMPS.length}・海釣 ${state.fishCaught} 尾・漂流瓶 ${state.bottlesLog.length}/${BOTTLE_STORIES.length}・貝殼 ${state.shellsCollected} 枚・天燈 ${state.lanternsLaunched} 盞・點心 ${cropSnacks} 份${windCharmActive() ? '・✨已裝備海風護符' : ''}</div>`;
           journalBodyEl.appendChild(summary);
           const grid = document.createElement('div');
           grid.className = 'j-grid';
@@ -239,6 +241,12 @@ function renderJournal() {
           row.appendChild(wBtn);
           journalBodyEl.appendChild(row);
         } else if (currentJournalTab === 'wardrobe') {
+          const gearLink = document.createElement('button');
+          gearLink.type = 'button';
+          gearLink.className = 'j-music-btn gear-link';
+          gearLink.textContent = '🎒 開啟裝備欄 · 全身試穿';
+          gearLink.addEventListener('click', () => window.islandGear.open(true));
+          journalBodyEl.appendChild(gearLink);
           const sec1 = document.createElement('div');
           sec1.className = 'j-item';
           sec1.innerHTML = '<div class="j-item-title">👗 旅人服裝配色</div><div class="j-item-sub">點擊即可即時更換角色穿搭</div>';
@@ -253,11 +261,10 @@ function renderJournal() {
             b.style.width = 'auto';
             b.style.flex = '1 1 135px';
             if (!unlocked) b.style.opacity = '0.58';
-            b.textContent = !unlocked ? `🔒 ${o.name}（小店）` : ((state.outfitId === o.id ? '✓ ' : '') + o.name);
+            b.textContent = !unlocked ? `🔒 ${o.name}（${o.id==='sunsetsilk'?'商船':'小店'}）` : ((state.outfitId === o.id ? '✓ ' : '') + o.name);
             b.addEventListener('click', () => {
               if (!unlocked) {
-                journalModal.classList.remove('open');
-                openShopModal('cosmetics');
+                window.islandGear.open(true,'outfitId',o.id);
                 return;
               }
               state.outfitId = o.id;
@@ -284,11 +291,10 @@ function renderJournal() {
             b.style.width = 'auto';
             b.style.flex = '1 1 115px';
             if (!unlocked) b.style.opacity = '0.58';
-            b.textContent = !unlocked ? `🔒 ${h.name}（小店）` : ((state.hatId === h.id ? '✓ ' : '') + h.name);
+            b.textContent = !unlocked ? `🔒 ${h.name}（${h.id==='starcrown'?'商船':'小店'}）` : ((state.hatId === h.id ? '✓ ' : '') + h.name);
             b.addEventListener('click', () => {
               if (!unlocked) {
-                journalModal.classList.remove('open');
-                openShopModal('cosmetics');
+                window.islandGear.open(true,'hatId',h.id);
                 return;
               }
               state.hatId = h.id;

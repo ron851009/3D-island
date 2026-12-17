@@ -52,7 +52,11 @@ const state = {
         stampsLog: { village: true }, // { id: true }
         shellsCollected: 0,
         lanternsLaunched: 0,
-        outfitId: 'sunset',
+        outfitId: 'denim',
+        shoeId: 'canvas',
+        ribbonId: 'red',
+        lampId: 'amber',
+        charmId: 'none',
         hatId: 'none',
         fireworksLaunched: 0,
         achievements: {},
@@ -483,6 +487,9 @@ function triggerJump() {
           audio.playJump(true);
           spawnExpandingRing(new THREE.Vector3(state.pos.x, state.pos.y + 0.15, state.pos.z), 0xe6f8ff, 0.5, 2.8, 0.48);
         }
+      }
+function windCharmActive(){
+        return state.hasWindCharm && state.charmId === 'wind';
       }
 function free55(){
         return state.started && !state.buildMode && !state.gliding && !state.sittingSpot &&

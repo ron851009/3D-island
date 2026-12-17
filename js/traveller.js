@@ -14,8 +14,8 @@ const islandTraveller=(()=>{
   // The eyes are painted into the single colour atlas. Use bind coordinates
   // to close each lid from above, with a lash following its moving edge.
   // The open pose samples the unmodified texture, including the eye catchlights.
-  function expression(material,face){
-    material.customProgramCacheKey=()=> 'traveller28';
+  function expression(material,face,cloth=window.islandGear?.colors){
+    material.customProgramCacheKey=()=> 'traveller30';
     material.onBeforeCompile=shader=>{
       heroTone(shader);
       shader.uniforms.mood=face;
@@ -56,8 +56,10 @@ const islandTraveller=(()=>{
           }
         }
       `);
+      if(cloth)window.islandGear.tint(shader,cloth,true);
     };
   }
+  api.expression=expression;
 
   function prepare(gltf){
     const root=gltf.scene,m=root.getObjectByProperty('isSkinnedMesh',true);
@@ -542,6 +544,7 @@ const islandTraveller=(()=>{
       try{
         const live=prepare(gltf);
         live.mountRig();api.live=live;
+        window.islandGear?.mount(live);
       }catch(err){console.warn('Keeping family traveller',err)}
     },undefined,()=>console.warn('Traveller asset unavailable. Using the family model.'))
   }

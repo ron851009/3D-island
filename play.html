@@ -6,13 +6,13 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.10.29 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.10.30 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
 <link rel="manifest" href="./island.webmanifest?v=622">
 <script defer src="./js/cache.js?v=8fe3ee5d59fa"></script>
-<link rel="stylesheet" href="./island.css?v=b80dcdedc9b0">
+<link rel="stylesheet" href="./island.css?v=249748bb272f">
 <link rel="stylesheet" href="./perf.css?v=8076e8bcf9ae">
   <meta name="theme-color" content="#1a1528">
   <style>html:root{background:#1a1528}</style>
@@ -20,7 +20,7 @@
 <script defer src="./js/GLTFLoader.js?v=a28027492ae4"></script>
 
 <script defer src="./js/assets.js?v=05f23f1bc367"></script>
-<script defer src="./js/storage.js?v=285bfe10bc18"></script>
+<script defer src="./js/storage.js?v=8e0a2f0d9e66"></script>
 <script defer src="./js/audio.js?v=6be87257c1c4"></script>
 <script defer src="./js/terrain.js?v=39c4e8b161e3"></script>
 <script defer src="./js/water.js?v=86dfe0924dc6"></script>
@@ -33,7 +33,7 @@
 <script defer src="./js/village.js?v=4ce9e353a826"></script>
 <script defer src="./js/forest.js?v=4635ceb7127d"></script>
 <script defer src="./js/coast.js?v=b2aa28a6dac5"></script>
-<script defer src="./js/effects.js?v=aa154fa06f84"></script>
+<script defer src="./js/effects.js?v=c8a472e0b6bd"></script>
 <script defer src="./js/islands.js?v=4cc4ea7adb32"></script>
 <script defer src="./js/regions.js?v=f85c106ede24"></script>
 <script defer src="./js/ocean.js?v=f9f5eff745d6"></script>
@@ -43,12 +43,12 @@
 <script defer src="./js/family-art.js?v=5151d0ada04d"></script>
 <script defer src="./js/family-motion.js?v=8ee69e54bd26"></script>
 <script defer src="./js/character.js?v=fc3a8d26f760"></script>
-<script defer src="./js/state.js?v=0bb9c87aa510"></script>
+<script defer src="./js/state.js?v=4a1d776cc1da"></script>
 <script defer src="./js/input.js?v=f96fe7e9a219"></script>
-<script defer src="./js/journal.js?v=811958345609"></script>
+<script defer src="./js/journal.js?v=21749d14b043"></script>
 <script defer src="./js/housing.js?v=4269b61bbff4"></script>
 <script defer src="./js/villa.js?v=3c332ebf242b"></script>
-<script defer src="./js/ui.js?v=2607f42583fa"></script>
+<script defer src="./js/ui.js?v=beb8fb2cca7a"></script>
 <script defer src="./js/map.js?v=f0b8df7eb65a"></script>
 <script defer src="./js/sky.js?v=e932d1e46308"></script>
 <script defer src="./js/gardens.js?v=d7e16fa29823"></script>
@@ -59,18 +59,19 @@
 <script defer src="./js/marine.js?v=9c4514d68aff"></script>
 <script defer src="./js/animal-rigs.js?v=d48556d882de"></script>
 <script defer src="./js/animals.js?v=bb7bb1c1fe25"></script>
-<script defer src="./js/loop.js?v=c4d85b0850d1"></script>
+<script defer src="./js/loop.js?v=1e8f09c5f037"></script>
 <script defer src="./js/physics.js?v=331f2925abda"></script>
 <script defer src="./js/camera.js?v=44877915d100"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=2ed99350a3b5"></script>
+<script defer src="./js/perf.js?v=8a4fb9208c95"></script>
 <script defer src="./js/visibility.js?v=718d40e7b76d"></script>
 <script defer src="./js/villa-art.js?v=02eb5f90fa01"></script>
 <script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=a3c2d8528262"></script>
 <script defer src="./js/villa-camera.js?v=9f38cb301a25"></script>
-<script defer src="./js/villa-life.js?v=81f48e28e6e7"></script>
+<script defer src="./js/villa-life.js?v=deb09eb73115"></script>
 <script defer src="./js/water-motion.js?v=79af236eace3"></script>
-<script defer src="./js/traveller.js?v=11312a459b03"></script>
+<script defer src="./js/equipment.js?v=69a97859d170"></script>
+<script defer src="./js/traveller.js?v=f51d7a6916f9"></script>
 <script defer src="./js/daily-life.js?v=a2d2825872f7"></script>
 <script defer src="./js/debug.js?v=068055cf0cb8"></script>
 </head>
@@ -174,6 +175,7 @@
           </button>
 
           <div class="menu-dropdown" id="menu-dropdown" role="menu" aria-label="遊戲功能選單">
+            <button id="gear-btn" class="menu-tile" type="button" aria-label="開啟旅人裝備欄" aria-controls="gear-modal" aria-haspopup="dialog">🎒<span>裝備</span></button>
             <button id="shop-btn" class="menu-tile" type="button" title="海濱貝殼小店" aria-label="開啟海濱貝殼小店">🛍️<span>商店</span></button>
             <button id="build-btn" class="menu-tile" type="button" title="海灣家園自由佈置" aria-label="開啟自由佈置模式">🔨<span>佈置</span></button>
             <button id="journal-btn" class="menu-tile" type="button" title="探險手冊・圖鑑・點歌盒" aria-label="開啟探險手冊">📖<span>圖鑑</span></button>
@@ -310,6 +312,36 @@
   <button id="photo-filter-btn" aria-label="切換拍照濾鏡" style="position:fixed;bottom:26px;left:50%;transform:translateX(84px);z-index:35;display:none;background:rgba(28,22,42,0.78);color:#ffe8c6;border:1px solid rgba(255,224,178,0.35);border-radius:999px;padding:10px 16px;font-size:13px;font-weight:700;backdrop-filter:blur(10px);cursor:pointer;">🎨 濾鏡：原色</button>
 
   <!-- V18: Cozy Island Journal Modal -->
+  <dialog id="gear-modal" aria-labelledby="gear-title">
+    <section class="gear-paper">
+      <header class="gear-top">
+        <div id="gear-brand" aria-hidden="true"></div>
+        <h2 id="gear-title">旅人裝備</h2>
+        <span id="gear-coins"></span>
+        <button id="gear-close" class="gear-round" type="button" aria-label="關閉裝備欄" autofocus>×</button>
+      </header>
+      <div class="gear-body">
+        <section id="gear-stage" aria-label="主角全身預覽">
+          <span id="gear-tag">目前穿搭</span>
+          <button id="gear-turn" class="gear-round" aria-label="轉動主角九十度" type="button">↻</button>
+          <span id="gear-hint">左右拖曳旋轉</span>
+        </section>
+        <section class="gear-side" aria-label="裝備清單">
+          <div class="gear-path">
+            <button id="gear-back" type="button" aria-label="回到裝備總覽" hidden>‹</button>
+            <h3 id="gear-heading">我的裝備</h3>
+            <span id="gear-count"></span>
+          </div>
+          <div id="gear-list"></div>
+          <footer id="gear-info">
+            <p id="gear-note" role="status" aria-live="polite"></p>
+            <button type="button" id="gear-use" hidden></button>
+          </footer>
+        </section>
+      </div>
+    </section>
+  </dialog>
+
   <div id="journal-modal">
     <div class="journal-card">
       <div class="journal-header">

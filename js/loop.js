@@ -73,16 +73,25 @@ function updateView(){
 function hudText(element,value){
   if(element.textContent!==value)element.textContent=value;
 }
+const scarfAnchor30=new THREE.Vector3(),scarfStep30=new THREE.Vector3();
+let gearPausedMs=0;
 function animate(now) {
         animId = requestAnimationFrame(animate);
         if(graphicsPaused){lastTime=now;return}
+        if(window.islandGear?.active){
+          // Keep the waves, poses and moving platforms on the island clock.
+          gearPausedMs+=Math.max(0,now-lastTime);
+          lastTime=now;
+          window.islandGear.render(now);
+          return
+        }
         // Use the raw rAF timestamp, independent of the physics timestep cap.
         const measure = typeof islandPerf !== 'undefined' && islandPerf.beginFrame(now);
         let mark;
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
         contactGrid7.refresh();
-        const elapsed = now * 0.001;
+        const elapsed = (now-gearPausedMs) * 0.001;
 
         // Animate GPU ocean ripples & painterly sky clouds
         oceanUniforms.uTime.value = elapsed;
@@ -306,7 +315,7 @@ function animate(now) {
             const buffType = buffActive ? state.activeBuff.type : '';
             const speedMul = (buffType === 'speed') ? 1.25 : (buffType === 'all') ? 1.22 : 1.0;
             const glideMul = (buffType === 'glide') ? 1.25 : (buffType === 'all') ? 1.22 : 1.0;
-            const baseSpeed = inPool ? 2.85 : state.inHouse ? 3.86 : state.inWater ? 5.8 : state.gliding ? ((state.hasWindCharm ? 15.2 : 12.2) * glideMul) : (7.6 * speedMul);
+            const baseSpeed = inPool ? 2.85 : state.inHouse ? 3.86 : state.inWater ? 5.8 : state.gliding ? ((windCharmActive() ? 15.2 : 12.2) * glideMul) : (7.6 * speedMul);
             if (moveDir.lengthSq() > 0.002) {
               moveDir.normalize();
               const targetVx = moveDir.x * baseSpeed * Math.min(1, mag);
@@ -854,7 +863,7 @@ function animate(now) {
           }
 
           // V39.2: Spawn subtle golden stardust motes trailing off the flowing red scarf when moving or gliding
-          if (horizSpeed > 2.2 || state.gliding) {
+          if (state.ribbonId !== 'none' && (horizSpeed > 2.2 || state.gliding)) {
             capeDustTimer -= dt;
             if (capeDustTimer <= 0) {
               capeDustTimer = state.gliding ? 0.05 : 0.095;
@@ -1084,7 +1093,7 @@ function animate(now) {
                 state.pos.y + 1.4 + upOff,
                 state.pos.z + fwdZ * 3.8 - Math.sin(state.facing) * side
               );
-              spawnWindStreak(origin, fwdX, fwdZ, state.hasWindCharm || inUpdraft);
+              spawnWindStreak(origin, fwdX, fwdZ, windCharmActive() || inUpdraft);
               state.windStreakTimer = 0.085;
             }
           }
@@ -1120,13 +1129,13 @@ function animate(now) {
                 new THREE.Vector3(state.pos.x + rx, state.pos.y + 2.1, state.pos.z + rz),
                 new THREE.Vector3(0, -0.2, 0), 0xfff3d6, 0.34, 0.55
               );
-              if (state.hasWindCharm) {
+              if (windCharmActive()) {
                 spawnParticle(
                   new THREE.Vector3(state.pos.x + (Math.random() - 0.5) * 1.6, state.pos.y + 1.85, state.pos.z + (Math.random() - 0.5) * 1.6),
                   new THREE.Vector3(0, -0.35, 0), 0xffd166, 0.44, 0.72
                 );
               }
-              state.trailTimer = state.hasWindCharm ? 0.045 : 0.06;
+              state.trailTimer = windCharmActive() ? 0.045 : 0.06;
             }
           }
 
@@ -1288,7 +1297,7 @@ function animate(now) {
 
         // V28: Dynamic Gliding FOV Expansion (exhilarating wind rush!)
         const baseFov = camera.aspect >= 1.2 ? 54 : camera.aspect < 0.75 ? 62 : 58;
-        const glideBoost = state.gliding ? (state.hasWindCharm ? 10.5 : 8.2) : 0;
+        const glideBoost = state.gliding ? (windCharmActive() ? 10.5 : 8.2) : 0;
         const targetFov = baseFov + glideBoost;
         // Optical zoom leaves the orbit, terrain clearance and room walls alone.
         // Compose it with the glide FOV and update the projection at most once.
@@ -1323,7 +1332,7 @@ function animate(now) {
         // Update Smooth Continuous Silk Red Scarf Ribbon (anchored to actual neck collar in world space!)
         // r128 getWorldPosition updates the anchor and its ancestors.
         // The rest of the character tree updates once at render time.
-        const neckPos = new THREE.Vector3();
+        const neckPos = scarfAnchor30;
         if (glbProtagonist.ready && (glbProtagonist.bones.neck || glbProtagonist.bones.spine2)) {
           (glbProtagonist.bones.neck || glbProtagonist.bones.spine2).getWorldPosition(neckPos);
           neckPos.y -= 0.04;
@@ -1345,7 +1354,7 @@ function animate(now) {
         const scarfDown = state.gliding ? 0.35 : 1.0 - scarfSpeed * 0.45;
         const SCARF_SEG = 0.105;
         const scarfFloor = state.pos.y + 0.06;
-        const segDir = new THREE.Vector3();
+        const segDir = scarfStep30;
         for (let i = 1; i < SCARF_NODES; i++) {
           const k = i / SCARF_NODES;
           const flutter = Math.sin(elapsed * 7.4 - i * 0.68) * windAmp * k * (0.35 + scarfSpeed);
@@ -1354,12 +1363,24 @@ function animate(now) {
             -scarfDown + Math.cos(elapsed * 5.6 - i * 0.7) * 0.08 * k,
             -Math.cos(state.facing) * scarfBack + sideDirZ * flutter
           ).normalize();
-          const target = scarfNodes[i - 1].clone().addScaledVector(segDir, SCARF_SEG);
+          const target = segDir.multiplyScalar(SCARF_SEG).add(scarfNodes[i - 1]);
           scarfNodes[i].lerp(target, Math.min(1, dt * (16 - i * 0.9)));
           segDir.subVectors(scarfNodes[i], scarfNodes[i - 1]);
           const len = segDir.length();
           if (len > 1e-5) scarfNodes[i].copy(scarfNodes[i - 1]).addScaledVector(segDir, SCARF_SEG / len);
-          if (scarfNodes[i].y < scarfFloor) scarfNodes[i].y = scarfFloor;
+          const node=scarfNodes[i];
+          if (node.y < scarfFloor) node.y = scarfFloor;
+          // The uphill edge can be considerably higher than the player's
+          // feet. Sample the two edges on the rendered terrain triangles.
+          if (scarfRibbon.visible && !state.inWater && !state.gliding && node.y<scarfFloor+.72) {
+            const half=.085*(1-k*.35), ex=sideDirX*half, ez=sideDirZ*half;
+            const ground=Math.max(treeGround(node.x-ex,node.z-ez),treeGround(node.x+ex,node.z+ez))+.027;
+            if(node.y<ground){
+              node.y=ground;
+              const prev=scarfNodes[i-1],d=node.distanceTo(prev);
+              if(d>SCARF_SEG)node.lerp(prev,1-SCARF_SEG/d)
+            }
+          }
           if (state.inWater && scarfNodes[i].y < WATER_LEVEL + 0.05) scarfNodes[i].y = WATER_LEVEL + 0.05;
         }
         const sPos = scarfGeo.attributes.position;

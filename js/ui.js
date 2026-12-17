@@ -43,8 +43,8 @@ const SHOP_ITEMS = [
         { id: 'furn_hammock', tab: 'furniture', icon: '🏖️', name: '椰影海風吊床', price: 90, buildId: 'hammock', desc: '解鎖可躺上去吹海風的條紋吊床，海邊度假氛圍滿分。' },
         { id: 'furn_musicbox', tab: 'furniture', icon: '🎶', name: '貝殼風鈴拱門', price: 120, buildId: 'musicbox', desc: '解鎖發光水晶風鈴拱門，走近即可彈奏清脆海風音階。' },
         // Cosmetics (unlocks into Wardrobe)
-        { id: 'outfit_coral', tab: 'cosmetics', icon: '🌺', name: '珊瑚祭典浴衣', price: 70, outfitId: 'coral', desc: '解鎖暖珊瑚與金邊祭典穿搭，換上後立刻成為海島焦點。' },
-        { id: 'outfit_aurora', tab: 'cosmetics', icon: '🌌', name: '極光星辰斗篷', price: 110, outfitId: 'aurora', desc: '解鎖星夜極光青紫披風配色，搭配夜空極光超夢幻。' },
+        { id: 'outfit_coral', tab: 'cosmetics', icon: '🌺', name: '珊瑚祭典浴衣', price: 70, outfitId: 'coral', desc: '解鎖吊帶裙的暖珊瑚配色，換上後立刻成為海島焦點。' },
+        { id: 'outfit_aurora', tab: 'cosmetics', icon: '🌌', name: '極光星辰斗篷', price: 110, outfitId: 'aurora', desc: '解鎖吊帶裙的極光青配色，搭配夜空極光超夢幻。' },
         { id: 'hat_captain', tab: 'cosmetics', icon: '⚓', name: '黃金船長帽', price: 85, hatId: 'captain', desc: '解鎖立體 3D 黃金徽章船長帽，開帆船或搭火車都超帥氣。' },
         { id: 'hat_halo', tab: 'cosmetics', icon: '✨', name: '夕陽星光光環', price: 120, hatId: 'halo', desc: '解鎖懸浮頭頂的金色星光光環，自帶柔和夕陽光芒。' },
         // Consumable Supplies (repeatable)
@@ -132,6 +132,7 @@ function renderShop() {
             btn.textContent = canAfford ? '購買' : '貝殼幣不足';
             btn.addEventListener('click', () => {
               audio.init();
+              if (!it.consumable && state.ownedShopItems[it.id]) return;
               if ((state.shellCoins || 0) < it.price) {
                 showToast(`🪙 還差 ${it.price - (state.shellCoins || 0)} 貝殼幣！去完成島民委託、釣魚或撿貝殼就能賺幣喔`, 2800);
                 return;
@@ -141,6 +142,9 @@ function renderShop() {
                 state.ownedShopItems[it.id] = true;
               }
               updateCoinUI();
+              // Save purchases and their equipped slot in the same write.
+              if (it.outfitId) state.outfitId = it.outfitId;
+              if (it.hatId) state.hatId = it.hatId;
               saveJournalProgress();
               audio.playShardCollect(4);
               spawnBurst(state.pos.clone().add(new THREE.Vector3(0, 1.3, 0)), 0xffd166, 20, 4.8);
@@ -149,11 +153,9 @@ function renderShop() {
                 renderBuildCatalog();
                 showToast(`🎉 已解鎖家具「${it.icon} ${it.name}」！可在佈置模式中擺放`, 3200);
               } else if (it.outfitId) {
-                state.outfitId = it.outfitId;
                 applyAppearance();
                 showToast(`👗 已購得並換上「${it.icon} ${it.name}」！`, 3000);
               } else if (it.hatId) {
-                state.hatId = it.hatId;
                 applyAppearance();
                 showToast(`👒 已購得並戴上「${it.icon} ${it.name}」！`, 3000);
               } else if (it.id === 'pack_snacks') {
@@ -474,9 +476,17 @@ const MERCHANT_POOL = [
         { id: 'furn_piano', icon: '🎹', name: '夕陽三角鋼琴（隨處可彈）', price: 110, buildId: 'piano', desc: '可擺放在私宅草坪或客廳裡的白色三角鋼琴，走到旁邊就能彈奏！' },
         { id: 'furn_carousel', icon: '🎠', name: '星光音樂木馬', price: 135, buildId: 'carousel', desc: '商船限定的旋轉星光小木馬，會緩緩旋轉點亮夕陽夜晚。' },
         { id: 'outfit_sunsetsilk', icon: '🌅', name: '晚霞流金長袍', price: 95, outfitId: 'sunsetsilk', desc: '星光商船帶來的限量晚霞配色旅人裝束。' },
-        { id: 'hat_starcrown', icon: '👑', name: '群星黃金王冠', price: 120, hatId: 'starcrown', desc: '閃耀金色微光的五芒星王冠頭飾（載具完全淨空不穿模）。' },
+        { id: 'hat_starcrown', icon: '👑', name: '群星黃金王冠', price: 120, hatId: 'starcrown', desc: '閃耀金色微光的五芒星王冠頭飾。' },
         { id: 'merch_feast', icon: '🍱', name: '星光野餐補給組', price: 45, consumable: true, desc: '一次獲得 +4 份點心與 1 份「夕陽群島野餐便當」！' }
       ];
+function todayOnMerchantShip() {
+        const seed = window.__dailyChest ? window.__dailyChest.todayKey.split('-').reduce((a, b) => a + parseInt(b, 10), 0) : 1;
+        return [
+          MERCHANT_POOL[seed % 4],
+          MERCHANT_POOL[(seed + 1) % 4],
+          MERCHANT_POOL[4]
+        ];
+      }
 function renderMerchantModal() {
         if (!merchantBodyEl) return;
         if (merchCoinBalEl) merchCoinBalEl.textContent = String(Math.max(0, Math.floor(state.shellCoins || 0)));
@@ -488,12 +498,7 @@ function renderMerchantModal() {
         chestInfo.innerHTML = `<div class="j-item-title">🎁 今日黃金貝殼寶箱線索</div><div class="j-item-sub">${gotToday ? '✅ 今天的黃金寶箱（+120 🪙）已經領取完畢，明天再來尋寶！' : `船長密報：今天「${window.__dailyChest ? window.__dailyChest.spotName : '秘境離島'}」出現了發光黃金寶箱，打開可拿 +120 🪙 貝殼幣！`}</div>`;
         merchantBodyEl.appendChild(chestInfo);
 
-        const seed = window.__dailyChest ? window.__dailyChest.todayKey.split('-').reduce((a, b) => a + parseInt(b, 10), 0) : 1;
-        const rotated = [
-          MERCHANT_POOL[seed % 4],
-          MERCHANT_POOL[(seed + 1) % 4],
-          MERCHANT_POOL[4]
-        ];
+        const rotated = todayOnMerchantShip();
         const grid = document.createElement('div');
         grid.className = 'shop-grid';
         rotated.forEach((it) => {
@@ -516,7 +521,7 @@ function renderMerchantModal() {
           btn.textContent = owned ? '✓ 已珍藏' : (canAfford ? '商船購買' : '貝殼幣不足');
           btn.addEventListener('click', () => {
             audio.init();
-            if (owned) return;
+            if (!it.consumable && state.ownedShopItems[it.id]) return;
             if ((state.shellCoins || 0) < it.price) {
               showToast(`🪙 還差 ${it.price - (state.shellCoins || 0)} 貝殼幣！`, 2400);
               return;
@@ -1321,6 +1326,8 @@ petBtn.addEventListener('click', () => {
             } else if (!state.chestOpened) {
               state.chestOpened = true;
               state.hasWindCharm = true;
+              state.charmId = 'wind';
+              applyAppearance();
               saveJournalProgress();
               if (tc && tc.orb) tc.orb.visible = true;
               audio.playLighthouseRekindle();
