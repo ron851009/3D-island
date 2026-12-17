@@ -114,6 +114,7 @@ function reason57(b,skip=null,inside=state.inHouse,loading=false){
              Math.abs(a.z-Z)+Math.abs(a.t)*a.w+Math.abs(a.c)*a.d>5.72)return '太靠近牆面，請往內移';
           if(overlaps57(a,{x:X,z:Z+4.35,c:1,t:0,w:1.05,d:1.65}))return '請留出門口通道';
         }else if(b.y<WATER_LEVEL+.15)return '請放在陸地上';
+        if(!inside&&!loading&&IslandRail.obstructs(a,b.y,bounds57.get(b.type).height))return '請留出鐵路、月台和階梯的空間';
         if(!loading&&Math.abs(state.pos.y-b.y)<3&&overlaps57(a,{...state.pos,c:1,t:0,w:.49,d:.49}))return '請離角色遠一點';
         for(const other of inside?indoorBuilds:placedBuilds){
           if(other!==skip&&Math.abs(other.y-b.y)<4&&overlaps57(a,rect57(other)))return '與「'+getBuildItemName(other.type)+'」重疊';
@@ -555,7 +556,7 @@ function createBuildMesh(type) {
         if(type==='sakura')fitBuildSakura(g);
         if(!bounds57.has(type)){
           const box=new THREE.Box3().setFromObject(g),mid=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
-          bounds57.set(type,{dx:mid.x,dz:mid.z,w:size.x/2,d:size.z/2});
+          bounds57.set(type,{dx:mid.x,dz:mid.z,w:size.x/2,d:size.z/2,height:box.max.y});
         }
         return g;
       }

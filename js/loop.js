@@ -24,6 +24,7 @@ function currentView(){
         return state.emote==='sit'?'ground':'';
       }
 function restText(name){
+        if(state.sittingSpot?.station)return ['🚂 在'+state.sittingSpot.station.name+'候車','站起來'];
         if(name.includes('吊床'))return ['🏝️ 在吊床上吹海風','離開吊床'];
         if(name.includes('床'))return ['🛏️ 在床上小憩','起床'];
         if(name.includes('沙發'))return ['🛋️ 在沙發上休息','站起來'];
@@ -256,7 +257,8 @@ function animate(now) {
             hudText(statusChipEl,'🪂 滑翔中');
             statusChipEl.classList.add('show');
           } else if (state.trainRiding) {
-            hudText(statusChipEl,'🚂 夕陽環島觀光小火車漫遊中');
+            const stop=window.__trainState.docked;
+            hudText(statusChipEl,stop?'🚂 停靠'+stop.name:'🚂 夕陽環島觀光小火車漫遊中');
             statusChipEl.classList.add('show');
           } else if (state.ferrisRiding) {
             hudText(statusChipEl,'🎡 夕陽摩天輪 · 第 ' + (state.ferrisGondolaIdx+1) + ' 車廂');
@@ -285,7 +287,7 @@ function animate(now) {
             .addScaledVector(forward, -moveY);
 
           if (state.sittingSpot && moveDir.lengthSq() > 0.12) {
-            state.sittingSpot = null;
+            IslandRail.stand();
           }
           if (state.fishingPhase !== 'idle' && moveDir.lengthSq() > 0.12) {
             stopFishing(true);
@@ -297,28 +299,7 @@ function animate(now) {
             ferrisGondolas[i].rotation.z = -ferrisWheelPivot.rotation.z;
           }
 
-          // V24: Advance Scenic Sunset Coastal Train smoothly along spline BEFORE rider sync!
-          if (window.__trainCurve && window.__trainEngine && window.__trainCarriage && window.__trainState) {
-            const ts = window.__trainState;
-            ts.t = (ts.t + dt * 0.0155) % 1;
-            const ePos = window.__trainCurve.getPointAt(ts.t);
-            const eTan = window.__trainCurve.getTangentAt(ts.t);
-            window.__trainEngine.position.copy(ePos);
-            window.__trainEngine.rotation.set(-Math.asin(eTan.y),Math.atan2(eTan.x,eTan.z),0,'YXZ');
-
-            const cT = (ts.t - 0.0135 + 1) % 1;
-            const cPos = window.__trainCurve.getPointAt(cT);
-            const cTan = window.__trainCurve.getTangentAt(cT);
-            window.__trainCarriage.position.copy(cPos);
-            window.__trainCarriage.rotation.set(-Math.asin(cTan.y),Math.atan2(cTan.x,cTan.z),0,'YXZ');
-
-            ts.steamTimer -= dt;
-            if (ts.steamTimer <= 0) {
-              ts.steamTimer = 0.28;
-              const steamPos = new THREE.Vector3(0, 2.8, 1.25).applyMatrix4(window.__trainEngine.matrixWorld);
-              spawnBurst(steamPos, 0xfff8f0, 2, 1.3);
-            }
-          }
+          IslandRail.update(dt);
 
           let landed7;
           const isRidingOrSeated = !!(state.ferrisRiding || state.balloonRiding || state.sailing || state.sittingSpot || state.trainRiding);
@@ -731,6 +712,10 @@ function animate(now) {
               loopOnce = true;
               fadeDur = 0.18;
               startTime = 0.75;
+              if(state.trainRiding||state.sittingSpot?.station){
+                fadeDur=.001;
+                startTime=1.75;
+              }
             } else if (isGroundSit && glbProtagonist.actions.groundSit) {
               targetAnim = 'groundSit';
               targetSpeed = 1.0;
@@ -768,7 +753,7 @@ function animate(now) {
               targetGlbY = -0.02;
               targetGlbZ = 0.36;
             }
-            const posLerp = Math.min(1, dt * 10);
+            const posLerp = (state.trainRiding||state.sittingSpot?.station)?1:Math.min(1, dt * 10);
             glbProtagonist.wrap.position.y += (targetGlbY - glbProtagonist.wrap.position.y) * posLerp;
             glbProtagonist.wrap.position.z += (targetGlbZ - glbProtagonist.wrap.position.z) * posLerp;
             glbProtagonist.wrap.rotation.x += (targetGlbPitch - glbProtagonist.wrap.rotation.x) * posLerp;
@@ -1283,6 +1268,11 @@ function animate(now) {
             : 0;
         playerGroup.rotation.x += (targetPitch - playerGroup.rotation.x) * Math.min(1, dt * 9);
         playerGroup.rotation.z += (turnLean - playerGroup.rotation.z) * Math.min(1, dt * 8);
+
+        if(state.trainRiding){
+          playerGroup.quaternion.copy(window.__trainCarriage.quaternion);
+          playerGroup.position.set(0,-.36,.08).applyQuaternion(playerGroup.quaternion).add(state.pos);
+        }else if(state.sittingSpot?.station)playerGroup.rotation.set(0,state.facing,0,'YXZ');
 
         // V28: Elastic Squash-and-Stretch recovery on traveler
         state.squashY += (1.0 - state.squashY) * Math.min(1, dt * 13);
@@ -2261,6 +2251,7 @@ function animate(now) {
         restSpots.forEach((sp) => {
           if (!!sp.isIndoor !== !!state.inHouse) return;
           const d = Math.hypot(sp.x - state.pos.x, sp.z - state.pos.z);
+          if(sp.station && bestInteract?.type==='train' && d>.76)return;
           if (d < 2.7 && d < bestInterDist && reach55(sp,2.7)) {
             bestInterDist = d;
             bestInteract = { valid55:()=>reach55(sp,2.7), type: 'rest', label: sp.label, spot: sp };

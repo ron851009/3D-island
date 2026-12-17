@@ -464,7 +464,7 @@ function triggerScreenFlash(intensity = 0.75) {
 function triggerJump() {
         if (!state.started) return;
         if (state.ferrisRiding || state.balloonRiding || state.sailing || state.trainRiding) return;
-        if (state.sittingSpot) state.sittingSpot = null;
+        if (state.sittingSpot) IslandRail.stand();
         audio.init();
         if (state.grounded || state.inWater) {
           state.vel.y = 10.6;

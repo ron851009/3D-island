@@ -335,6 +335,7 @@ function getWalkableHeight(x, z, curY = 0, walking54=false, stepUp=.48) {
             if (stairY > h) h = stairY;
           }
         }
+        if(window.__trainStations)h=IslandRail.floor(x,z,h,curY,walking54,stepUp);
         return h;
       }
 function getTerrainNormal(x, z) {

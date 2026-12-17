@@ -961,6 +961,7 @@ petBtn.addEventListener('click', () => {
           return;
         }
         if (state.trainRiding) {
+          if(IslandRail.alight())return;
           state.trainRiding = false;
           const carYaw=window.__trainCarriage.rotation.y;
           let groundHere=-Infinity;
@@ -991,7 +992,7 @@ petBtn.addEventListener('click', () => {
           return;
         }
         if (!state.sailing && (state.sittingSpot || state.emote==='sit')) {
-          state.sittingSpot = null;
+          IslandRail.stand();
           state.emote = null;
           state.emoteTimer = 0;
           updateView();
@@ -1254,6 +1255,7 @@ petBtn.addEventListener('click', () => {
             return;
           }
           if (inter.type === 'train') {
+            state.emote=null;state.emoteTimer=0;
             state.trainRiding = true;
             state.trainRidden = true;
             saveJournalProgress();

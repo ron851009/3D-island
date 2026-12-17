@@ -79,9 +79,17 @@ function vistaMovingAndRoutes(reach){
  if(!state.sailing)vistaNearGroup(boatGroup,reach+4);
  if(!state.balloonRiding)vistaNearGroup(hotAirBalloon,reach+8);
  if(!state.ferrisRiding)vistaNearGroup(ferrisGroup,reach+13);
+ for(const st of window.__trainStations){
+  if(y>=st.y-.65||(x-st.x)**2+(z-st.z)**2>(reach+9)**2)continue;
+  st.root.updateWorldMatrix(true,true);
+  if(st.deck)vistaPart(st.deck);
+  else st.proxy?.traverseVisible(vistaPart);
+  vistaNearParts.push(st.footings);
+ }
  if(!state.trainRiding){
   vistaNearGroup(window.__trainEngine,reach+4);
   vistaNearGroup(window.__trainCarriage,reach+4);
+  vistaNearGroup(window.__trainState.drawbar,reach+2);
  }
  // Blade pivots are local to their towers, unlike the world-space roots above.
  for(const pivot of [wmBlades,outerWindmillBlades]){

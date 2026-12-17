@@ -380,6 +380,7 @@ function buildCrossing(b) {
 
 // Assign the brush at import once. Instances and occluders copy this callback.
 function islandBrush(file,materialName=''){
+  if(file==='island-train.glb'||file==='island-stations.glb')return materialName?.endsWith('Glass')?lampTone:propTone;
   if(file==='star-whale.glb')return materialName==='Starlight'?whaleLightTone:whaleTone;
   if(file==='jellyfish.glb')return materialName==='Bell'?bellTone:materialName==='Heart'?heartTone:veilTone;
   if(file==='pearl-shell.glb')return pearlTone;

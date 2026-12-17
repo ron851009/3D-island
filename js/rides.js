@@ -565,6 +565,7 @@ const skyBalloons = [];
           }
           densePts.push(p);
         }
+        IslandRail.platforms(densePts);
         // Propagate high points in both directions around the closed line
         // before smoothing. Never average a crest down into the hillside.
         const grade=.27*rawCurve.getLength()/denseCount;
@@ -576,13 +577,14 @@ const skyBalloons = [];
           }
         }
         // Round sharp changes in pitch over several wheelbases. Spread each
-        // crest across its neighbours before the two averaging passes.
+        // crest across both approaches. The quadratic envelope limits wheel
+        // lift at a change of grade without sacrificing boat clearance.
         const heights=densePts.map((p,i)=>{
           let y=p.y;
-          for(let j=-5;j<=5;j++)y=Math.max(y,densePts[(i+j+denseCount)%denseCount].y-.08*j*j);
+          for(let j=-90;j<=90;j++)y=Math.max(y,densePts[(i+j+denseCount)%denseCount].y-.003*j*j);
           return y;
         });
-        for(let pass=0;pass<2;pass++){
+        for(let pass=0;pass<5;pass++){
           densePts.forEach((p,i)=>p.y=(heights[(i+denseCount-1)%denseCount]+
             2*heights[i]+heights[(i+1)%denseCount])*.25);
           densePts.forEach((p,i)=>heights[i]=p.y);
@@ -592,85 +594,8 @@ const skyBalloons = [];
         window.__trainCurve=trainCurve;
 
         const trackWoodMat = new THREE.MeshStandardMaterial({ color: 0x7c4f2d, map: woodGrainTex, roughness: 0.86 });
-        const railSteelMat = new THREE.MeshStandardMaterial({ color: 0xcbd2d9, metalness: 0.10, roughness: 0.89 });
-        railSteelMat.onBeforeCompile=propTone;
+        buildIslandRailway(trainCurve);
         const trLampMat = new THREE.MeshBasicMaterial({ color: 0xffe999 });
-        const trackSamples = 150;
-        // The collision footprint survives detail streaming. Never register
-        // a second copy when the player returns to a previously unloaded span.
-        const trainPiles=[];
-        for(let i=0;i<trackSamples;i+=5){
-          const pt=trainCurve.getPointAt(i/trackSamples);
-          const pile={tag:'rail-pile',x:pt.x,z:pt.z,r:.22,
-            minY:treeGround(pt.x,pt.z)-.15,maxY:pt.y-.15};
-          trainPiles.push(pile);
-          colliders.push(pile);
-          if(pile.minY<WATER_LEVEL+1)marineWalls.push(pile);
-        }
-        // Keep the continuous rails. Ties and piles use two draws per nearby section.
-        for(let start=0;start<trackSamples;start+=10){
-          const mid=trainCurve.getPointAt((start+5)/trackSamples);
-          detailZone(mid.x,mid.z,root=>{
-            const wood=trackWoodMat.clone();
-            const ties=new THREE.InstancedMesh(new THREE.BoxGeometry(2.15,.16,.42),wood,10);
-            const piles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.22,1,6),wood,2);
-            const matrix=new THREE.Matrix4(),slope=new THREE.Euler();
-            for(let j=0;j<10;j++){
-              const t=(start+j)/trackSamples;
-              const pt=trainCurve.getPointAt(t),tan=trainCurve.getTangentAt(t);
-              slope.set(-Math.asin(tan.y),Math.atan2(tan.x,tan.z),0,'YXZ');
-              matrix.makeRotationFromEuler(slope).setPosition(pt.x,pt.y-.18,pt.z);
-              ties.setMatrixAt(j,matrix);
-              if(j%5===0){
-                const pile=trainPiles[(start+j)/5],h=pile.maxY-pile.minY;
-                piles.setMatrixAt(j/5,matrix.makeScale(1,h,1).setPosition(pt.x,pile.minY+h*.5,pt.z));
-              }
-            }
-            boundFixedInstances(ties);
-            boundFixedInstances(piles);
-            root.add(ties,piles);
-          });
-        }
-        // Match the wheel centres. Offset across the track horizontally even on grades.
-        [-.95,.95].forEach((side) => {
-          const rPts = [];
-          for (let i = 0; i < denseCount; i++) {
-            const t = i / denseCount;
-            const pt = trainCurve.getPointAt(t);
-            const tan = trainCurve.getTangentAt(t).normalize();
-            const k=side/Math.hypot(tan.x,tan.z);
-            const nx=tan.z*k,nz=-tan.x*k;
-            rPts.push(new THREE.Vector3(pt.x + nx, pt.y - .05, pt.z + nz));
-          }
-          const railCurve = new THREE.CatmullRomCurve3(rPts, true);
-          railCurve.arcLengthDivisions=trainCurve.arcLengthDivisions;
-          const railMesh = new THREE.Mesh(new THREE.TubeGeometry(railCurve, 480, 0.055, 5, true), railSteelMat);
-          scene.add(railMesh);
-        });
-
-        const trainStations = [
-          { name: '海灣村莊車站', x: 15, z: 56, signZ: 1.2 },
-          { name: '海景私宅庭院站', x: -72, z: 76, signZ: -1.2 },
-          { name: '夕陽嘉年華車站', x: 96, z: -34, signX: 1.2 }
-        ];
-        trainStations.forEach((st) => {
-          // The arrival point is beside the pole and clear of its footprint.
-          const x=st.x+(st.signX||0),z=st.z+(st.signZ||0),sy=treeGround(x,z);
-          const sg = new THREE.Group();
-          sg.position.set(x,sy,z);
-          colliders.push({x,z,r:.1,minY:sy-.1,maxY:sy+2.86,tag:'station-post'});
-          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.8, 6), trackWoodMat);
-          pole.position.y = 1.4;
-          const board = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 0.12), new THREE.MeshStandardMaterial({ color: 0xd94b4b, roughness: 0.6 }));
-          board.position.y = 2.6;
-          const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), trLampMat);
-          lamp.position.y = 3.05;
-          sg.add(pole, board, lamp);
-          for(const part of [pole,board,lamp])registerVistaOccluder(part,false,.17);
-          scene.add(sg);
-        });
-        window.__trainStations = trainStations;
-
         const trainEngine = new THREE.Group();
         const trRedMat = new THREE.MeshStandardMaterial({ color: 0xd94b4b, roughness: 0.89 });
         trRedMat.onBeforeCompile=propTone;
@@ -681,27 +606,27 @@ const skyBalloons = [];
         const trDarkMat = new THREE.MeshStandardMaterial({ color: 0x2c303a, roughness: 0.89 });
         trDarkMat.onBeforeCompile=propTone;
         {
-          const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.45, 3.8), trDarkMat);
-          chassis.position.y = 0.48;
-          const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 2.25, 12), trRedMat);
+          const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.36, 5.4), trDarkMat);
+          chassis.position.y = 0.81;
+          const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 3.38, 12), trRedMat);
           boiler.rotation.x = Math.PI * 0.5;
-          boiler.position.set(0, 1.32, 0.55);
+          boiler.position.set(0, 1.7, 0.92);
           const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.95, 8), trDarkMat);
-          chimney.position.set(0, 2.25, 1.25);
+          chimney.position.set(0, 2.88, 1.93);
           const brassBand = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.14, 8), trBrassMat);
-          brassBand.position.set(0, 2.68, 1.25);
-          const cab = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.65, 1.35), trCreamMat);
-          cab.position.set(0, 1.52, -1.05);
-          const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.18, 1.6), trRedMat);
-          cabRoof.position.set(0, 2.42, -1.05);
+          brassBand.position.set(0, 3.34, 1.93);
+          const cab = new THREE.Mesh(new THREE.BoxGeometry(1.92, 2.26, 1.78), trCreamMat);
+          cab.position.set(0, 2.08, -1.61);
+          const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(2.17, 0.18, 2.04), trRedMat);
+          cabRoof.position.set(0, 3.25, -1.61);
           const headlight = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), trLampMat);
-          headlight.position.set(0, 1.42, 1.72);
+          headlight.position.set(0, 2.43, 2.51);
           trainEngine.add(chassis, boiler, chimney, brassBand, cab, cabRoof, headlight);
           [-0.95, 0.95].forEach((wx) => {
-            [-1.1, 0, 1.1].forEach((wz) => {
-              const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.14, 10), trBrassMat);
+            [-1.54, -.2, 1.14].forEach((wz) => {
+              const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.49, 0.14, 18), trBrassMat);
               wh.rotation.z = Math.PI * 0.5;
-              wh.position.set(wx, 0.36, wz);
+              wh.position.set(wx, 0.49, wz);
               trainEngine.add(wh);
             });
           });
@@ -710,42 +635,47 @@ const skyBalloons = [];
 
         const trainCarriage = new THREE.Group();
         {
-          const cFloor = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.22, 3.6), trackWoodMat);
-          cFloor.position.y = 0.42;
+          const cFloor = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.22, 4.6), trackWoodMat);
+          cFloor.position.y = 0.67;
+          for(const z of [-2.23,2.23]){
+            const buffer=new THREE.Mesh(new THREE.BoxGeometry(2.05,.23,.24),trDarkMat);
+            buffer.position.set(0,.815,z);
+            trainCarriage.add(buffer);
+          }
           trainCarriage.add(cFloor);
           [
-            [0, 0.88, 1.74, 1.98, 0.72, 0.12],
-            [0, 0.88, -1.74, 1.98, 0.72, 0.12],
-            [0.93, 0.88, 0, 0.12, 0.72, 3.38],
-            [-0.93, 0.88, 0, 0.12, 0.72, 3.38]
+            [0, 1.18, 2.11, 1.98, 0.72, 0.12],
+            [0, 1.18, -2.11, 1.98, 0.72, 0.12],
+            [0.93, 1.18, 0, 0.12, 0.72, 4.10],
+            [-0.93, 1.18, 0, 0.12, 0.72, 4.10]
           ].forEach(([wx, wy, wz, sx, sy, sz]) => {
             const w = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), trCreamMat);
             w.position.set(wx, wy, wz);
             trainCarriage.add(w);
           });
           const cSeat = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.12, 0.56), trackWoodMat);
-          cSeat.position.set(0, 0.84, -0.35);
+          cSeat.position.set(0, 1.071, -0.48);
           const cBack = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.48, 0.10), trackWoodMat);
-          cBack.position.set(0, 1.14, -0.64);
+          cBack.position.set(0, 1.37, -0.73);
           trainCarriage.add(cSeat, cBack);
           [[-0.88, -1.64], [0.88, -1.64], [-0.88, 1.64], [0.88, 1.64]].forEach(([px, pz]) => {
             const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.62, 6), trBrassMat);
-            post.position.set(px, 1.82, pz);
+            post.position.set(px, 2.08, pz);
             trainCarriage.add(post);
           });
-          const cRoof = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.16, 3.85), trRedMat);
-          cRoof.position.y = 3.14;
+          const cRoof = new THREE.Mesh(new THREE.BoxGeometry(2.27, 0.16, 4.5), trRedMat);
+          cRoof.position.y = 3.44;
           const cLamp = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), trLampMat);
-          cLamp.position.set(0, 3.00, 0.45);
+          cLamp.position.set(0, 3.29, 0.45);
           const trainSeatAnchor = new THREE.Object3D();
-          trainSeatAnchor.position.set(0, 0.94, -0.26);
+          trainSeatAnchor.position.set(0, 1.223, -0.42);
           trainCarriage.add(cRoof, cLamp, trainSeatAnchor);
           trainCarriage.userData.seatAnchor = trainSeatAnchor;
           [-0.95, 0.95].forEach((wx) => {
-            [-1.15, 1.15].forEach((wz) => {
-              const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 10), trBrassMat);
+            [-1.46, 1.46].forEach((wz) => {
+              const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.12, 18), trBrassMat);
               wh.rotation.z = Math.PI * 0.5;
-              wh.position.set(wx, 0.32, wz);
+              wh.position.set(wx, 0.41, wz);
               trainCarriage.add(wh);
             });
           });
@@ -753,7 +683,7 @@ const skyBalloons = [];
         }
         window.__trainEngine = trainEngine;
         window.__trainCarriage = trainCarriage;
-        window.__trainState = { t: 0.02, steamTimer: 0 };
+        IslandRail.init(trainCurve,trainEngine,trainCarriage);
 
       }
 {
