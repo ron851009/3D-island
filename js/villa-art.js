@@ -752,6 +752,11 @@ function buildVillaArt(){
      ball(x,.122,-27.41,.159,.16+.232*rand(),.359,cream)
    }
  },'garden',false);
+ islandWater.villa(water.material);
+ // Only the spillway gets the flowing finish. Its original material is
+ // shared with the walls, furniture and garden.
+ spill.material=spill.material.clone();
+ islandWater.villa(spill.material,true);
  const foam=part('foam',()=>{
    for(let i=0;i<80;i++){
      box(-8+rand()*5.66,5.983,-12.34-rand()*14.34,.068+.337*rand(),.014,.021,0xc7fff0,0,rand()-.5);

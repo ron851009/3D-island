@@ -275,28 +275,35 @@ gorgeRocks.forEach(([rx, ry, rz, sx, sy, sz], idx) => {
           minY:ry-sy,maxY:ry+sy*.98,solidCam:false});
       });
 const splashPoolMat = new THREE.ShaderMaterial({
-        uniforms: waterfallUniforms,
+        uniforms: { ...waterfallUniforms, uWash:oceanUniforms.uWash, uRain:oceanUniforms.uRain,
+          uNightMix:oceanUniforms.uNightMix, uBasin:{value:new THREE.Vector4(cascadePool.x,poolY,cascadePool.z,cascadePool.r)} },
         transparent: true,
         depthWrite: false,
         vertexShader: wfVertexShader,
         fragmentShader: `
-          uniform float uTime;
+          uniform float uTime,uNightMix;
+          uniform sampler2D uWash;
+          uniform vec4 uBasin;
           varying vec2 vUv;
-          ${wfNoiseChunk}
-          void main() {
-            vec2 p = (vUv - 0.5) * 2.0;
-            float r = length(p);
-            if (r > 1.0) discard;
-            // Rotating the disk by -PI/2 maps positive UV.y toward the cliff.
-            float imp = length(p - vec2(0.0, 0.13));
-            float ripple = sin(imp * 18.0 - uTime * 4.2) * 0.5 + 0.5;
-            float n = wfFbm(p * 3.8 + vec2(0.0, uTime * 0.5));
-            float impactFoam = 1.0 - smoothstep(0.08, 0.48, imp + (n - 0.5) * 0.18);
-            float ringFoam = smoothstep(0.72, 0.96, ripple) * (1.0 - smoothstep(0.18, 0.88, imp)) * 0.55;
-            float rimFade = 1.0 - smoothstep(0.72, 1.0, r + (n - 0.5) * 0.12);
-            vec3 poolCol = mix(vec3(0.14, 0.46, 0.55), vec3(0.36, 0.68, 0.74), 1.0 - r * 0.6);
-            poolCol = mix(poolCol, vec3(0.99, 0.95, 0.90), clamp(impactFoam + ringFoam, 0.0, 1.0));
-            gl_FragColor = vec4(poolCol, rimFade * 0.90);
+          ${islandWater.rainGLSL}
+          void main(){
+            vec2 p=(vUv-.5)*2.;
+            float r=length(p);
+            if(r>1.)discard;
+            vec3 point=uBasin.xyz+vec3(p.x,0.,-p.y)*uBasin.w;
+            vec4 flow=texture2D(uWash,p*.25-vec2(.0,uTime*.062));
+            vec2 impact=p-vec2(0.,.13);
+            float imp=length(vec2(.77,1.29)*impact)+.122*(flow.r-.5);
+            float swell=sin(imp*22.-uTime*4.67+flow.g);
+            float ring=smoothstep(.57,.99,swell)*(1.-smoothstep(.15,.91,imp));
+            float fizz=(1.-smoothstep(.12,.51,imp))*(.61+.47*flow.g);
+            float lace=texture2D(uWash,p*.51+flow.rg*.04+uTime*.018).b;
+            float edge=1.-smoothstep(.72,1.,r+(flow.r-.5)*.12);
+            vec3 basin=mix(vec3(.086,.47,.55),vec3(.31,.76,.746),1.-r*.82);
+            basin+=(.24*lace+.1*flow.g)*edge;
+            vec3 ink=mix(basin,vec3(1.,.978,.905),min(1.,fizz+(.36+.37*flow.r)*ring));
+            ink+=.78*rainMarks(point.xz,length(point-cameraPosition));
+            gl_FragColor=vec4(ink*mix(vec3(1.),vec3(.4,.57,.82),uNightMix),edge*.91);
           }
         `
       });

@@ -505,6 +505,7 @@ const terrainSegs = 208;
 const terrainGeo = new THREE.PlaneGeometry(terrainSize, terrainSize, terrainSegs, terrainSegs);
 terrainGeo.rotateX(-Math.PI / 2);
 const posAttr = terrainGeo.attributes.position;
+const seaDepths = new Uint8Array(posAttr.count);
 const colors = [];
 const cWetSand = new THREE.Color(0xb68d5e);
 const cSand = new THREE.Color(0xe8c78f);
@@ -522,6 +523,9 @@ for (let i = 0; i < posAttr.count; i++) {
         const radius=Math.hypot(x,z);
         const lane=radius>175&&radius<285&&y<-.45 ?
           1-smoothstep(8,10,Math.abs(radius-whaleRoute(Math.atan2(z,x)).r)):0;
+        // Keep the artificial trench used by the whale out of the colour
+        // chart. Open sea gradually deepens beyond the archipelago.
+        seaDepths[i]=islandWater.depthCode(x,z,y,radius);
         let bedY=y+(-13-y)*lane;
         // Excavate beneath the pool liner and the stairs to the private jetty.
         if(x>=-102&&x<=-94&&z>=57&&z<=74.2)bedY=Math.min(4.32,bedY);
@@ -593,111 +597,7 @@ const oceanUniforms = {
         uSunDir: { value: new THREE.Vector3(-0.55, 0.22, -0.80).normalize() },
         uNightMix: { value: 0 }
       };
-const oceanMat = new THREE.ShaderMaterial({
-        uniforms: oceanUniforms,
-        transparent: true,
-        vertexShader: `
-          attribute float aGroundY;
-          uniform float uTime;
-          varying vec3 vWorldPos;
-          varying float vGroundY;
-          void main() {
-            vGroundY = aGroundY;
-            vec3 pos = position;
-            float waveAmp = smoothstep(0.2, -1.8, aGroundY);
-            pos.y += (sin(pos.x * 0.09 + uTime * 1.3) * 0.12 + cos(pos.z * 0.11 + uTime * 1.1) * 0.10) * waveAmp;
-            vec4 wp = modelMatrix * vec4(pos, 1.0);
-            vWorldPos = wp.xyz;
-            gl_Position = projectionMatrix * viewMatrix * wp;
-          }
-        `,
-        fragmentShader: `
-          uniform float uTime;
-          uniform vec3 uShallowColor;
-          uniform vec3 uDeepColor;
-          uniform vec3 uReflectColor, uSeaHaze;
-          uniform vec3 uSunDir;
-          uniform float vista; uniform float uNightMix;
-          varying vec3 vWorldPos;
-          varying float vGroundY;
-
-          float hash21(vec2 p) {
-            p = fract(p * vec2(234.34, 435.345));
-            p += dot(p, p + 34.23);
-            return fract(p.x * p.y);
-          }
-          float noise(vec2 p) {
-            vec2 i = floor(p);
-            vec2 f = fract(p);
-            f = f * f * (3.0 - 2.0 * f);
-            return mix(
-              mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-              mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
-              f.y
-            );
-          }
-
-          void main() {
-            float depth = max(0.0, -vGroundY);
-            float shallowMask = 1.0 - smoothstep(0.0, 3.8, depth);
-            float midMask = 1.0 - smoothstep(1.2, 6.2, depth);
-            vec3 emeraldShallow = mix(vec3(0.19, 0.82, 0.76), vec3(0.08, 0.28, 0.36), uNightMix);
-            vec3 royalDeep = mix(vec3(0.07, 0.22, 0.42), vec3(0.03, 0.07, 0.17), uNightMix);
-            vec3 waterCol = mix(royalDeep, uShallowColor, midMask * 0.65);
-            waterCol = mix(waterCol, emeraldShallow, shallowMask * 0.88);
-
-            vec2 uv1 = vWorldPos.xz * vec2(0.14, 0.26) + vec2(uTime * 0.22, uTime * 0.11);
-            vec2 uv2 = vWorldPos.xz * vec2(0.28, 0.42) - vec2(uTime * 0.16, -uTime * 0.18);
-            vec2 uv3 = vWorldPos.xz * 0.65 + vec2(uTime * 0.35, -uTime * 0.24);
-            float n1 = noise(uv1);
-            float n2 = noise(uv2);
-            float n3 = noise(uv3);
-            float waveTex = n1 * 0.52 + n2 * 0.33 + n3 * 0.15;
-
-            float crest = smoothstep(0.62, 0.86, waveTex);
-            waterCol += vec3(0.14, 0.24, 0.28) * crest * (1.0 - uNightMix * 0.55);
-
-            float shoreBand = 1.0 - smoothstep(0.0, 1.45, depth);
-            // At or below .08 both foam masks vanish, even at a wave peak.
-            if (shoreBand > 0.08) {
-              float surfWave1 = sin(depth * 11.0 - uTime * 2.6 + n1 * 4.2);
-              float surfWave2 = sin(depth * 6.5 - uTime * 1.9 + n2 * 3.8);
-              float outerSurf = smoothstep(0.55, 0.92, surfWave1 * 0.5 + 0.5) * smoothstep(0.08, 0.55, shoreBand) * smoothstep(0.95, 0.45, shoreBand);
-              float innerFoam = smoothstep(0.52, 0.92, shoreBand + surfWave2 * 0.16 * shoreBand);
-              float foam = clamp(max(outerSurf * 0.72, innerFoam * 0.95), 0.0, 1.0);
-              vec3 foamCol = mix(vec3(1.0, 0.97, 0.92), vec3(0.62, 0.74, 0.88), uNightMix);
-              waterCol = mix(waterCol, foamCol, foam * 0.88);
-            }
-
-            vec3 viewDir = normalize(cameraPosition - vWorldPos);
-            vec3 fakeNorm = normalize(vec3((n1 - 0.5) * 0.32 + (n3 - 0.5) * 0.18, 1.0, (n2 - 0.5) * 0.32 + (n3 - 0.5) * 0.18));
-            vec3 halfVec = normalize(normalize(uSunDir) + viewDir);
-            float highlight = max(dot(fakeNorm, halfVec), 0.0);
-            float broadGlint = pow(highlight, 22.0) * 0.42;
-            float crispSparkle = pow(highlight, 110.0) * 1.35;
-            float spec = broadGlint + crispSparkle;
-            float sparkle = smoothstep(0.30, 0.75, spec + crest * 0.28 * spec);
-            waterCol = mix(waterCol, uReflectColor, clamp(spec * 0.85 + sparkle * 0.52, 0.0, 0.92));
-
-            // V38: Sky-style Golden Sunset Path & Seamless Atmospheric Horizon Blend
-            float fresnel = pow(1.0 - max(dot(viewDir, vec3(0.0, 1.0, 0.0)), 0.0), 2.8);
-            float distCam = length(cameraPosition.xz - vWorldPos.xz);
-            float horizonFade = smoothstep(140.0, 560.0, distCam);
-            float sunRibbon = pow(max(dot(normalize(vec3(viewDir.x, 0.0, viewDir.z)), normalize(vec3(-uSunDir.x, 0.0, -uSunDir.z))), 0.0), 12.0);
-            float shimmerPath = sunRibbon * (0.32 + 0.68 * smoothstep(0.42, 0.85, waveTex)) * (1.0 - uNightMix * 0.65);
-            waterCol = mix(waterCol, uReflectColor * 1.08, clamp(fresnel * 0.34 + shimmerPath * 0.58, 0.0, 0.88));
-            vec3 skyHorizonTint = mix(vec3(0.98, 0.78, 0.62), vec3(0.11, 0.16, 0.30), uNightMix);
-            waterCol = mix(waterCol, vista>.5 ? uSeaHaze : skyHorizonTint, horizonFade * 0.72);
-
-            float alpha = mix(0.76, 0.95, smoothstep(0.0, 0.7, depth));
-            if(vista>.5){
-float fleck=smoothstep(.72,.94,sin(vWorldPos.z*29.+uTime*1.8+waveTex*12.)*sin(vWorldPos.x*6.+waveTex*19.));
-waterCol+=uReflectColor*(fleck*(.12+pow(sunRibbon,4.)*.74)+pow(sunRibbon,7.)*.16);
-}
-gl_FragColor = vec4(waterCol, alpha);
-          }
-        `
-      });
+const oceanMat = islandWater.ocean(oceanUniforms,seaDepths);
 const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
 oceanMesh.position.y = WATER_LEVEL;
 scene.add(oceanMesh);

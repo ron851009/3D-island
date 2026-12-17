@@ -155,16 +155,6 @@ function animate(now) {
         // Animate grass wind & shimmering north waterfall + mist spray
         grassUniforms.uTime.value = elapsed;
         waterfallUniforms.uTime.value = elapsed;
-        if (Math.random() < dt * 6.0) {
-          spawnParticle(
-            new THREE.Vector3(-5.5 + (Math.random() - 0.5) * 3.8, poolY + 0.25, -57.2 + (Math.random() - 0.5) * 1.8),
-            new THREE.Vector3((Math.random() - 0.5) * 1.1, 1.5 + Math.random() * 1.1, 0.9 + Math.random() * 0.7),
-            0xfff4ea, 1.55, 1.05
-          );
-        }
-
-        // (Shoreline foam is now computed smoothly in the GPU ocean shader)
-
         // Animate circling seagulls
         seagulls.forEach((g) => {
           const a = elapsed * g.speed + g.phase;
@@ -417,16 +407,6 @@ function animate(now) {
               boatState.speed *= Math.max(0, 1 - dt * 2.2);
             }
             steerHull(turn,dt,moveDir.lengthSq()>.002);
-            if (boatState.speed > 1.8) {
-              state.rippleTimer -= dt;
-              if (state.rippleTimer <= 0) {
-                spawnExpandingRing(
-                  new THREE.Vector3(boatState.x - Math.sin(boatState.yaw) * 2.0, WATER_LEVEL + 0.06, boatState.z - Math.cos(boatState.yaw) * 2.0),
-                  0xe4f7ff, 0.5, 3.2, 0.8
-                );
-                state.rippleTimer = 0.26;
-              }
-            }
             boatGroup.position.set(boatState.x, 0.14 + Math.sin(elapsed * 1.6) * 0.11, boatState.z);
             boatGroup.rotation.y = boatState.yaw;
             boatGroup.rotation.z = Math.sin(elapsed * 1.4) * 0.08;
@@ -1074,32 +1054,9 @@ function animate(now) {
             loreBannerEl.classList.remove('show');
           }
 
-          // V4 Action Feedback Particles (Dust, Water Splash/Ripples, Glider Wingtip Trails)
-          if (state.inWater && !state.wasInWater) {
-            audio.playSplash();
-            spawnExpandingRing(new THREE.Vector3(state.pos.x, waterline + 0.06, state.pos.z), 0xdff6ff, 0.4, 3.6, 0.75);
-            spawnBurst(new THREE.Vector3(state.pos.x, waterline + 0.25, state.pos.z), 0xdff6ff, 10, 3.4);
-          }
-          state.wasInWater = state.inWater;
-
-          if (state.inWater && horizSpeed > 0.65) {
-            state.rippleTimer -= dt;
-            if (state.rippleTimer <= 0) {
-              spawnExpandingRing(new THREE.Vector3(state.pos.x, waterline + 0.05, state.pos.z), 0xd8f3ff, 0.35, 2.4, 0.72);
-              state.rippleTimer = 0.32;
-            }
-            state.splashStepTimer -= dt;
-            if (state.splashStepTimer <= 0) {
-              for (let k = 0; k < 3; k++) {
-                spawnParticle(
-                  new THREE.Vector3(state.pos.x + (Math.random() - 0.5) * 0.45, waterline + 0.16, state.pos.z + (Math.random() - 0.5) * 0.45),
-                  new THREE.Vector3((Math.random() - 0.5) * 1.9, 1.8 + Math.random() * 1.4, (Math.random() - 0.5) * 1.9),
-                  0xe4f9ff, 0.24, 0.42
-                );
-              }
-              state.splashStepTimer = 0.18;
-            }
-          }
+          if (state.inWater && !state.wasInWater) audio.playSplash();
+          waterMotion.tick(elapsed,dt,horizSpeed,inPool);
+          state.wasInWater=state.inWater;
 
           // V28: Dynamic Sand & Meadow Footprints (pooled, zero-GC)
           if (state.grounded && !state.inWater && !state.inHouse && !state.ferrisRiding && !state.balloonRiding && !state.sailing && !state.sittingSpot && !state.trainRiding && horizSpeed > 1.1) {
@@ -2481,7 +2438,9 @@ function animate(now) {
             }
           }
 
-updateDetails();          renderer.render(scene, camera);
+          waterMotion.visible();
+          updateDetails();
+          renderer.render(scene, camera);
           return;
         }
 
@@ -2567,6 +2526,7 @@ updateDetails();          renderer.render(scene, camera);
         }
 
         if (measure) mark = performance.now();
+        waterMotion.visible();
         updateDetails();
         if (measure) {
           measure.sectors = performance.now() - mark;

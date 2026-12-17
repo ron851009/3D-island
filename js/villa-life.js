@@ -6,7 +6,7 @@ const VillaLife=(()=>{
  const key='sunset-villa-24',diary={fire:true,blocks:0,garden:0,bakes:0,nights:0,stars:0,swing:0,meals:0};
  try{let o=JSON.parse(trialStorage.getItem(key));if(o)for(const k in diary)if(typeof diary[k]===typeof o[k])diary[k]=o[k]}catch(_){}
  const save=()=>{try{trialStorage.setItem(key,JSON.stringify(diary))}catch(_){}};
- let elapsed=0,loft=false,wet=0,skipper=false,moored=null,meal=null,book=0;
+ let elapsed=0,loft=false,skipper=false,moored=null,meal=null,book=0;
  const view=()=>state.sittingSpot?.villa;
  function range(){
    const k=view();
@@ -179,9 +179,6 @@ const VillaLife=(()=>{
    if(root.visible)draws.floor.material.emissiveIntensity=.097+.914*state.currentSkyMix;
    fire.scale.y=.94+.12*sin(9*t)+.061*cos(14*t);
    if(x*x+z*z<42*42){
-     const a=water.geometry.attributes.position;
-     for(let i=0;i<a.count;i++)a.setZ(i,.029*sin(a.getX(i)*3.6+t*2.4)*cos(a.getY(i)*3.3+.8*t));
-     a.needsUpdate=true;
      foam.position.set(.119*sin(t),.032+.027*sin(t*2.72),.124*cos(t*1.27));
      spill.position.y=.016*cos(t*4.2);
      if(!skipper){skiff.position.y=freeboard(X+5.04,Z-35.9,t);skiff.rotation.z=.04*cos(t*1.39)}
@@ -194,10 +191,6 @@ const VillaLife=(()=>{
      o.rotation.y=stack?.22*sin(i*4):0
    }
    toy.visible=view()==='teddy';tray.visible=false;
-   if(Villa.swimming(p)){
-     wet-=dt;
-     if(wet<=0){spawnExpandingRing(local(x,6.029,z),0xd8fff6,.13,1.32,.86);wet=.56}
-   }
    if(meal)serve(t,dt);
  }
  // Every trigger belongs to one floor. A wall or a floor between the
@@ -380,7 +373,8 @@ const VillaLife=(()=>{
      case 'swim':case 'shore':{
        const enter=k==='swim';p.set(X+max(-7.58,min(-2.91,x)),enter?5.56:6.09,Z+(enter?-14.34:-11.65));
        state.inWater=enter;state.grounded=!enter;state.facing=enter?PI:0;state.vel.set(0,0,0);state.emote=null;
-       audio.playSplash();spawnExpandingRing(local(p.x-X,6.04,enter?-14.35:-12.79),0xc9f6ff,.54,2.37,.73);return
+       audio.playSplash();state.wasInWater=enter;
+       waterMotion.poolStep(p.x,Z+(enter?-14.35:-12.79),enter);return
      }
    }
    save()

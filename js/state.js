@@ -25,7 +25,6 @@ const state = {
         cinematicTimer: 0,
         cinematicBurstDone: false,
         dustTimer: 0,
-        rippleTimer: 0,
         trailTimer: 0,
         wasInWater: false,
         befriendedSpecies: { rabbit: false, fox: false, deer: false, crab: false, turtle: false, cat: false },
@@ -78,7 +77,6 @@ const state = {
         wasGrounded: true,
         footprintTimer: 0,
         footprintSide: 1,
-        splashStepTimer: 0,
         windStreakTimer: 0,
         dishBag: {},
         npcAffinity: {},
@@ -540,6 +538,7 @@ function fish55(){
           (state.sailing||(state.grounded&&state.pos.y<4.5))&&findFishingWaterPoint()!==null;
       }
 function clearTravel55(resetAll=false){
+        waterMotion.reset();
         if(state.sittingSpot?.villa) IslandRail.stand();
         if(state.sailing) VillaLife.dock();
         if(state.fishingPhase!=='idle')stopFishing(true);

@@ -301,10 +301,12 @@ function updateAtmosphere(dt) {
           oceanUniforms.uReflectColor.value.setHex(0xffe09c).lerp(atmosphereTint.setHex(0x9ec4ff), t);
         }
 
+        oceanUniforms.uRain.value = goldenHour.rain;
         oceanUniforms.uNightMix.value = t;
         oceanUniforms.uShallowColor.value.setHex(0x45a3b5).lerp(atmosphereTint.setHex(0x1b4263), t);
         oceanUniforms.uDeepColor.value.setHex(0x1f557d).lerp(atmosphereTint.setHex(0x0d1c38), t);
         oceanUniforms.uSunDir.value.copy(skyUniforms.uSunDir.value);
+        islandWater.light(oceanUniforms);
         mountainUniforms.uNightMix.value = t;
         mountainUniforms.uSunDir.value.copy(skyUniforms.uSunDir.value);
         grassUniforms.uNightMix.value = t;

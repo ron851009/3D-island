@@ -86,8 +86,10 @@ const VillaCamera=(()=>{
  }
  function adapt(src,values){
    const mat=src.clone();
-   mat.customProgramCacheKey=()=> 'villa-view-25';
+   const finish=src.userData.waterside;
+   mat.customProgramCacheKey=()=>finish?'villa-view-'+finish:'villa-view-25';
    mat.onBeforeCompile=shader=>{
+     if(finish)src.onBeforeCompile(shader);
      shader.uniforms.villaAim=eye;
      shader.uniforms.villaAxis=line;
      shader.uniforms.villaReach=reach;
