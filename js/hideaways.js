@@ -322,6 +322,7 @@ const quietPlaces=window.quietPlaces=(()=>{
   function visit(p){
     if(!p||!available(p)||time()-p.last<4.25)return;
     p.last=time();
+    islandPost.mark(p===flora?'flora':p===cape?'cape':'cave');
     if(p===cape){
       p.note=0;
       showToast('🎐 風鈴岬　風把五個音符送往遠方',2500);

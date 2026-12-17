@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.10.33 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.10.34 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
@@ -14,13 +14,14 @@
 <script defer src="./js/cache.js?v=8fe3ee5d59fa"></script>
 <link rel="stylesheet" href="./island.css?v=249748bb272f">
 <link rel="stylesheet" href="./perf.css?v=8076e8bcf9ae">
+<link rel="stylesheet" href="./post.css?v=cf9de6c3d94e">
   <meta name="theme-color" content="#1a1528">
   <style>html:root{background:#1a1528}</style>
 <script defer src="./js/three.min.js?v=e88777b710dc"></script>
 <script defer src="./js/GLTFLoader.js?v=a28027492ae4"></script>
 
 <script defer src="./js/assets.js?v=8d969ce334bd"></script>
-<script defer src="./js/storage.js?v=8e0a2f0d9e66"></script>
+<script defer src="./js/storage.js?v=ac6be1379c02"></script>
 <script defer src="./js/soundscape.js?v=b41b99ada2dc"></script>
 <script defer src="./js/audio.js?v=721d5f4a79f1"></script>
 <script defer src="./js/terrain.js?v=39c4e8b161e3"></script>
@@ -44,12 +45,12 @@
 <script defer src="./js/family-art.js?v=5151d0ada04d"></script>
 <script defer src="./js/family-motion.js?v=8ee69e54bd26"></script>
 <script defer src="./js/character.js?v=fc3a8d26f760"></script>
-<script defer src="./js/state.js?v=4a1d776cc1da"></script>
-<script defer src="./js/input.js?v=39a3d9e1ca08"></script>
-<script defer src="./js/journal.js?v=15dffb07af90"></script>
-<script defer src="./js/housing.js?v=379802ff7db4"></script>
+<script defer src="./js/state.js?v=5b71ab6fd25a"></script>
+<script defer src="./js/input.js?v=28f72afa0ff2"></script>
+<script defer src="./js/journal.js?v=6788b529ae4b"></script>
+<script defer src="./js/housing.js?v=0cafae70497d"></script>
 <script defer src="./js/villa.js?v=3c332ebf242b"></script>
-<script defer src="./js/ui.js?v=1486b66bbac0"></script>
+<script defer src="./js/ui.js?v=a90230e22bdc"></script>
 <script defer src="./js/map.js?v=f0b8df7eb65a"></script>
 <script defer src="./js/sky.js?v=e932d1e46308"></script>
 <script defer src="./js/gardens.js?v=2862093b7bea"></script>
@@ -61,22 +62,25 @@
 <script defer src="./js/animal-rigs.js?v=d48556d882de"></script>
 <script defer src="./js/animals.js?v=bb7bb1c1fe25"></script>
 <script defer src="./js/power.js?v=7136b649d054"></script>
-<script defer src="./js/loop.js?v=e657caa3fb39"></script>
+<script defer src="./js/loop.js?v=014cab823aaf"></script>
 <script defer src="./js/physics.js?v=331f2925abda"></script>
 <script defer src="./js/camera.js?v=44877915d100"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=b223a7f4f40c"></script>
+<script defer src="./js/perf.js?v=b8a09e8634fd"></script>
 <script defer src="./js/visibility.js?v=3583e8eaa384"></script>
 <script defer src="./js/villa-art.js?v=02eb5f90fa01"></script>
-<script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=a3c2d8528262"></script>
+<script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=546fb5e97dab"></script>
 <script defer src="./js/villa-camera.js?v=9f38cb301a25"></script>
-<script defer src="./js/villa-life.js?v=aa132a80aa1a"></script>
+<script defer src="./js/villa-life.js?v=4455e0a25911"></script>
 <script defer src="./js/water-motion.js?v=79af236eace3"></script>
-<script defer src="./js/equipment.js?v=69a97859d170"></script>
+<script defer src="./js/equipment.js?v=506032373d93"></script>
 <script defer src="./js/traveller.js?v=f51d7a6916f9"></script>
 <script defer src="./js/daily-life.js?v=a2d2825872f7"></script>
 <script defer src="./js/footpaths.js?v=5558f95d157c"></script>
-<script defer src="./js/hideaways.js?v=30fe5c90f651"></script>
+<script defer src="./js/hideaways.js?v=5957b72029e8"></script>
+<script defer src="./js/postcards.js?v=25ac762c635b"></script>
+<script defer src="./js/commissions.js?v=543da5302c02"></script>
+<script defer src="./js/post-office.js?v=aca03fe75d22"></script>
 <script defer src="./js/debug.js?v=068055cf0cb8"></script>
 </head>
 <body>
@@ -182,6 +186,7 @@
             <button id="gear-btn" class="menu-tile" type="button" aria-label="開啟旅人裝備欄" aria-controls="gear-modal" aria-haspopup="dialog">🎒<span>裝備</span></button>
             <button id="shop-btn" class="menu-tile" type="button" title="海濱貝殼小店" aria-label="開啟海濱貝殼小店">🛍️<span>商店</span></button>
             <button id="build-btn" class="menu-tile" type="button" title="海灣家園自由佈置" aria-label="開啟自由佈置模式">🔨<span>佈置</span></button>
+            <button id="post-btn" class="menu-tile" type="button" aria-haspopup="dialog" aria-controls="post-sheet" aria-label="開啟島民委託板">📌<span>委託板</span></button>
             <button id="journal-btn" class="menu-tile" type="button" title="探險手冊・圖鑑・點歌盒" aria-label="開啟探險手冊">📖<span>圖鑑</span></button>
             <button id="weather-btn" class="menu-tile" type="button" title="切換島嶼天氣" aria-label="切換天氣">☀️<span>天氣</span></button>
             <button id="sky-btn" class="menu-tile" type="button" title="切換日夜天色" aria-label="切換日夜天色">🌅<span>天色</span></button>
@@ -215,6 +220,7 @@
         <span>📋 今日心願</span>
         <span id="wish-progress">0/5</span>
       </button>
+      <button id="post-pin" type="button" hidden></button>
       <div id="wish-list"></div>
     </div>
 
@@ -348,6 +354,19 @@
   </dialog>
 
   <div id="journal-modal">
+    <section id="post-sheet" role="dialog" aria-label="海灣郵局" aria-modal="true" hidden>
+      <header class="po-top">
+        <button type="button" id="post-book" aria-label="回到旅人手冊" title="旅人手冊">☷ <span>手冊</span></button>
+        <nav id="post-nav" aria-label="小島旅記"></nav>
+        <button type="button" id="post-close" aria-label="關閉委託板">×</button>
+      </header>
+      <div id="post-tools"></div>
+      <div id="post-split">
+        <div id="post-stack" tabindex="-1" aria-label="選擇信件"></div>
+        <section id="post-card" aria-label="信件內容"></section>
+      </div>
+      <div role="status" id="post-message" hidden></div>
+    </section>
     <div class="journal-card">
       <div class="journal-header">
         <span class="journal-title">📖 夕陽群島・旅人手冊</span>
@@ -359,7 +378,7 @@
         <button class="j-tab" data-tab="bottles">🍾 漂流瓶集</button>
         <button class="j-tab" data-tab="music">🎵 音樂與天燈</button>
         <button class="j-tab" data-tab="wardrobe">👗 換裝與徽章</button>
-        <button class="j-tab" data-tab="quests">📋 島民委託</button>
+        <button class="j-tab" data-tab="quests">📌 委託板</button>
       </div>
       <div class="journal-body" id="journal-body"></div>
     </div>

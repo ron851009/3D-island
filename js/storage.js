@@ -38,6 +38,7 @@ function saveJournalProgress() {
             shellCoins: state.shellCoins,
             ownedShopItems: state.ownedShopItems,
             questState: state.questState,
+            post34: state.post34,
             trainRidden: state.trainRidden,
             photosTaken: state.photosTaken,
             animalsFed: state.animalsFed,
@@ -81,7 +82,8 @@ function loadJournalProgress() {
           }
           if (typeof d.shellCoins === 'number') state.shellCoins = d.shellCoins;
           if (d.ownedShopItems && typeof d.ownedShopItems === 'object') state.ownedShopItems = d.ownedShopItems;
-          if (d.questState && typeof d.questState === 'object') state.questState = d.questState;
+          if (d.questState && typeof d.questState === 'object' && !Array.isArray(d.questState)) state.questState = d.questState;
+          if (d.post34 && typeof d.post34 === 'object') state.post34 = d.post34;
           if (d.trainRidden) state.trainRidden = true;
           if (typeof d.photosTaken === 'number') state.photosTaken = d.photosTaken;
           if (typeof d.animalsFed === 'number') state.animalsFed = d.animalsFed;

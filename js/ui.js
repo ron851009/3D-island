@@ -138,6 +138,7 @@ function renderShop() {
                 return;
               }
               state.shellCoins -= it.price;
+              islandPost.mark('shop');
               if (!it.consumable) {
                 state.ownedShopItems[it.id] = true;
               }
@@ -309,6 +310,7 @@ function renderCookModal() {
                 label: `${r.icon} ${r.buffLabel.split('（')[0]}`,
                 until: Date.now() + r.buffSec * 1000
               };
+                islandPost.mark('eat');
               saveJournalProgress();
               audio.playShardCollect(4);
               spawnHearts(state.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), 6);
@@ -405,6 +407,7 @@ function triggerPianoKey(idx) {
         if (!note) return;
         audio.init();
         audio.playPianoNote(note.freq);
+        islandPost.mark('piano');
         const btn = pianoKeyBtns[idx];
         if (btn) {
           btn.classList.add('active');
@@ -566,6 +569,7 @@ function openMerchantModal() {
         cookModal.classList.remove('open');
         renderMerchantModal();
         merchantModal.classList.add('open');
+        islandPost.mark('merchant');
       }
 if (closeMerchantBtn) closeMerchantBtn.addEventListener('click', () => merchantModal.classList.remove('open'));
 if (merchantModal) {
@@ -922,9 +926,9 @@ fishBtn.addEventListener('click', () => {
           spawnBurst(new THREE.Vector3(bp.x, WATER_LEVEL + 0.5, bp.z), 0x8be9fd, 18, 4.5);
           spawnExpandingRing(new THREE.Vector3(bp.x, WATER_LEVEL + 0.08, bp.z), 0xffe066, 0.3, 2.6, 0.7);
 
-          // 30% chance to fish up a Message in a Bottle, 70% chance for a fish (+1 treat for cats/animals!)
+          // Keep the fishing odds. Fill unread slots before repeating a letter.
           if (Math.random() < 0.32) {
-            const bIdx = state.bottlesRead % BOTTLE_STORIES.length;
+            const bIdx = islandPost.nextBottle();
             const story = BOTTLE_STORIES[bIdx];
             state.bottlesRead++;
             if (!state.bottlesLog.includes(bIdx)) state.bottlesLog.push(bIdx);
@@ -1030,55 +1034,11 @@ petBtn.addEventListener('click', () => {
             islandDay.release();
             const npc = inter.npc;
             audio.playAnimalSound('farm');
-            const q = NPC_QUESTS.find((x) => x.npcId === npc.id);
-            const qStatus = q ? getQuestStatus(npc.id) : 'done';
-            if(npc.motion) npc.motion.react(qStatus==='ready'?'thanks':'talk');
-            if (q && qStatus === 'available') {
-              state.questState[npc.id] = 'active';
-              saveJournalProgress();
-              const progNow = q.progress();
-              if (progNow.cur >= progNow.goal) {
-                state.questState[npc.id] = 'done';
-                if (q.onComplete) q.onComplete();
-                awardShellCoins(q.reward);
-                audio.playShardCollect(5);
-                spawnBurst(npc.group.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 0xffd166, 22, 4.8);
-                spawnHearts(npc.group.position.clone().add(new THREE.Vector3(0, 2.1, 0)), 7);
-                state.whisperTitle = `${q.icon} ${npc.name} · 委託完成！`;
-                state.whisperText = q.doneLine;
-                state.whisperTimer = 6.0;
-                showToast(`🎉 完成委託「${q.title}」！獲得 +${q.reward} 🪙 貝殼幣`, 3800);
-                return;
-              }
-              audio.playShardCollect(2);
-              spawnHearts(npc.group.position.clone().add(new THREE.Vector3(0, 2.0, 0)), 5);
-              state.whisperTitle = `📋 新委託：${q.icon} ${q.title}`;
-              state.whisperText = q.askLine;
-              state.whisperTimer = 6.2;
-              showToast(`📋 已接取「${q.title}」（獎勵 🪙 ${q.reward} 貝殼幣）`, 3400);
-              return;
-            }
-            if (q && qStatus === 'ready') {
-              state.questState[npc.id] = 'done';
-              if (q.onComplete) q.onComplete();
-              awardShellCoins(q.reward);
-              audio.playShardCollect(5);
-              spawnBurst(npc.group.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 0xffd166, 24, 5.0);
-              spawnHearts(npc.group.position.clone().add(new THREE.Vector3(0, 2.1, 0)), 8);
-              state.whisperTitle = `${q.icon} ${npc.name} · 委託完成！`;
-              state.whisperText = q.doneLine;
-              state.whisperTimer = 6.0;
-              showToast(`🎉 完成委託「${q.title}」！獲得 +${q.reward} 🪙 貝殼幣`, 3800);
-              return;
-            }
-            if (q && qStatus === 'active') {
-              const p = q.progress();
-              state.whisperTitle = `📋 ${npc.name} · ${q.title}（${p.cur}/${p.goal}）`;
-              state.whisperText = `${q.desc} 完成後回來找我領取 🪙 ${q.reward} 貝殼幣喔！`;
-              state.whisperTimer = 5.5;
-              spawnHearts(npc.group.position.clone().add(new THREE.Vector3(0, 2.0, 0)), 3);
-              return;
-            }
+            const qStatus = islandPost.signal(npc.id);
+            npc.motion?.react(qStatus==='ready'?'thanks':'talk');
+            if(islandPost.speak(npc))return;
+            const essential=(npc.id==='captain'&&!state.chestOpened)||(npc.id==='grandma'&&!cropSnacks)||
+              (npc.id==='grandpa'&&!state.lighthouseLit&&state.shardsCollected>=TOTAL_SHARDS);
             let line = '';
             if (npc.id === 'grandpa') {
               const rem = TOTAL_SHARDS - state.shardsCollected;
@@ -1115,8 +1075,8 @@ petBtn.addEventListener('click', () => {
               line = '「每次風吹過這座花樹遺跡，粉紅花瓣就會在夕陽裡旋轉，我畫了十幾張都捨不得收筆呢。」';
             }
             state.whisperTitle = `${npc.name} · 輕聲交談`;
-            state.whisperText = line;
-            state.whisperTimer = 5.5;
+            state.whisperText = islandPost.chat(npc.id,line,essential);
+            state.whisperTimer = 6.5;
             spawnHearts(npc.group.position.clone().add(new THREE.Vector3(0, 2.0, 0)), 4);
             return;
           }
@@ -1125,12 +1085,14 @@ petBtn.addEventListener('click', () => {
             audio.playAnimalSound('farm');
             if (p.stage === 0) {
               p.stage = 1;
+              islandPost.mark('plant');
               rebuildPlotVisual(p);
               saveFarmProgress();
               spawnBurst(new THREE.Vector3(p.x, FARM_Y + 0.4, p.z), 0x8be266, 10, 2.6);
               showToast(`🌱 播下了${cropLabels[p.cropType]}種子！記得澆水喔`, 2200);
             } else if (p.stage === 1) {
               p.stage = 2;
+              islandPost.mark('water');
               p.growTimer = 6.0;
               rebuildPlotVisual(p);
               saveFarmProgress();
@@ -1165,6 +1127,7 @@ petBtn.addEventListener('click', () => {
           if (inter.type === 'farmAnimal') {
             const fa = inter.animal;
             audio.playAnimalSound(fa.species);
+            islandPost.mark('stable');
             fa.happyTimer = 1.8;
             spawnHearts(fa.group.position.clone().add(new THREE.Vector3(0, 0.9, 0)), 6);
             spawnBurst(fa.group.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 0xffe082, 10, 2.4);
@@ -1174,6 +1137,7 @@ petBtn.addEventListener('click', () => {
           if (inter.type === 'rest') {
             state.emote=null;
             state.sittingSpot = inter.spot;
+            islandPost.sit(inter.spot);
             if(inter.spot.name==='水母灣觀海長椅'){
               VillaCamera.change();state._smoothCamTarget=null;
               state.camYaw=.80-Math.PI;
@@ -1192,6 +1156,7 @@ petBtn.addEventListener('click', () => {
             spawnBurst(new THREE.Vector3(aq.x, aq.y + 0.6, aq.z), 0x70d6ff, 18, 3.8);
             if (aq.feedCd <= 0) {
               aq.feedCd = 45;
+              islandPost.mark('pond');
               const feedCoins = 8 + (typeof v43Upgrades !== 'undefined' ? (v43Upgrades.aquarium || 0) * 6 : 0);
               awardShellCoins(feedCoins);
               showToast(`🐠 灑下星光飼料！生態池裡 ${aquaSwimmers.length} 條魚開心躍出水面（+${feedCoins} 🪙）`, 2800);
@@ -1204,6 +1169,7 @@ petBtn.addEventListener('click', () => {
             const td = window.__v42Tide;
             if (td && td.isLow && td.chestReady && td.chest.visible) {
               td.chestReady = false;
+              islandPost.mark('tide');
               td.chest.visible = false;
               audio.playShardCollect(6);
               spawnBurst(new THREE.Vector3(td.x, 1.1, td.z), 0x7df9ff, 26, 5.0);
@@ -1224,6 +1190,7 @@ petBtn.addEventListener('click', () => {
             const rg = window.__returnGift;
             if (rg && rg.active) {
               rg.active = false;
+              islandPost.mark('surprise');
               rg.group.visible = false;
               audio.playShardCollect(4);
               spawnBurst(new THREE.Vector3(rg.x, rg.y + 0.6, rg.z), 0xffe066, 24, 4.5);
@@ -1287,6 +1254,7 @@ petBtn.addEventListener('click', () => {
           if (inter.type === 'ferris') {
             state.ferrisRiding = true;
             state.ferrisRidden = true;
+            islandPost.mark('wheel');
             state.sailing = false;
             state.sittingSpot = null;
             state.gliding = false;
@@ -1330,6 +1298,7 @@ petBtn.addEventListener('click', () => {
               state.chestOpened = true;
               state.hasWindCharm = true;
               state.charmId = 'wind';
+              islandPost.mark('charm');
               applyAppearance();
               saveJournalProgress();
               if (tc && tc.orb) tc.orb.visible = true;
@@ -1348,6 +1317,7 @@ petBtn.addEventListener('click', () => {
           }
           if (inter.type === 'boat') {
             state.sailing = true;
+            islandPost.mark('sail');
             state.gliding = false;
             state.inWater = false;
             state.vel.set(0, 0, 0);
@@ -1380,6 +1350,7 @@ petBtn.addEventListener('click', () => {
           showToast('🐾 已解鎖新隨行夥伴！點右下角 😊 就能邀請牠一起冒險', 2600);
         }
         target.obj.befriended = true;
+        islandPost.mark('pet');
         target.obj.happyTimer = didFeed ? 2.1 : 1.6;
         if (target.species === 'fox' && !didFeed) {
           target.obj.guideTimer = 6.5;
@@ -1407,6 +1378,7 @@ petBtn.addEventListener('click', () => {
 rekindleBtn.addEventListener('click', () => {
         if (!altar55()) return;
         state.lighthouseLit = true;
+        islandPost.mark('lit');
         state.cinematicTimer = 4.6;
         state.cinematicBurstDone = false;
         actionPromptEl.style.display = 'none';

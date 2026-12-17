@@ -302,6 +302,7 @@ const VillaLife=(()=>{
  function board(){
    if(!openHull(X+5.04,Z-35.9,PI)){showToast('等碼頭外的水面空出來再試一次。');return}
    moored={...boatState};skipper=true;
+   islandPost.mark('skiff');
    Object.assign(boatState,{x:X+5.04,z:Z-35.9,yaw:PI,speed:0});
    boatGroup.visible=false;state.sailing=true;state.vel.set(0,0,0);
    audio.playSplash();
@@ -329,6 +330,10 @@ const VillaLife=(()=>{
  }
  function use(k){
    const spot=closest();if(spot?.[0]!==k)return;
+   if(k==='album'||k==='hearth')islandPost.mark(k);
+   if(k==='blocks'||k==='horse'||k==='teddy')islandPost.mark('play');
+   if(k==='feed')islandPost.mark('pup');
+   if(k==='swim')islandPost.mark('swim');
    const p=state.pos,x=p.x-X,z=p.z-Z;
    switch(k){
      case 'dinner':case 'supper':return dine(k);

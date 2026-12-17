@@ -408,6 +408,7 @@ window.islandGear=(()=>{
     }
     const oldTop=list.scrollTop;
     state[slot.key]=pick===worn(slot)?slot.base:pick.id;
+    if(state[slot.key]!==slot.base)islandPost.mark('dress');
     applyAppearance();
     const saved=saveJournalProgress();
     pick=worn(slot);refresh();list.scrollTop=oldTop;

@@ -738,6 +738,7 @@ function placeBuildAt(x, y, z, rotY) {
         const rec = { type: state.selectedBuildId, x, y, z, rotY };
         if(blocked57(rec))return false;
         spawnBuildRecord(rec, true, state.inHouse);
+        islandPost.mark('build');
         if (state.inHouse) saveIndoorBuilds();
         else saveBuilds();
         audio.playShardCollect(3);

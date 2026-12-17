@@ -116,9 +116,11 @@ const MUSIC_LIST = [
         { id: 'rainpiano', label: '🌧️ 5. 細雨窗邊・溫柔鋼琴小品' }
       ];
 function renderJournal() {
+        if(currentJournalTab==='quests'){islandOffice.open(true);return}
+        islandOffice.hide();
         journalBodyEl.innerHTML = '';
         if (currentJournalTab === 'stamps') {
-          const stampedCount = Object.keys(state.stampsLog).length;
+          const stampedCount = ISLAND_STAMPS.filter(st=>state.stampsLog[st.id]).length;
           const summary = document.createElement('div');
           summary.className = 'j-item';
           summary.innerHTML = `<div class="j-item-title">✨ 旅人足跡總覽</div><div class="j-item-sub">景點印章 ${stampedCount}/${ISLAND_STAMPS.length}・海釣 ${state.fishCaught} 尾・漂流瓶 ${state.bottlesLog.length}/${BOTTLE_STORIES.length}・貝殼 ${state.shellsCollected} 枚・天燈 ${state.lanternsLaunched} 盞・點心 ${cropSnacks} 份${windCharmActive() ? '・✨已裝備海風護符' : ''}</div>`;
@@ -182,6 +184,7 @@ function renderJournal() {
             btn.addEventListener('click', () => {
               audio.init();
               audio.setTrackLock(m.id);
+              if(m.id!=='auto')islandPost.mark('track');
               renderJournal();
               showToast(`🎵 配樂切換：${m.label}`, 2200);
             });
@@ -228,6 +231,7 @@ function renderJournal() {
             picnicGroup.position.set(state.pos.x, state.pos.y, state.pos.z);
             picnicGroup.rotation.y = state.facing;
             picnicGroup.visible = true;
+            islandPost.mark('picnic');
             state.sittingSpot = { name: '夕陽野餐墊', x: state.pos.x, y: state.pos.y + 0.42, z: state.pos.z, facing: state.facing };
             state.vel.set(0, 0, 0);
             audio.playAnimalSound('farm');
@@ -268,6 +272,7 @@ function renderJournal() {
                 return;
               }
               state.outfitId = o.id;
+              if(o.id!=='denim')islandPost.mark('dress');
               applyAppearance();
               saveJournalProgress();
               renderJournal();
@@ -298,6 +303,7 @@ function renderJournal() {
                 return;
               }
               state.hatId = h.id;
+              if(h.id!=='none')islandPost.mark('dress');
               applyAppearance();
               saveJournalProgress();
               renderJournal();
@@ -322,35 +328,6 @@ function renderJournal() {
             aGrid.appendChild(card);
           });
           journalBodyEl.appendChild(aGrid);
-        } else if (currentJournalTab === 'quests') {
-          const doneCount = NPC_QUESTS.filter((q) => state.questState[q.npcId] === 'done').length;
-          const summary = document.createElement('div');
-          summary.className = 'j-item';
-          summary.innerHTML = `<div class="j-item-title">📋 夕陽島民委託（已完成 ${doneCount}/${NPC_QUESTS.length}）</div><div class="j-item-sub">頭頂有發光驚嘆號的島民都有小委託，完成可獲得豐厚貝殼幣去海濱小店購物！</div>`;
-          journalBodyEl.appendChild(summary);
-          NPC_QUESTS.forEach((q) => {
-            const status = getQuestStatus(q.npcId);
-            const prog = q.progress();
-            const badgeText = status === 'done' ? '已完成' : status === 'ready' ? '可回報領獎' : status === 'active' ? `進行中 ${prog.cur}/${prog.goal}` : '可接取';
-            const card = document.createElement('div');
-            card.className = 'j-item';
-            const aff = Math.min(5, state.npcAffinity[q.npcId] || 0);
-            const hearts = '❤️'.repeat(aff) + '🤍'.repeat(5 - aff);
-            card.innerHTML = `<div class="j-item-title">${q.icon} ${q.title}<span class="quest-badge ${status}">${badgeText}</span></div><div class="j-item-sub">委託人：${q.npcName}（好感度 ${hearts}）・獎勵 🪙 ${q.reward} 貝殼幣${q.bonusText ? '＋' + q.bonusText : ''}<br>${q.desc}</div>`;
-            const npcObj = npcs.find((n) => n.id === q.npcId);
-            if (npcObj) {
-              const tpBtn = document.createElement('button');
-              tpBtn.type = 'button';
-              tpBtn.style.cssText = 'margin-top:6px;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,214,135,0.45);background:rgba(255,209,102,0.16);color:#ffe4a8;font-size:0.74rem;font-weight:700;cursor:pointer;';
-              tpBtn.textContent = `✨ 傳送找${q.npcName}`;
-              tpBtn.addEventListener('click', () => {
-                journalModal.classList.remove('open');
-                islandDay.visit(npcObj);
-              });
-              card.appendChild(tpBtn);
-            }
-            journalBodyEl.appendChild(card);
-          });
         }
       }
 journalBtn.addEventListener('click', () => {

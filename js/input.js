@@ -384,6 +384,7 @@ const photoFilters = [
 let photoFilterIdx = 0;
 photoFilterBtn.addEventListener('click', () => {
         photoFilterIdx = (photoFilterIdx + 1) % photoFilters.length;
+        islandPost.mark('filter');
         const pf = photoFilters[photoFilterIdx];
         canvas.style.filter = pf.css;
         photoFilterBtn.textContent = `🎨 濾鏡：${pf.name}`;
@@ -437,6 +438,7 @@ function cycleWeather() {
         weatherIdx = (weatherIdx + 1) % weatherModes.length;
         const w = weatherModes[weatherIdx];
         state.weatherMode = w.id;
+        if(w.id==='meteor'||w.id==='rain')islandPost.mark(w.id);
         weatherBtn.innerHTML = `${w.icon}<span>天氣</span>`;
         showToast(w.label, 2400);
       }

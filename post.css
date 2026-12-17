@@ -1,0 +1,171 @@
+/* A traveller's writing desk. Only the list and the letter scroll. */
+#post-sheet[hidden],#post-message[hidden],#post-pin[hidden],
+#wish-card.collapsed #post-pin,#journal-modal.po-up .journal-card {display:none}
+#post-pin {
+  display:block; width:calc(100% - 16px); margin:2px 8px 4px; padding:7px 5px;
+  line-height:1.4; font-family:inherit; font-size:12px; font-weight:700;
+  color:#ffedbe; background:#295457; border:1px solid #ffde9380; border-radius:10px;
+  overflow:hidden; white-space:nowrap; text-overflow:ellipsis; cursor:pointer;
+}
+#journal-modal.po-up {
+  z-index:125; background:#191b2c99; -webkit-backdrop-filter:none; backdrop-filter:none;
+  padding:max(10px,var(--island-top,env(safe-area-inset-top))) max(12px,var(--island-right,env(safe-area-inset-right)))
+   max(10px,var(--island-bottom,env(safe-area-inset-bottom))) max(12px,var(--island-left,env(safe-area-inset-left)));
+}
+#post-sheet {
+  --ink:#3f332d; --tea:#28665f; --clay:#99482f; --muted:#70594a;
+  --cream:#fff8e9; --hair:#98764b44;
+  position:relative; display:flex; flex-direction:column;
+  width:min(960px,100%); height:min(680px,100%); max-height:100%;
+  color:var(--ink); background:#f6ebd5; font-size:15px; line-height:1.44;
+  border-radius:21px; overflow:hidden; border:1px solid #ffe9b6;
+  box-shadow:0 14px 55px #1517285c;
+}
+#post-sheet button,#post-sheet select {
+  font-family:inherit; font-weight:700; cursor:pointer; min-width:0;
+  border:none; color:inherit; border-radius:12px; touch-action:manipulation;
+}
+#post-sheet button:active {filter:brightness(.92)}
+#post-sheet :focus-visible {outline:3px solid #e18b39;outline-offset:-3px}
+#post-sheet .po-top {
+  display:flex; align-items:center; justify-content:space-between; flex:none;
+  padding:7px 12px; color:#fff6dc; line-height:1.25;
+  background:linear-gradient(115deg,#164648,#27635b);
+  border-bottom:3px solid #cd9457;
+}
+#post-sheet .po-top button {
+  font-size:15px; white-space:nowrap; height:40px; min-width:40px; padding:0 13px;
+  background:transparent; color:#fff4d8;
+}
+#post-sheet .po-top #post-close {font-size:26px; line-height:1; padding:0; background:#ffffff15}
+#post-nav {display:flex; align-items:center; gap:4px}
+#post-sheet .po-top button[aria-pressed=true] {background:#ffe1a7; color:#4f331f;box-shadow:0 2px 0 #0002}
+#post-tools {
+  flex:none; display:flex; align-items:center; padding:9px 16px; gap:9px;
+  background:#efdfc3; border-bottom:1px solid var(--hair); justify-content:center;
+}
+#post-sheet .po-sel,#post-sheet .po-toggle,#post-sheet .po-count {
+  flex:1; max-width:310px; border:1px solid var(--hair); font-size:15px; height:39px; padding:0 10px;
+  background:#fff9ef; color:var(--ink); text-overflow:ellipsis;
+}
+#post-sheet .po-count {background:transparent; border:0; line-height:39px; text-align:center; font-weight:700; color:var(--tea)}
+#post-sheet .po-toggle[aria-pressed=true] {background:#28665f;color:white}
+#post-split {display:flex; flex:1; min-height:0}
+#post-stack,.po-paper {
+  touch-action:pan-y; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch; scrollbar-width:thin; scrollbar-color:#bfa583 transparent;
+}
+#post-stack {
+  position:relative; width:35%; flex:none; padding:10px;
+  background:linear-gradient(#eeddbd,#f1e5cf); border-right:1px solid var(--hair);
+}
+#post-sheet .po-slip {
+  display:flex; align-items:center; width:100%; padding:10px; gap:10px; text-align:left;
+  background:#fffbf2; font-size:15px; border:1px solid #cab18387; box-shadow:0 2px 0 #98632511;
+  touch-action:pan-y; line-height:1.4;
+}
+.po-slip+.po-slip {margin-top:7px}
+#post-sheet .po-slip[aria-pressed=true] {
+  border-color:#27776f; background:#e0f2e9; box-shadow:inset 4px 0 #27776f;
+}
+.po-mark {
+  flex:none; display:grid; place-items:center; font-size:21px; width:38px; height:38px;
+  color:var(--clay); border-radius:50%; background:#fae9c8;
+}
+.po-words {flex:1; display:block; min-width:0}
+.po-words strong {display:block; font-weight:800}
+.po-sub {display:flex; gap:4px; justify-content:space-between; font-size:12px; align-items:center; font-weight:500; color:var(--muted); margin-top:3px}
+.po-badge,.po-state {color:var(--clay); font-weight:750; white-space:nowrap}
+.po-badge.done,.po-state.done {color:#6b645a}
+.po-badge.active,.po-state.active {color:#1d6189}
+.po-badge.ready,.po-state.ready {color:#126153; background:#c7ead9; border-radius:6px; padding:1px 5px}
+#post-card {display:flex; flex:1; min-height:0; min-width:0; flex-direction:column; background:var(--cream)}
+.po-paper {
+  flex:1; padding:22px 25px 18px; min-height:0; overflow-wrap:anywhere;
+  background:radial-gradient(ellipse at 95% 2%,#ffedc7b5,transparent 46%),#fff9ed;
+}
+.po-by {display:flex; align-items:center; gap:9px; color:var(--tea); font-size:14px; font-weight:750}
+.po-state {margin-left:auto}
+#post-sheet .po-return {display:none}
+.po-title {margin:11px 0 6px; color:#483226; font-size:23px; font-weight:800; letter-spacing:.03em; line-height:1.35}
+.po-route {color:var(--muted); font-weight:650; font-size:13px; margin-bottom:11px}
+.po-note,.po-prose {margin:12px 0; font-size:16px; line-height:1.75; letter-spacing:.016em}
+.po-prose {font-size:17px; line-height:1.95}
+.po-sig {text-align:right; color:var(--muted); font-weight:700}
+.po-steps,.po-divider {padding:10px 0 5px; border-top:1px dashed #bc9567a6; color:var(--ink)}
+.po-divider {font-size:15px; color:var(--clay)}
+.po-step {display:flex; align-items:baseline; gap:8px; padding:3px 0; line-height:1.5}
+.po-check {font-weight:800; color:var(--clay); min-width:16px; flex:none}
+.po-step.is-done,.is-done .po-check {color:var(--tea)}
+.po-pay {color:var(--clay); font-weight:750; font-size:14px; margin-top:8px}
+.po-seal {
+  float:right; display:grid; place-items:center; width:77px; height:77px; margin:15px 4px 8px 12px;
+  color:#aa5337; background:#ffedcf; border:2px dashed currentColor; border-radius:14px;
+  transform:rotate(7deg); box-shadow:inset 0 0 0 4px #fff5db,inset 0 0 0 5px #c3744e77;
+}
+.po-mark .po-seal {margin:0; float:none; width:36px; height:36px; transform:none; border:none; background:transparent; box-shadow:none}
+.po-mark .po-seal svg {width:30px; height:30px}
+.po-actions {display:flex; gap:8px; padding:12px 18px; flex:none; border-top:1px solid var(--hair);background:#fff3dd}
+#post-sheet .po-actions button,#post-sheet .po-clear {
+  flex:1; font-size:15px; min-height:43px; background:#f2e0c0; color:#563a2d;
+  padding:6px; border:1px solid #cbac78a8; white-space:nowrap;
+}
+#post-sheet .po-actions .po-main,#post-sheet .po-clear {background:var(--tea);color:white;border-color:var(--tea)}
+.po-empty {color:var(--muted); text-align:center; padding:24px 10px}
+#post-sheet .po-clear {display:block; width:90%; margin:0 auto}
+#post-message {
+  position:absolute; top:8px; left:50%; transform:translateX(-50%); width:max-content; max-width:86%;
+  padding:10px 16px; background:#353345; color:#fff6d7; font-size:14px; font-weight:700;
+  box-shadow:0 3px 12px #44281833; border-radius:12px; pointer-events:none; text-align:center;
+}
+@media(max-height:500px) {
+  #journal-modal.po-up {
+    padding-top:max(4px,var(--island-top,env(safe-area-inset-top)));
+    padding-bottom:max(5px,var(--island-bottom,env(safe-area-inset-bottom)));
+  }
+  #post-sheet {border-radius:15px}
+  #post-sheet .po-top {padding:2px 9px; border-width:2px}
+  #post-sheet .po-top button {height:36px}
+  #post-tools {padding:5px 10px}
+  #post-sheet .po-sel,#post-sheet .po-toggle,#post-sheet .po-count {height:34px; line-height:34px; font-size:14px}
+  #post-stack {padding:6px}
+  #post-sheet .po-slip {padding:7px 9px; gap:7px; font-size:14px}
+  .po-mark {width:31px;height:31px;font-size:18px}
+  .po-paper {padding:11px 16px}
+  .po-by,.po-pay,.po-route {font-size:13px}
+  .po-title {font-size:19px;margin:5px 0}
+  .po-note,.po-prose {margin:8px 0;font-size:15px;line-height:1.55}
+  .po-step {font-size:14px;padding:2px 0}
+  .po-steps {padding:5px 0 0}
+  .po-actions {padding:6px 10px}
+  #post-sheet .po-actions button {min-height:38px;font-size:14px}
+}
+@media(max-width:659px) {
+  #journal-modal.po-up {padding-left:max(5px,var(--island-left,env(safe-area-inset-left)));padding-right:max(5px,var(--island-right,env(safe-area-inset-right)))}
+  #post-sheet .po-top {padding:5px 6px}
+  #post-sheet .po-top button {padding:0 7px; font-size:14px; min-width:34px}
+  #post-nav {gap:0}
+  #post-sheet #post-book span {display:none}
+  #post-sheet .po-top #post-book {font-size:22px}
+  #post-tools {padding:7px; gap:5px}
+  #post-sheet .po-sel,#post-sheet .po-toggle {font-size:14px; padding:0 4px}
+  #post-stack {width:100%;border:0}
+  #post-sheet:not(.po-read) #post-card,#post-sheet.po-read #post-stack,#post-sheet.po-read #post-tools {display:none}
+  #post-sheet .po-return {display:block; color:var(--tea); border:1px solid var(--hair); background:#f7eddc; font-size:14px; padding:9px; white-space:nowrap}
+  .po-paper {padding:12px 15px 19px}
+  .po-by {font-size:13px; gap:6px; flex-wrap:wrap}
+  .po-actions {padding:9px;gap:6px}
+  #post-sheet .po-actions button {font-size:14px; padding:6px 3px}
+  #post-sheet .po-slip[aria-pressed=true] {background:#fffbf2; box-shadow:none; border-color:#cab18387}
+}
+/* Only an open, unlocked photo creates this element and requests the sheet. */
+.po-portrait {
+  max-width:480px; aspect-ratio:24/11; margin:13px auto 15px;
+  background:#efe2c8 url('./post-album.webp?v=bb3da88b7f15') no-repeat;
+  background-size:200% 300%; border:6px solid #fffdf6; border-bottom-width:14px;
+  box-sizing:content-box; width:calc(100% - 12px); box-shadow:0 1px 6px #57383038;
+  filter:sepia(.38) contrast(.96); border-radius:2px;
+}
+@media(max-width:375px){
+  #post-sheet .po-toggle {font-size:12px;padding:0 1px;white-space:nowrap}
+}

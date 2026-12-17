@@ -255,12 +255,14 @@ function animate(now) {
           const wasGliding = state.gliding;
           state.gliding = !state.inHouse && !state.grounded && !state.inWater && input.jumpHeld && (state.vel.y < 1.2 || inUpdraft) && state.pos.y > groundY + 0.8;
           if (state.gliding && !wasGliding) {
+            islandPost.mark('glide');
             audio.playGlideOpen();
           }
 
           gliderGroup.visible = state.gliding;
           if (inUpdraft && (state.gliding || !state.grounded)) {
             hudText(statusChipEl,'🌀 乘著上升氣流');
+          islandPost.mark('lift');
             statusChipEl.classList.add('show');
           } else if (state.gliding) {
             hudText(statusChipEl,'🪂 滑翔中');
@@ -1066,7 +1068,7 @@ function animate(now) {
             loreBannerEl.classList.remove('show');
           }
 
-          if (state.inWater && !state.wasInWater) audio.playSplash();
+          if (state.inWater && !state.wasInWater){audio.playSplash();islandPost.mark('swim')}
           waterMotion.tick(elapsed,dt,horizSpeed,inPool);
           state.wasInWater=state.inWater;
 
@@ -1170,6 +1172,7 @@ function animate(now) {
               const dr = Math.hypot(state.pos.x - nextRing.x, (state.pos.y + 1.0) - nextRing.y, state.pos.z - nextRing.z);
               if (dr < 4.2) {
                 nextRing.passed = true;
+                islandPost.mark('ring');
                 nextRing.mat.opacity = 0.18;
                 if (glideChallenge.nextIdx === 0) {
                   glideChallenge.active = true;
@@ -1754,6 +1757,7 @@ function animate(now) {
           }
           if (state.started && cs.cd <= 0 && Math.abs(state.pos.y - cs.y) < 2.0 && Math.hypot(state.pos.x - cs.x, state.pos.z - cs.z) < 1.35) {
             cs.cd = 0.85;
+            if(cs.y>39)islandPost.mark('stone');
             audio._playTone(cs.freq, 1.35, 'triangle', 0.14, audio.sfxGain, 0.01);
             audio._playTone(cs.freq * 2, 0.9, 'sine', 0.06, audio.sfxGain, 0.01);
             spawnExpandingRing(new THREE.Vector3(cs.x, cs.y + 0.28, cs.z), cs.mat.color.getHex(), 0.4, 2.5, 0.65);
@@ -2098,7 +2102,7 @@ function animate(now) {
           if(npc.motion) npc.motion.update(npc,dNow,elapsed,dt);
           else npc.headG.position.y = 1.50 + Math.sin(elapsed * 2.2 + npc.homeX) * 0.018;
 
-          const qStatus = getQuestStatus(npc.id);
+          const qStatus = islandPost.signal(npc.id);
           if (npc.qMarker) {
             if (qStatus === 'done') {
               npc.qMarker.visible = false;
@@ -2368,6 +2372,7 @@ function animate(now) {
         }
         if (Math.floor(elapsed * 2) !== Math.floor((elapsed - dt) * 2)) {
           updateWishTracker();
+          islandPost.tick();
         }
 
         // Animate Leaping Dolphins in the Cove

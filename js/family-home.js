@@ -245,6 +245,7 @@ const islandFamily=(()=>{
    close();
    if(blocked())return;
    finish(false);follow=id===follow?'':id;
+   if(follow)islandPost.mark('follow');
    remember();
    showToast(!follow?names[id]+'先回家了':vehicle()||state.inWater||state.gliding?names[follow]+'會在落地後跟上':names[follow]+'來陪妳探險了',2150);
  }

@@ -168,6 +168,7 @@ emoteLanternOrb.visible = false;
 if (typeof rightArm !== 'undefined') rightArm.add(emoteLanternOrb);
 const paperPlanes = [];
 function launchPaperPlane() {
+        window.islandPost?.mark('plane');
         const pg = new THREE.Group();
         const pm = new THREE.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0xffe4b5, emissiveIntensity: 0.25, roughness: 0.5, side: THREE.DoubleSide });
         const wing = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.56, 3), pm);
@@ -186,6 +187,7 @@ function triggerSkyCall(isDeep = false) {
         audio.init();
         audio.playShardCollect(isDeep ? 6 : 3);
         skyCallState.active = true;
+        window.islandPost?.mark('call');
         skyCallState.t = 0;
         skyCallState.maxT = isDeep ? 1.45 : 1.0;
         skyCallState.maxR = isDeep ? 34 : 18;
@@ -330,6 +332,7 @@ function setCompanion(id, silent = false) {
             return;
           }
           companionState.id = id;
+          if(!silent)window.islandPost?.mark('buddy');
           buildCompanionMesh(id);
           companionState.x = state.pos.x - Math.sin(state.facing) * 1.8;
           companionState.z = state.pos.z - Math.cos(state.facing) * 1.8;
@@ -387,11 +390,13 @@ if (emoteBtn && emotePopover) {
             if (em === 'plane') { state.emote = 'wave'; state.emoteTimer = 1.0; launchPaperPlane(); return; }
             if (em === 'lantern') {
               state.lanternHeld = !state.lanternHeld;
+              if(state.lanternHeld)islandPost.mark('lamp');
               emoteLanternOrb.visible = state.lanternHeld;
               showToast(state.lanternHeld ? '🏮 舉起暖光星燈！夜晚也能照亮前方的路' : '🏮 收起星燈', 2000);
               return;
             }
             state.emote = (state.emote === em) ? null : em;
+            if(state.emote)islandPost.mark(em);
             state.emoteTimer = em === 'sit' ? 999 : 4.2;
             const emLabels = { wave: '👋 開心地向群島揮揮手', sit: '🧘 坐下來吹海風發呆（移動即可起身）', dance: '💃 跟著海風輕快地轉圈跳舞！' };
             if (state.emote && state.emote!=='sit' && emLabels[state.emote]) showToast(emLabels[state.emote], 2200);
