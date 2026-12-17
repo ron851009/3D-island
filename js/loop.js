@@ -75,6 +75,10 @@ function hudText(element,value){
   if(element.textContent!==value)element.textContent=value;
 }
 const scarfAnchor30=new THREE.Vector3(),scarfStep30=new THREE.Vector3();
+// Scratch vectors have a single owner during animate. Nothing stored on
+// a rider, vehicle or active particle refers back to them.
+const travelDirection=new THREE.Vector3(),travelPoint=new THREE.Vector3();
+const cloudNight=new THREE.Color(0x52608a),cloudGlow=new THREE.Color(0x28355c);
 let gearPausedMs=0;
 function animate(now) {
         animId = requestAnimationFrame(animate);
@@ -98,8 +102,8 @@ function animate(now) {
         oceanUniforms.uTime.value = elapsed;
         if (typeof skyCloudMat !== 'undefined') {
           const nightT = oceanUniforms.uNightMix.value || 0;
-          skyCloudMat.color.setHex(0xfff0e2).lerp(new THREE.Color(0x52608a), nightT);
-          skyCloudMat.emissive.setHex(0xffae78).lerp(new THREE.Color(0x28355c), nightT);
+          skyCloudMat.color.setHex(0xfff0e2).lerp(cloudNight,nightT);
+          skyCloudMat.emissive.setHex(0xffae78).lerp(cloudGlow,nightT);
           skyCloudMat.emissiveIntensity = 0.30 - nightT * 0.12;
         }
         for (let i = 0; i < skyCloudSea.length; i++) {
@@ -285,11 +289,9 @@ function animate(now) {
           }
 
           // Camera-relative movement direction
-          const forward = new THREE.Vector3(-Math.sin(state.camYaw), 0, -Math.cos(state.camYaw));
-          const right = new THREE.Vector3(Math.cos(state.camYaw), 0, -Math.sin(state.camYaw));
-          const moveDir = new THREE.Vector3()
-            .addScaledVector(right, moveX)
-            .addScaledVector(forward, -moveY);
+          const sinYaw=Math.sin(state.camYaw),cosYaw=Math.cos(state.camYaw);
+          const moveDir=travelDirection.set(cosYaw*moveX+sinYaw*moveY,0,
+            -sinYaw*moveX+cosYaw*moveY);
 
           if (state.sittingSpot && moveDir.lengthSq() > 0.12) {
             IslandRail.stand();
@@ -359,7 +361,7 @@ function animate(now) {
 
           // V23.1: Lockstep Vehicle Cabin & Seat Physics (Zero Drift, Zero Collider Shove!)
           if (state.trainRiding && window.__trainCarriage) {
-            const wp = new THREE.Vector3();
+            const wp=travelPoint;
             (window.__trainCarriage.userData.seatAnchor || window.__trainCarriage).getWorldPosition(wp);
             state.pos.copy(wp);
             state.facing = window.__trainCarriage.rotation.y;
@@ -368,7 +370,7 @@ function animate(now) {
             state.gliding = false;
             state.inWater = false;
           } else if (state.ferrisRiding) {
-            const wp = new THREE.Vector3();
+            const wp=travelPoint;
             ferrisGondolas[state.ferrisGondolaIdx].userData.seatAnchor.getWorldPosition(wp);
             state.pos.copy(wp);
             state.facing = ferrisGroup.rotation.y;
@@ -382,7 +384,7 @@ function animate(now) {
             balloonState.y += step;
             positionBalloon(balloonState.y);
             hotAirBalloon.rotation.y = Math.sin(elapsed * 0.45) * 0.1;
-            const wp = new THREE.Vector3();
+            const wp=travelPoint;
             (hotAirBalloon.userData.seatAnchor || hotAirBalloon).getWorldPosition(wp);
             state.pos.copy(wp);
             state.facing = hotAirBalloon.rotation.y;
@@ -409,7 +411,7 @@ function animate(now) {
           } else if (state.sailing) {
             let turn=0;
             if (moveDir.lengthSq() > 0.002) {
-              const md = moveDir.clone().normalize();
+              const md=travelPoint.copy(moveDir).normalize();
               const desiredYaw = Math.atan2(md.x, md.z);
               turn = wrapAngle(desiredYaw - boatState.yaw) * Math.min(1, dt * 4.2);
               boatState.speed += (16.8 * Math.min(1, mag) - boatState.speed) * Math.min(1, dt * 3.2);
@@ -420,7 +422,7 @@ function animate(now) {
             boatGroup.position.set(boatState.x, 0.14 + Math.sin(elapsed * 1.6) * 0.11, boatState.z);
             boatGroup.rotation.y = boatState.yaw;
             boatGroup.rotation.z = Math.sin(elapsed * 1.4) * 0.08;
-            const wp = new THREE.Vector3();
+            const wp=travelPoint;
             if(VillaLife.rowing)wp.set(boatState.x,.461+.075*Math.sin(elapsed*1.7),boatState.z);
             else boatSeatAnchor.getWorldPosition(wp);
             state.pos.copy(wp);
@@ -1398,8 +1400,7 @@ function animate(now) {
           const p = fxParticles[i];
           p.life -= dt;
           if (p.life <= 0) {
-            scene.remove(p.sprite);
-            p.sprite.material.dispose();
+            reclaimParticle(p);
             fxParticles.splice(i, 1);
             continue;
           }

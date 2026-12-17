@@ -4,13 +4,79 @@
 // Keep full sources in CPU memory and reuse the existing GPU buffers.
 const islandVisibility=(()=>{
   const tests=[];
-  function changed(tiles,view,forceAll){
-    let dirty=false;
-    for(const t of tiles){
-      const draw=forceAll || view.intersectsBox(t.box);
-      if(t.draw!==draw){t.draw=draw;dirty=true}
-    }
-    return dirty;
+  // A sun shadow can enter the frame from *outside* the camera. Reject a
+  // rigid mesh only when its whole swept bounding sphere misses the view.
+  // Keep the original light-space test and specialize this sun alone.
+  function sunVisibility(){
+    const shadow=sunLight.shadow,lightView=shadow.getFrustum();
+    const original=lightView.intersectsObject;
+    const center=new THREE.Vector3(),lightRay=new THREE.Vector3();
+    const slopes=new Float64Array(6);
+    let planes=null;
+    lightView.intersectsObject=function(obj){
+      if(!original.call(this,obj))return false;
+      const g=obj.geometry;
+      if(!planes || !obj.isMesh || obj.isInstancedMesh || obj.isSkinnedMesh ||
+         obj.morphTargetInfluences || obj.customDepthMaterial || !g.boundingSphere ||
+         obj.material?.displacementMap || Array.isArray(obj.material))return true;
+      const world=obj.matrixWorld,ball=g.boundingSphere;
+      center.copy(ball.center).applyMatrix4(world);
+      // The Frobenius norm bounds any scale, even under a sheared parent.
+      // Two extra world units exceed the PCF footprint and depth bias.
+      const e=world.elements;
+      const radius=2+ball.radius*Math.sqrt(e[0]*e[0]+e[1]*e[1]+e[2]*e[2]+
+        e[4]*e[4]+e[5]*e[5]+e[6]*e[6]+e[8]*e[8]+e[9]*e[9]+e[10]*e[10]);
+      let enter=0,exit=Infinity;
+      for(let k=0;k<6;k++){
+        const d=planes[k].distanceToPoint(center)+radius,rate=slopes[k];
+        // The same point along the ray must satisfy every inward halfspace.
+        if(rate>0){if(d<0)enter=Math.max(enter,-d/rate)}
+        else if(d<0)return false;
+        else if(rate<0)exit=Math.min(exit,-d/rate);
+        if(enter>exit)return false;
+      }
+      return true;
+    };
+    tests.push(view=>{
+      planes=null;
+      if(!renderer?.shadowMap.enabled || renderer.shadowMap.type!==THREE.PCFSoftShadowMap ||
+         !sunLight.castShadow || !sunLight.isDirectionalLight)return;
+      lightRay.subVectors(sunLight.target.position,sunLight.position).normalize();
+      if(!lightRay.lengthSq())return;
+      planes=view.planes;
+      for(let k=0;k<6;k++)slopes[k]=lightRay.dot(planes[k].normal);
+    });
+  }
+  // Static cells have six possible separating planes. Check the most
+  // recent rejecting plane first, then test the other five if needed.
+  // Same support vertex and strict inequality as Frustum.intersectsBox.
+  function cellTest(tiles){
+    const last=new THREE.Matrix4(),plane=new Uint8Array(tiles.length);
+    let shadowFlag=null;
+    return (view,forceAll)=>{
+      if(shadowFlag===forceAll && last.equals(sceneryClip))return false;
+      shadowFlag=forceAll;
+      last.copy(sceneryClip);
+      const planes=view.planes;
+      let dirty=false;
+      for(let i=0;i<tiles.length;i++){
+        const tile=tiles[i],lo=tile.box.min,hi=tile.box.max;
+        let draw=true;
+        if(!forceAll){
+          let k=plane[i];
+          for(let j=0;j<6;j++){
+            const p=planes[k],n=p.normal;
+            if(n.x*(n.x>0?hi.x:lo.x)+n.y*(n.y>0?hi.y:lo.y)+
+               n.z*(n.z>0?hi.z:lo.z)+p.constant<0){
+              plane[i]=k;draw=false;break;
+            }
+            if(++k===6)k=0;
+          }
+        }
+        if(tile.draw!==draw){tile.draw=draw;dirty=true}
+      }
+      return dirty;
+    };
   }
   function upload(attribute,count){
     if(!count)return;
@@ -50,8 +116,9 @@ const islandVisibility=(()=>{
         rows.push(row);
       }
     }
+    const changed=cellTest(tiles);
     tests.push(view=>{
-      if(!changed(tiles,view,mesh.castShadow))return;
+      if(!changed(view,mesh.castShadow))return;
       let count=0;
       for(const row of rows)for(const part of row){
         if(!part.tile.draw)continue;
@@ -96,9 +163,9 @@ const islandVisibility=(()=>{
       }
     }
     const selected=new Uint32Array(count);
-    const casts=b=>b.castShadow;
+    const casts=b=>b.castShadow,changed=cellTest(tiles);
     tests.push(view=>{
-      if(!changed(tiles,view,batches.some(casts)))return;
+      if(!changed(view,batches.some(casts)))return;
       let kept=0;
       for(let i=0;i<count;i++)if(sites[i].draw)selected[kept++]=i;
       for(const {a,source} of channels){
@@ -217,6 +284,7 @@ const islandVisibility=(()=>{
     init(){
       mountains(islandPeaks);
       for(const group of ornamentBatches)ornaments(group);
+      sunVisibility();
       grid(terrainMesh,terrainSegs,16);
       grid(oceanMesh,144,16);
       cover([grassInst],.9);

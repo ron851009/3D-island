@@ -529,7 +529,7 @@ root.position.copy(skyG.position);const cloud=skyCloudMat.clone();
         treasureModel('tide-gate',jfGroup,jfGroup.children.slice());
         addScenicBench(137, 134, 0.65, '水母灣觀海長椅');
 
-detailZone(jfX,jfZ,root=>{
+detailZone(jfX,jfZ,function*(root,items){
 
         // 12 Animated Bioluminescent Floating Jellyfish
         for (let j = 0; j < 12; j++) {
@@ -540,8 +540,8 @@ detailZone(jfX,jfZ,root=>{
           const jy = reefHeight(jx,jz,1) + 2.95 + (j%4)*.46;
           const jg = new THREE.Group();
           jg.position.set(jx, jy, jz);
-          if(jellyArt[j])jg.add(jellyArt[j]);
-          else{
+          // The persistent reef models never belong to a disposable staging group.
+          if(!jellyArt[j]){
             const jCol = jfPalette[j % jfPalette.length];
             const jMat = new THREE.MeshStandardMaterial({
               color: jCol,
@@ -562,12 +562,16 @@ detailZone(jfX,jfZ,root=>{
             }
           }
           root.add(jg);
-          jellyfishList.push({ group: jg, baseY: jy, phase: j * 0.9 });
+          items.push({group:jg,baseY:jy,phase:j*.9});
+          if(j%2 && j<11)yield;
         }
 },()=>{
   // Detach the cached models before the regional proxy resources are freed.
   jellyfishList.forEach((jf,j)=>{if(jellyArt[j])jf.group.remove(jellyArt[j])});
   jellyfishList.length=0;
+},items=>{
+  jellyfishList.push(...items);
+  if(jellyArt.length)items.forEach(mountJelly);
 });
       }
 const picnicGroup = new THREE.Group();

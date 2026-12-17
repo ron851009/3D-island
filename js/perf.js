@@ -6,11 +6,11 @@ const islandPerf = (() => {
   const live = byId('live'), panel = byId('panel'), status = byId('status');
   const emotes = document.getElementById('emote-popover');
   const limit = 7200;
-  const keys = ['gap','touch','queue','toRender','orbit','update','submit','collision','occlusion','models','sectors','calls','triangles','gpu'];
+  const keys = ['gap','touch','queue','toRender','app','freshQueue','orbit','update','submit','collision','occlusion','models','sectors','calls','triangles','gpu'];
   const frame = {};
   let groups = {}, mode = 'B', running = false, showing = false, probe = null;
   let turning = false, previous = null, touchAt = null, startAt, renderAt, recent = 0, count = 0;
-  let receivedAt, settings = null, gpuAvailable = false, notice = '';
+  let receivedAt,lastArrival,lastStamp,eventCount=0,settings = null, gpuAvailable = false, notice = '';
 
   // Bounded, lazy allocation. No sorting, layout reads or table writes while playing.
   function group() {
@@ -26,7 +26,7 @@ const islandPerf = (() => {
     let s = history[history.length - 1];
     if (!s || s.ms >= 60000 - 1e-6) {
       s = { id: s ? s.id + 1 : 1, ms: 0, n: 0, slow: 0, calls: 0, triangles: 0,
-        touches: 0, delays: new Uint32Array(502) };
+        touches: 0, stale:0, batches:0, appSlow:0, sailed:0, sailSlow:0, sailMax:0, delays: new Uint32Array(502) };
       if (history.length === 20) history.shift();
       history.push(s);
     }
@@ -36,7 +36,15 @@ const islandPerf = (() => {
     if (frame.gap > 33.3) s.slow++;
     s.calls += frame.calls;
     s.triangles += frame.triangles;
+    if(frame.sailing){
+      s.sailed++;
+      if(frame.gap>50)s.sailSlow++;
+      s.sailMax=Math.max(s.sailMax,frame.gap);
+    }
     if (Number.isFinite(frame.touch)) {
+      if(frame.queue>=100)s.stale++;
+      if(frame.app>=100)s.appSlow++;
+      if(frame.events>1)s.batches++;
       s.touches++;
       s.delays[Math.min(501, Math.ceil(frame.touch))]++;
     }
@@ -56,6 +64,9 @@ const islandPerf = (() => {
         lines.push([name + s.id, (s.ms / 1000).toFixed(1), (1000 * s.n / s.ms).toFixed(1),
           (100 * s.slow / s.n).toFixed(1) + '%', s.touches, p95,
           Math.round(s.calls / s.n), Math.round(s.triangles / s.n)].join(' ｜ '));
+        if(s.touches||s.sailed)lines.push('　同幀多次滑動 '+s.batches+' 幀，接收前 ≥100ms '+s.stale+
+          ' 幀，接收後至送繪 ≥100ms '+s.appSlow+' 幀'+
+          (s.sailed?'，航行 '+s.sailed+' 幀，間隔 >50ms '+s.sailSlow+' 幀，最長 '+s.sailMax.toFixed(1)+'ms':''));
       }
     }
     if (lines.length) lines.unshift('各組最近 20 段，每段約 60 秒，不含暫停，末段可不足 60 秒。',
@@ -84,7 +95,7 @@ const islandPerf = (() => {
       settings.sky !== state.skyMode || settings.weather !== state.weatherMode);
   }
   function pause() {
-    previous = touchAt = null;
+    previous = touchAt = null;eventCount=0;
     turning = false;
     recent = count = 0;
     probe?.reset();
@@ -110,16 +121,17 @@ const islandPerf = (() => {
     }
     if (showing) showStatus();
   }
-  function touch(stamp, horizontal = false) {
+  function touch(stamp,horizontal=false,now=performance.now()){
     if (!running || previous === null) return;
     if (horizontal) turning = true;
-    if (touchAt !== null || !Number.isFinite(stamp) || stamp <= 0) return;
+    if (!Number.isFinite(stamp) || stamp <= 0) return;
     // Safari versions may use epoch timestamps. Ignore clocks we cannot translate.
     const t = stamp > 1e12 ? stamp - performance.timeOrigin : stamp;
-    const now = performance.now();
     if (t >= 0 && t <= now) {
-      touchAt = t;
-      receivedAt = now;
+      // Keep even very old event timestamps. Compare the first and last
+      // samples with handler-to-submit time on the same monotonic clock.
+      if(touchAt===null){touchAt=t;receivedAt=now}
+      lastStamp=t;lastArrival=now;eventCount++;
     }
   }
   function beginFrame(now) {
@@ -147,6 +159,7 @@ const islandPerf = (() => {
       return null;
     }
     startAt = performance.now();
+    frame.sailing=state.sailing;
     frame.gap = now - previous;
     previous = now;
     frame.collision = frame.occlusion = frame.models = frame.sectors = 0;
@@ -163,6 +176,10 @@ const islandPerf = (() => {
     frame.submit = submitted - renderAt;
     frame.touch = touchAt === null ? NaN : submitted - touchAt;
     frame.queue = touchAt === null ? NaN : receivedAt - touchAt;
+    frame.app=touchAt===null?NaN:submitted-receivedAt;
+    frame.freshQueue=touchAt===null?NaN:lastArrival-lastStamp;
+    frame.events=eventCount;
+    eventCount=0;
     frame.toRender = touchAt === null ? NaN : renderAt - receivedAt;
     touchAt = null;
     // Measure only the smoothing gap while dragging, before any wall correction.
@@ -192,7 +209,7 @@ const islandPerf = (() => {
 
   // Calculate percentiles only on demand. The slowest 1% use mean frame time.
   const labels = ['取樣秒數','幀數','平均 FPS','1% Low FPS','平均幀時 ms','幀時 P95 ms','超過 33.3 ms',
-    '觸控幀數','觸控→送繪 P50 ms','觸控→送繪 P95 ms','觸控→接收 P95 ms','接收→繪圖前 P95 ms',
+    '觸控幀數','觸控→送繪 P50 ms','觸控→送繪 P95 ms','觸控→接收 P95 ms','接收→繪圖前 P95 ms','接收→送繪 P95 ms','末筆滑動→接收 P95 ms',
     '轉向落差 P50 °','更新合計 ms','↳ 主角移動碰撞','↳ 鏡頭與遮擋',
     '↳ 角色與動物','↳ 場景分區與細節','繪圖提交 ms','GPU 抽樣 ms','GPU 樣本數','每幀繪製次數','每幀三角形'];
   function stats(g) {
@@ -206,7 +223,7 @@ const islandPerf = (() => {
     return [(g.duration / 1000).toFixed(1), n, (1000 / mean(gaps)).toFixed(1),
       n >= 100 ? (1000 / mean(gaps.subarray(-Math.ceil(n / 100)))).toFixed(1) : '—',
       avg('gap',1), pct(gaps,.95), (100 * gaps.filter(x => x > 33.3).length / n).toFixed(1) + '%',
-      touches.length, pct(touches,.5), pct(touches,.95), pct(sorted('queue'),.95), pct(sorted('toRender'),.95),
+      touches.length, pct(touches,.5), pct(touches,.95), pct(sorted('queue'),.95), pct(sorted('toRender'),.95),pct(sorted('app'),.95),pct(sorted('freshQueue'),.95),
       pct(sorted('orbit'),.5), avg('update'), avg('collision'), avg('occlusion'),
       avg('models'), avg('sectors'), avg('submit'), gpu.length ? mean(gpu).toFixed(2) : gpuAvailable ? '待取樣' : '不支援',
       gpu.length, avg('calls',0), avg('triangles',0)];
@@ -223,10 +240,10 @@ const islandPerf = (() => {
     byId('env').textContent = config.env;
     byId('rows').innerHTML = labels.map((label,i) =>
       '<tr><th scope="row">' + label + '</th><td>' + a[i] + '</td><td>' + b[i] + '</td></tr>').join('');
-    byId('text').value = ['夕陽燈塔島 V6.10.31 · A 原版 / B 輕盈', config.env,
+    byId('text').value = ['夕陽燈塔島 V6.10.32 · A 原版 / B 輕盈', config.env,
       '天色 ' + config.sky + ' · 天氣 ' + config.weather, ...labels.map((label,i) => label + '  ' + a[i] + ' / ' + b[i]),
       '自動待機與省電的 30 FPS 可能計入超過 33.3 ms，測原速可在選單切換。',
-      '主表各組保留最近 7,200 幀。觸控僅計每幀第一筆遊戲滑動至繪圖提交，不含螢幕顯示。接收指遊戲處理滑動的時間。P95 各自計算，不能相加。',
+      '主表各組保留最近 7,200 幀。觸控採每幀首筆滑動，接收前含事件時間戳與派送差異。另列末筆供比對。接收→送繪直接計時，不含實際顯示。各項 P95 不能相加。',
       '轉向落差為戶外橫滑時的平滑角差，受滑動速度影響。更新分項單位 ms。', ...segmentReport()].join('\n');
     byId('text').hidden = true;
     byId('copy').disabled = !hasData;
@@ -298,5 +315,6 @@ const islandPerf = (() => {
   document.addEventListener('visibilitychange', pause);
   window.addEventListener('pagehide', pause);
   window.addEventListener('resize', pause);
-  return { setMode, beginFrame, beginRender, endFrame, touch, pause };
+  return { setMode, beginFrame, beginRender, endFrame, touch, pause,
+    get sampling(){return running && previous!==null} };
 })();

@@ -16,14 +16,16 @@ function waterMesh(kind,width,height,depth){
   }
   return m;
 }
-function fillWaterSite(g,kind){
+function fillWaterSite(g,kind,shared){
   if(!harborSources.has(kind)||g.getObjectByName(kind))return;
   const flower=kind==='lotus';
   const m=flower?waterMesh(kind,1.32,.55,1.13):waterMesh(kind,.61,.56,.61);
   m.position.y-=flower ? .046 : .055;
   // Each detail zone owns its disposable geometry, sharing only the texture.
-  const first=flower?lotusSites[0]?.getObjectByName(kind):waterLanterns[0]?.group.getObjectByName(kind);
+  const first=shared || (flower?lotusSites[0]?.getObjectByName(kind):waterLanterns[0]?.group.getObjectByName(kind));
   m.geometry=first?.geometry||m.geometry.clone();
+  // Late replacements retire the fallback buffers, never shared maps.
+  if(g.children.length)releaseDetail(g);
   g.clear();
   g.add(m);
 }
@@ -679,8 +681,30 @@ function startModels(){
 }
 // Persistent terrain, travel targets and gameplay remain independent of scenery.
 const detailZones=[], farGroups=new Map(), gardenStreams=[], islandSectors=[];
-function detailZone(x,z,build,clear=()=>{}){
-  detailZones.push({x,z,build,clear,root:null});
+function detailZone(x,z,build,clear=()=>{},publish=null){
+  // Only builders with a publish step may run ahead of the ship. Their
+  // groups stay out of the scene, animation lists and hull tests until entry.
+  detailZones.push({x,z,build,clear,publish,root:null,stage:null});
+}
+function prepareDetail(zone,finish){
+  let job=zone.stage;
+  if(!job){
+    const root=new THREE.Group(),items=[];
+    root.name='detail-'+sectorAt(zone.x,zone.z).id;
+    job=zone.stage={root,items,steps:zone.build(root,items)};
+  }
+  // A normal approach advances one small batch per rendered frame. A
+  // teleport, forced camera jump or a very late turn must show the full set.
+  while(job.steps){
+    if(job.steps.next().done)job.steps=null;
+    if(!finish)return;
+  }
+  if(finish){
+    zone.publish?.(job.items,job.root);
+    zone.root=job.root;
+    scene.add(zone.root);
+    zone.stage=null;
+  }
 }
 function sectorAt(x,z){
   if(!islandSectors.length){
@@ -741,6 +765,12 @@ function streamScenery(x,z,preload=false){
   const radius=(compact?78:105)+(state.balloonRiding?35:0);
   const look=preload?0:Math.min(state.gliding?2.6:1.6,36/Math.max(1,Math.hypot(state.vel.x,state.vel.z)));
   const ax=x+look*state.vel.x,az=z+look*state.vel.z;
+  // The seated player has zero velocity. Predict along the actual hull
+  // heading, including coast-down, without writing into the physics state.
+  const lead=!preload&&state.sailing?Math.min(36,Math.max(0,boatState.speed)*1.6):0;
+  const bx=lead?x+lead*Math.sin(boatState.yaw):x;
+  const bz=lead?z+lead*Math.cos(boatState.yaw):z;
+  const ahead=(p,r)=>lead>0 && (p.x-bx)**2+(p.z-bz)**2<r*r;
   const near=(p,r)=>(p.x-x)**2+(p.z-z)**2<r*r ||
     (p.x-ax)**2+(p.z-az)**2<r*r ||
     (!preload&&(p.x-camera.position.x)**2+(p.z-camera.position.z)**2<r*r);
@@ -748,24 +778,38 @@ function streamScenery(x,z,preload=false){
     // The normal look-ahead includes gliding. A map jump supplies its
     // destination before the player moves and takes priority in the queue.
     requestDistant(job=>near(job.site,radius+job.radius+4),preload);
-  }
-  for(const zone of detailZones){
-    if(near(zone,radius+(zone.root?30:0))){
-      if(!zone.root){
-        zone.root=new THREE.Group();
-        zone.root.name='detail-'+sectorAt(zone.x,zone.z).id;
-        zone.build(zone.root);
-        scene.add(zone.root);
-      }
-    }else if(!preload&&zone.root){
-      zone.clear();
-      releaseDetail(zone.root);
-      zone.root=null;
+    // Only use a free load slot for speculative work. Visible assets and
+    // map destinations keep their normal priority and the four-load cap.
+    if(lead && runningLoads<4){
+      const job=distantModels.find(candidate=>ahead(candidate.site,radius+candidate.radius+4));
+      if(job)requestDistant(candidate=>candidate===job,false);
     }
   }
+  let next=null,priority=Infinity;
+  for(const zone of detailZones){
+    if(near(zone,radius+(zone.root?30:0))){
+      if(!zone.root)prepareDetail(zone,true);
+    }else if(zone.root){
+      if(!preload){
+        zone.clear();
+        releaseDetail(zone.root);
+        zone.root=null;
+      }
+    }else if(zone.publish && ahead(zone,radius)){
+      if(!zone.stage||zone.stage.steps){
+        const d=(zone.x-x)**2+(zone.z-z)**2;
+        if(d<priority){priority=d;next=zone}
+      }
+    }else if(zone.stage && (preload || !state.sailing || !near(zone,radius+38))){
+      // Turning around or abandoning a trip cannot leak a hidden batch.
+      releaseDetail(zone.stage.root);
+      zone.stage=null;
+    }
+  }
+  if(next)prepareDetail(next,false);
   for(const g of gardenStreams){
     const range=(g.active||g.pending)?93:61;
-    if(g.sites.some(p=>near(p,range)))gardenDemand(g,true);
+    if(g.sites.some(p=>near(p,range)||ahead(p,range)))gardenDemand(g,true);
     else if(!preload)gardenDemand(g,false);
   }
 }

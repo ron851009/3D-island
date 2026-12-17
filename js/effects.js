@@ -1,20 +1,36 @@
 'use strict';
-function spawnParticle(pos, vel, colorHex, size, life) {
-        if (fxParticles.length > 90) return;
-        const mat = new THREE.SpriteMaterial({
-          map: softGlowTex,
-          color: colorHex,
-          transparent: true,
-          opacity: 0.9,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending
-        });
-        const sp = new THREE.Sprite(mat);
-        sp.position.copy(pos);
-        sp.scale.setScalar(size);
-        scene.add(sp);
-        fxParticles.push({ sprite: sp, vel: vel.clone(), life, maxLife: life, size });
-      }
+// Reuse only glow materials and velocities. Hearts and expanding rings keep
+// their own blend/texture and lifetime. Never hold an unbounded burst.
+const spareGlows=[];
+function reclaimParticle(p){
+  scene.remove(p.sprite);
+  if(p.glow && spareGlows.length<32){
+    // Retire each scene node for good. A new node also preserves the
+    // original depth tie-break when several glows overlap.
+    p.sprite=null;
+    spareGlows.push(p);
+  }
+  else p.sprite.material.dispose();
+}
+function spawnParticle(pos,vel,colorHex,size,life){
+  if(fxParticles.length>90)return;
+  let p=spareGlows.pop();
+  if(!p){
+    const mat=new THREE.SpriteMaterial({map:softGlowTex,transparent:true,
+      depthWrite:false,blending:THREE.AdditiveBlending});
+    p={glow:mat,sprite:null,vel:new THREE.Vector3()};
+  }
+  const sp=p.sprite=new THREE.Sprite(p.glow);
+  sp.material.color.set(colorHex);
+  sp.material.opacity=.9;
+  sp.position.copy(pos);
+  sp.scale.setScalar(size);
+  p.vel.copy(vel);
+  p.life=p.maxLife=life;
+  p.size=size;
+  scene.add(sp);
+  fxParticles.push(p);
+}
 const atmosphereTint=new THREE.Color();
 const vistaModalIds=['gear-modal','map-modal','journal-modal','shop-modal','cook-modal','piano-modal','merchant-modal'];
 function isVistaBarBlockedByUI(){

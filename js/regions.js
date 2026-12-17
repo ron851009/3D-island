@@ -32,7 +32,7 @@ let hotSpringSteamTimer = 0;
           colliders.push({tag:'spring-rock',x:hsX+x,z:hsZ+z,r:size*1.16,minY:hsY-.6,maxY:hsY+.28+.78*size});
           return {x,z,size};
         });
-        detailZone(hsX,hsZ,root=>{
+        detailZone(hsX,hsZ,function*(root){
           root.position.copy(hsGroup.position);
           const basaltMat=new THREE.MeshStandardMaterial({color:0x45414b,map:terrainDetailTex,roughness:.92,flatShading:true});
           for(const {x,z,size} of springStones){
@@ -43,9 +43,10 @@ let hotSpringSteamTimer = 0;
             rk.userData.poolStone='a';
             rk.userData.extent=new THREE.Vector3(2.4,1.56,2.2).multiplyScalar(size);
             root.add(rk);
+            if(root.children.length%3===0)yield;
           }
           fitPoolStones(root,'a');
-        });
+        },undefined,(_,root)=>fitPoolStones(root,'a'));
 
         const deckWoodMat=new THREE.MeshStandardMaterial({color:0x9b6b43,map:woodGrainTex,roughness:.85});
         const deck=new THREE.Group();
@@ -119,7 +120,7 @@ let hotSpringSteamTimer = 0;
         wfGroup.add(wmTower, wmRoof, wmDoor, outerWindmillBlades);
         scene.add(wfGroup);
         colliders.push({ x: wfX, z: wfZ, r: 2.9 });
-detailZone(wfX,wfZ,root=>{
+detailZone(wfX,wfZ,function*(root){
 
         // Vibrant Multi-Color Tulip & Lavender Field across the plateau
         const flowerPalette = [0xff5d73, 0xffc857, 0xb388ff, 0xff9ebb, 0xfff5d6];
@@ -132,6 +133,7 @@ detailZone(wfX,wfZ,root=>{
         const matrix=new THREE.Matrix4();
         for(const batch of [stems,...blooms]){batch.count=0;batch.frustumCulled=false;root.add(batch)}
         for (let f = 0; f < 160; f++) {
+          if(f && f%16===0)yield;
           const ang = (f * 2.39996) % (Math.PI * 2);
           const rad = 4.2 + Math.sqrt(f / 160) * 14.5;
           const fx = wfX + Math.cos(ang) * rad;
@@ -146,7 +148,7 @@ detailZone(wfX,wfZ,root=>{
         }
         boundFixedInstances(stems);
         boundFixedInstances(...blooms);
-});
+},undefined,()=>{});
       }
 const crystalClusters = [];
 const waterLanterns = [];
@@ -319,7 +321,7 @@ const lanternLaunchSpot = { x: -16.5, y: 2.4, z: 168.5 };
         });
 
         // Floating Lotus Pads & Glowing Water Lanterns encircling the Teahouse bay
-detailZone(tX,tZ,root=>{
+detailZone(tX,tZ,function*(root,items){
         const lotusPadMat = new THREE.MeshStandardMaterial({ color: 0x3b8a52, roughness: 0.78 });
         const lotusPinkMat = new THREE.MeshStandardMaterial({ color: 0xffa6c1, emissive: 0x441022, emissiveIntensity: 0.25, roughness: 0.55 });
         for (let i = 0; i < 16; i++) {
@@ -328,37 +330,55 @@ detailZone(tX,tZ,root=>{
           const r = [23,23,22,21,20,18,19,21,23,25,27,28,24,22,22,23][i];
           const lx = tX + Math.cos(a) * r;
           const lz = tZ + Math.sin(a) * r;
-          const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.05, 10), lotusPadMat);
-          pad.position.set(lx, WATER_LEVEL + 0.03, lz);
           const pond=new THREE.Group();
-          pond.position.copy(pad.position);
+          pond.position.set(lx,WATER_LEVEL+.03,lz);
           pond.rotation.y=a;
-          pad.position.set(0,0,0);
-          pond.add(pad);
-          root.add(pond);
-          if (i % 2 === 0) {
-            const fl = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), lotusPinkMat);
-            fl.position.set(0,.15,0);
-            pond.add(fl);
+          if(harborSources.has('lotus')){
+            fillWaterSite(pond,'lotus',root.getObjectByName('lotus'));
+          }else{
+            pond.add(new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,.05,10),lotusPadMat));
+            if(i%2===0){
+              const fl=new THREE.Mesh(new THREE.DodecahedronGeometry(.24,0),lotusPinkMat);
+              fl.position.set(0,.15,0);
+              pond.add(fl);
+            }
           }
-          lotusSites.push(pond);
-          fillWaterSite(pond,'lotus');
+          root.add(pond);
+          items.push(pond);
+          if(i%2 && i<15)yield;
         }
-},()=>{lotusSites.length=0});
-detailZone(tX,tZ,root=>{
+},()=>{lotusSites.length=0},(items,root)=>{
+  lotusSites.push(...items);
+  // A model may have arrived between batches.
+  if(harborSources.has('lotus')){
+    const first=root.getObjectByName('lotus');
+    for(const site of items)fillWaterSite(site,'lotus',first);
+  }
+});
+detailZone(tX,tZ,function*(root,items){
 const wood=cedarMat.clone(),paper=paperLanternMat.clone();
         for (let i = 0; i < 10; i++) {
           const a = (i / 10) * Math.PI * 2;
           const r = [24,27,24,22,22,23,29,31,23,26][i];
           const wlG = new THREE.Group();
           wlG.position.set(tX + Math.cos(a) * r, WATER_LEVEL + 0.05, tZ + Math.sin(a) * r);
-          const base = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.55), wood);
-          const cube = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.36), paper);
-          cube.position.y = 0.25;
-          wlG.add(base, cube);
-          fillWaterSite(wlG,'water-lamp');
+          if(harborSources.has('water-lamp')){
+            fillWaterSite(wlG,'water-lamp',root.getObjectByName('water-lamp'));
+          }else{
+            const base=new THREE.Mesh(new THREE.BoxGeometry(.55,.08,.55),wood);
+            const cube=new THREE.Mesh(new THREE.BoxGeometry(.36,.42,.36),paper);
+            cube.position.y=.25;
+            wlG.add(base,cube);
+          }
           root.add(wlG);
-          waterLanterns.push({ group: wlG, baseX: wlG.position.x, baseZ: wlG.position.z, phase: i * 1.1 });
+          items.push({group:wlG,baseX:wlG.position.x,baseZ:wlG.position.z,phase:i*1.1});
+          if(i%2 && i<9)yield;
         }
-},()=>{waterLanterns.length=0});
+},()=>{waterLanterns.length=0},(items,root)=>{
+  waterLanterns.push(...items);
+  if(harborSources.has('water-lamp')){
+    const first=root.getObjectByName('water-lamp');
+    for(const item of items)fillWaterSite(item.group,'water-lamp',first);
+  }
+});
       }

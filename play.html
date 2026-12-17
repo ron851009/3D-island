@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.10.31 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.10.32 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
@@ -19,7 +19,7 @@
 <script defer src="./js/three.min.js?v=e88777b710dc"></script>
 <script defer src="./js/GLTFLoader.js?v=a28027492ae4"></script>
 
-<script defer src="./js/assets.js?v=05f23f1bc367"></script>
+<script defer src="./js/assets.js?v=8d969ce334bd"></script>
 <script defer src="./js/storage.js?v=8e0a2f0d9e66"></script>
 <script defer src="./js/soundscape.js?v=b41b99ada2dc"></script>
 <script defer src="./js/audio.js?v=721d5f4a79f1"></script>
@@ -34,10 +34,10 @@
 <script defer src="./js/village.js?v=4ce9e353a826"></script>
 <script defer src="./js/forest.js?v=4635ceb7127d"></script>
 <script defer src="./js/coast.js?v=b2aa28a6dac5"></script>
-<script defer src="./js/effects.js?v=c8a472e0b6bd"></script>
+<script defer src="./js/effects.js?v=73fb0592eb50"></script>
 <script defer src="./js/islands.js?v=4cc4ea7adb32"></script>
-<script defer src="./js/regions.js?v=f85c106ede24"></script>
-<script defer src="./js/ocean.js?v=f9f5eff745d6"></script>
+<script defer src="./js/regions.js?v=86fa13445128"></script>
+<script defer src="./js/ocean.js?v=a6dc89ac6002"></script>
 <script defer src="./js/railway-track.js?v=f1736774a600"></script>
 <script defer src="./js/railway.js?v=5e00cee115fc"></script>
 <script defer src="./js/rides.js?v=edb1b1b01dd1"></script>
@@ -45,7 +45,7 @@
 <script defer src="./js/family-motion.js?v=8ee69e54bd26"></script>
 <script defer src="./js/character.js?v=fc3a8d26f760"></script>
 <script defer src="./js/state.js?v=4a1d776cc1da"></script>
-<script defer src="./js/input.js?v=c40fb3a4e3d1"></script>
+<script defer src="./js/input.js?v=39a3d9e1ca08"></script>
 <script defer src="./js/journal.js?v=15dffb07af90"></script>
 <script defer src="./js/housing.js?v=4269b61bbff4"></script>
 <script defer src="./js/villa.js?v=3c332ebf242b"></script>
@@ -61,12 +61,12 @@
 <script defer src="./js/animal-rigs.js?v=d48556d882de"></script>
 <script defer src="./js/animals.js?v=bb7bb1c1fe25"></script>
 <script defer src="./js/power.js?v=7136b649d054"></script>
-<script defer src="./js/loop.js?v=45a4058e72a5"></script>
+<script defer src="./js/loop.js?v=2d0a55abb1da"></script>
 <script defer src="./js/physics.js?v=331f2925abda"></script>
 <script defer src="./js/camera.js?v=44877915d100"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=a6cb314aaadc"></script>
-<script defer src="./js/visibility.js?v=718d40e7b76d"></script>
+<script defer src="./js/perf.js?v=5f3c65ef7365"></script>
+<script defer src="./js/visibility.js?v=b34f0ac2abeb"></script>
 <script defer src="./js/villa-art.js?v=02eb5f90fa01"></script>
 <script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=a3c2d8528262"></script>
 <script defer src="./js/villa-camera.js?v=9f38cb301a25"></script>
@@ -504,7 +504,7 @@
       </table>
       <p class="perf-note">轉向落差是戶外橫滑時，鏡頭追隨角度與手指目標的差距。請用相近的滑動速度比較。</p>
       <p class="perf-note">主表每組保留最近 7,200 幀。「複製摘要」另含每組最近 20 段趨勢，每段約 60 秒。1% Low 需滿 100 幀。P95 表示 95% 的樣本耗時在這個值以內。更新分項為每幀平均。各項 P95 不能直接相加。</p>
-      <p class="perf-note">觸控計時從該幀第一筆搖桿或鏡頭滑動事件到送出繪圖，未包含螢幕顯示時間。GPU 採非同步抽樣。資料只留在本頁，重新整理會回到 B。</p>
+      <p class="perf-note">觸控採每幀首筆滑動，另列末筆作比較。接收前包含事件時間戳與派送差異。「接收→送繪」從遊戲收到滑動開始計時，不含螢幕顯示。GPU 採非同步抽樣。資料只留在本頁，重新整理會回到 B。</p>
       <textarea id="perf-text" readonly hidden aria-label="長按選取並複製監測摘要"></textarea>
       </div>
     </section>

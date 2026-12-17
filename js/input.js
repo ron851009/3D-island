@@ -8,8 +8,19 @@ let joyStartT = 0;
 let joyMoved = false;
 let joyMax = 0;
 let joyKnobDirty = false;
-// Only a live joystick drag needs to suppress native touch handling.
-// Keep the window listener passive for camera gestures and scrolling UI.
+// On modern touch screens the canvas already uses touch-action:none.
+// Avoid installing a second, blocking move listener on every thumb drag.
+// Retain it for old WebViews and leave pinch and HUD gestures unchanged.
+const nativeTouchPolicy=!!(window.PointerEvent && window.CSS?.supports?.('touch-action','none'));
+let stickWidth=0;
+if(window.ResizeObserver){
+  const sizeWatch=new ResizeObserver(()=>{
+    // The knob is revealed by opacity. Cache the laid-out width outside
+    // the event handler, and pin one radius for the whole gesture.
+    stickWidth=joyZone.clientWidth;
+  });
+  sizeWatch.observe(joyZone);
+}
 function preventJoystickDefault(e) {
         if (!e.cancelable) return;
         for (let i = 0; i < e.changedTouches.length; i++) {
@@ -25,8 +36,8 @@ function showFloatingJoystick(cx, cy, width, height) {
         const y = Math.max(pad, Math.min(height - pad, cy));
         joyCenter.x = x;
         joyCenter.y = y;
-        joyMax = 0;
-        canvas.addEventListener('touchmove', preventJoystickDefault, { passive: false });
+        joyMax = Math.max(38,Math.round((stickWidth||joyZone.clientWidth||116)*.36));
+        if(!nativeTouchPolicy)canvas.addEventListener('touchmove',preventJoystickDefault,{passive:false});
         joyZone.style.left = `${x.toFixed(1)}px`;
         joyZone.style.top = `${y.toFixed(1)}px`;
         joyZone.classList.remove('intro-hint');
@@ -34,7 +45,7 @@ function showFloatingJoystick(cx, cy, width, height) {
         joyKnob.style.transform = 'translate(0px, 0px)';
       }
 function hideFloatingJoystick() {
-        canvas.removeEventListener('touchmove', preventJoystickDefault);
+        if(!nativeTouchPolicy)canvas.removeEventListener('touchmove',preventJoystickDefault);
         joyTouchId = null;
         joyMoved = false;
         joyKnobDirty = false;
@@ -44,17 +55,13 @@ function hideFloatingJoystick() {
         joyZone.classList.remove('active');
       }
 function updateJoystick(clientX, clientY) {
-        // Read once per gesture, after the first touch has revealed the controls.
-        // Viewport changes cancel the active gesture in handleViewportChange.
-        if (!joyMax) joyMax = Math.max(38, Math.round((joyZone.clientWidth || 116) * 0.36));
         const dx = clientX - joyCenter.x;
         const dy = clientY - joyCenter.y;
         const dist = Math.hypot(dx, dy);
         if (dist > 8) joyMoved = true;
-        const clamped = Math.min(dist, joyMax);
-        const angle = Math.atan2(dy, dx);
-        const nx = dist > 6 ? (Math.cos(angle) * clamped) / joyMax : 0;
-        const ny = dist > 6 ? (Math.sin(angle) * clamped) / joyMax : 0;
+        // Direct radial clamp, same dead zone and maximum speed.
+        const scale=dist>6?1/Math.max(dist,joyMax):0;
+        const nx=dx*scale,ny=dy*scale;
         if (input.joyX === nx && input.joyY === ny) return;
         input.joyX = nx;
         input.joyY = ny;
@@ -128,11 +135,12 @@ canvas.addEventListener('touchstart', (e) => {
       }, { passive: false });
 window.addEventListener('touchmove', (e) => {
         if (joyTouchId === null && camTouchId === null) return;
-        let zoomMoved = false;
+        let zoomMoved=false,handled=false,horizontal=false;
+        const sample=typeof islandPerf!=='undefined' && islandPerf.sampling?performance.now():0;
         for (let i = 0; i < e.changedTouches.length; i++) {
           const t = e.changedTouches[i];
           if (t.identifier === joyTouchId) {
-            if (typeof islandPerf !== 'undefined') islandPerf.touch(e.timeStamp);
+            handled=true;
             updateJoystick(t.clientX, t.clientY);
           } else if (pinch && t.identifier === pinch.id) {
             pinch.x = t.clientX;
@@ -146,7 +154,7 @@ window.addEventListener('touchmove', (e) => {
             if (pinch) { zoomMoved = true; continue; }
             if (!tapStart.moved && Math.hypot(t.clientX-tapStart.x,t.clientY-tapStart.y)>=14)
               tapStart.moved = true;
-            if (typeof islandPerf !== 'undefined') islandPerf.touch(e.timeStamp, dx !== 0);
+            horizontal=dx!==0;handled=true;
             state.camYaw -= dx * lastCamTouch.sensX;
             state.camPitch = Math.max(-0.18, Math.min(1.28, state.camPitch + dy * lastCamTouch.sensY));
           }
@@ -156,12 +164,15 @@ window.addEventListener('touchmove', (e) => {
         if (zoomMoved) {
           const span = pinchSpan();
           if (!pinch.active && Math.abs(span - pinch.span) < 4) return;
-          if (typeof islandPerf !== 'undefined') islandPerf.touch(e.timeStamp);
+          handled=true;
           if (state.cinematicTimer <= 0)
             state.camZoom = THREE.MathUtils.clamp(state.camZoom * span / pinch.span, .75, 2.25);
           pinch.span = span;
           pinch.active = true;
         }
+        // One native event can contain both thumbs. Apply both immediately,
+        // then record its arrival just once, preserving the original timestamp.
+        if(handled && sample)islandPerf.touch(e.timeStamp,horizontal,sample);
       }, { passive: true, capture: true });
 window.addEventListener('touchend', (e) => {
         for (let i = 0; i < e.changedTouches.length; i++) {
