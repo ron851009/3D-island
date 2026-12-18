@@ -46,13 +46,14 @@ const PlayerStall=(()=>{
       button('管理攤位',()=>home('變更攤位會取消這筆問價。'));
       return;
     }
-    page('我的料理攤',msg||(b.open?'已擺 '+n+'／'+capacity+' 份 · 收攤會退回未售料理。':'把營火或家裡做好的料理，帶來市集賣給旅人。'));
+    page(L.signs[b.sign]+(b.open?' · 營業中':' · 休息中'),msg||(b.open?'已擺 '+n+'／'+capacity+' 份 · 收攤會退回未售料理。':'把營火或家裡做好的料理，帶來市集賣給旅人。'));
     if(!b.open){
       button('掛牌開攤',()=>act(L.toggle(b.revision,true),'開張了！從料理背包挑幾道菜吧。'),true);
       button('前往海灣營火',camp);
       return;
     }
     button(n?'商品與價格 · '+n+' 份':'從背包上架',stock,true);
+    button('招牌與陳列',decor);
     button('繼續顧攤',close);
     button('營業紀錄',()=>{
       page('營業紀錄','累計售出 '+b.sold+' 份，收入 '+b.income+' 貝殼幣。自行顧攤時，離開攤位 7 公尺會暫停販售。');
@@ -63,6 +64,27 @@ const PlayerStall=(()=>{
       button('確認收攤',()=>act(L.toggle(b.revision,false),'已收攤，退回 '+n+' 份料理。'),true);
       button('繼續營業',home);
     });
+  }
+  function decor(){
+    const b=current();
+    const use=(key,v)=>{
+      if(!L.decorate(b.revision,key,v)){home('變更失敗，未扣款。');return}
+      decor();
+    };
+    page('招牌與陳列','招牌和餐架可自由調整。新棚架只需買一次，換回原款免費。');
+    button('換招牌 · '+L.signs[b.sign],()=>use('sign',(b.sign+1)%L.signs.length));
+    button(b.raised?'改為平鋪':'換雙層餐架',()=>use('raised',!b.raised));
+    L.styles.forEach(([title,cost],i)=>{
+      const owned=b.unlocked&(1<<i),active=i===b.style;
+      button(title+(active?' ✓':owned?'':' · '+cost+' 幣'),()=>{
+        if(owned){use('style',i);return}
+        page(title,i===1?'桃色布篷，邊上開滿小花。':'靛藍垂旗，弧線上掛著一串暖燈。');
+        const short=cost-state.shellCoins;
+        button(short>0?'還差 '+short+' 幣':'購買 · '+cost+' 幣',()=>use('style',i),true,short>0);
+        button('返回',decor);
+      },active,active);
+    });
+    button('回到攤位',home);
   }
   function stock(){
     const b=current(),full=units(b)>=capacity||Object.keys(b.list).length>=places;

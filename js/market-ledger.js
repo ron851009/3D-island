@@ -22,9 +22,15 @@ const MarketLedger=(()=>{
   // The supply shop sells five snacks for 30 shells.
   const guide=r=>r.coins+6*r.snacks+5+(r.snacks===2?2:0);
   const priceOK=(r,n)=>Number.isSafeInteger(n)&&n>=1&&n<=guide(r)*2;
+  const signs=['日光食堂','花見小舖','星夜廚房'];
+  const styles=[['海風帆布',0],['花園棚架',35],['星燈夜市',65]];
   function restore(raw){
     const v=raw||{};
     const b={open:v.open===true,revision:count(v.revision),list:{},sold:count(v.sold),income:count(v.income)};
+    b.unlocked=(count(v.unlocked)&7)|1;
+    b.style=styles[count(v.style)]&&(b.unlocked&(1<<count(v.style)))?count(v.style):0;
+    b.sign=signs[count(v.sign)]?count(v.sign):0;
+    b.raised=v.raised===true;
     if(b.open&&v.list&&typeof v.list==='object'){
       for(const [id,row] of Object.entries(v.list)){
         const r=recipes.get(id);
@@ -87,6 +93,18 @@ const MarketLedger=(()=>{
       return true;
     });
   }
-  return {spot,zone,current,restore,toggle,setListing,sell,recipes,held,units,capacity,places,guide};
+  function decorate(rev,key,value){
+    return change(rev,(b,draft)=>{
+      if(key==='style'&&Number.isInteger(value)&&styles[value]){
+        if(!(b.unlocked&(1<<value))){
+          draft.coins-=styles[value][1];b.unlocked|=1<<value;
+        }
+      }else if(!(key==='sign'&&Number.isInteger(value)&&signs[value])&&
+        !(key==='raised'&&typeof value==='boolean'))return false;
+      if(value===b[key])return false;
+      b[key]=value;return true;
+    });
+  }
+  return {spot,zone,current,restore,toggle,setListing,sell,decorate,styles,signs,recipes,held,units,capacity,places,guide};
 })();
 state.market.stand=MarketLedger.restore();
