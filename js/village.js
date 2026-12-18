@@ -254,17 +254,23 @@ for (let ci = 0; ci < 18; ci++) {
         const baseY = 26 + (ci % 5) * 11;
         const cg = new THREE.Group();
         const puffCount = 4 + (ci % 3);
+        let radius=0;
         for (let p = 0; p < puffCount; p++) {
           const pm = new THREE.Mesh(cloudPuffGeo, skyCloudMat);
           const sc = (7.5 + ((ci + p) % 4) * 3.2) * (p === 0 ? 1.35 : 0.92);
           pm.scale.set(sc * 1.55, sc * 0.72, sc * 1.15);
           pm.position.set((p - puffCount / 2) * sc * 0.92, (p % 2) * sc * 0.28, ((p * 3) % 5 - 2) * sc * 0.32);
+          // The cloud turns as a whole. Bound every puff at any orientation.
+          fixedLocal(pm);
+          if(!cloudPuffGeo.boundingSphere)cloudPuffGeo.computeBoundingSphere();
+          const b=cloudPuffGeo.boundingSphere;
+          radius=Math.max(radius,pm.position.length()+(b.center.length()+b.radius)*pm.scale.x);
           cg.add(pm);
         }
         cg.position.set(Math.cos(ang) * dist, baseY, Math.sin(ang) * dist);
         cg.lookAt(0, baseY, 0);
         scene.add(cg);
-        skyCloudSea.push({ group: cg, angle: ang, dist, baseY, speed: 0.0045 + (ci % 3) * 0.0022, phase: ci * 0.7 });
+        skyCloudSea.push({ group: cg, radius, angle: ang, dist, baseY, speed: 0.0045 + (ci % 3) * 0.0022, phase: ci * 0.7 });
       }
 const skySeabirds = [];
 for (let bi = 0; bi < 14; bi++) {

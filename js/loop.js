@@ -83,6 +83,56 @@ const orbitEye=new THREE.Vector3(),bannerPoint=new THREE.Vector3();
 const cloudNight=new THREE.Color(0x52608a),cloudGlow=new THREE.Color(0x28355c);
 let gearPausedMs=0;
 let onSkyIsland=false;
+// Only decorations without shadow casters. Use the final camera, including
+// cinematic and instant map views. Keep orbit time advancing while hidden.
+const motionBounds=new THREE.Sphere();
+function inMotionView(x,y,z,radius){
+  motionBounds.center.set(x,y,z);
+  motionBounds.radius=radius;
+  return sceneryView.intersectsSphere(motionBounds);
+}
+function updateDistantMotion(elapsed,dt){
+  for(const cl of skyCloudSea){
+    cl.angle+=cl.speed*dt;
+    const p=cl.group.position;
+    p.set(Math.cos(cl.angle)*cl.dist,cl.baseY+Math.sin(elapsed*.35+cl.phase)*1.4,Math.sin(cl.angle)*cl.dist);
+    cl.group.visible=inMotionView(p.x,p.y,p.z,cl.radius+1);
+    if(cl.group.visible)cl.group.lookAt(0,cl.baseY,0);
+  }
+  for(const sb of skySeabirds){
+    sb.ang+=sb.speed*dt;
+    const x=sb.cx+Math.cos(sb.ang)*sb.orbitR,z=sb.cz+Math.sin(sb.ang)*sb.orbitR;
+    // Includes the entire vertical excursion and both wings at full span.
+    sb.group.visible=inMotionView(x,sb.orbitY,z,5);
+    if(!sb.group.visible)continue;
+    sb.group.position.set(x,sb.orbitY+Math.sin(elapsed*.9+sb.phase)*1.8,z);
+    sb.group.rotation.y=-sb.ang;
+    sb.fly(elapsed,sb.phase,sb.flapSp);
+  }
+  // The crystals share a fixed cavern origin and lie within 7 m of it.
+  if(crystalClusters.length){
+    const p=crystalClusters[0].mesh.parent.position;
+    if(inMotionView(p.x,p.y,p.z,20)){
+      for(const cc of crystalClusters)cc.mat.emissiveIntensity=.55+Math.sin(elapsed*2.1+cc.phase)*.30;
+    }
+  }
+  // Collision uses the fixed mooring / drift envelope, never the animated Y.
+  for(const wl of waterLanterns){
+    if(!inMotionView(wl.baseX,WATER_LEVEL,wl.baseZ,4))continue;
+    const p=wl.group.position;
+    p.x=wl.baseX+Math.sin(elapsed*.5+wl.phase)*.35;
+    p.z=wl.baseZ+Math.cos(elapsed*.45+wl.phase)*.35;
+    p.y=baySurface(p.x,p.z,elapsed)+.04;
+    wl.group.rotation.y=Math.sin(elapsed*.7+wl.phase)*.3;
+  }
+  for(const b of seaBuoys){
+    const p=b.group.position;
+    if(!inMotionView(p.x,WATER_LEVEL,p.z,5))continue;
+    p.y=WATER_LEVEL+Math.sin(elapsed*2.1+b.phase)*.14;
+    b.group.rotation.z=Math.sin(elapsed*1.6+b.phase)*.08;
+  }
+}
+
 function animate(now) {
         animId = requestAnimationFrame(animate);
         if(islandPower.skip(now))return;
@@ -109,31 +159,11 @@ function animate(now) {
           skyCloudMat.emissive.setHex(0xffae78).lerp(cloudGlow,nightT);
           skyCloudMat.emissiveIntensity = 0.30 - nightT * 0.12;
         }
-        for (let i = 0; i < skyCloudSea.length; i++) {
-          const cl = skyCloudSea[i];
-          cl.angle += cl.speed * dt;
-          cl.group.position.set(
-            Math.cos(cl.angle) * cl.dist,
-            cl.baseY + Math.sin(elapsed * 0.35 + cl.phase) * 1.4,
-            Math.sin(cl.angle) * cl.dist
-          );
-          cl.group.lookAt(0, cl.baseY, 0);
-        }
         for (let i = 0; i < skyHaloRings.length; i++) {
           const hr = skyHaloRings[i];
           hr.group.position.y = hr.baseY + Math.sin(elapsed * 1.3 + hr.phase) * 0.38;
           hr.group.rotation.y += hr.speed * dt;
           hr.group.rotation.z = Math.sin(elapsed * 0.8 + hr.phase) * 0.18;
-        }
-        for (let i = 0; i < skySeabirds.length; i++) {
-          const sb = skySeabirds[i];
-          sb.ang += sb.speed * dt;
-          const bx = sb.cx + Math.cos(sb.ang) * sb.orbitR;
-          const bz = sb.cz + Math.sin(sb.ang) * sb.orbitR;
-          const by = sb.orbitY + Math.sin(elapsed * 0.9 + sb.phase) * 1.8;
-          sb.group.position.set(bx, by, bz);
-          sb.group.rotation.y = -sb.ang;
-          sb.fly(elapsed,sb.phase,sb.flapSp);
         }
         skyUniforms.uTime.value = elapsed;
 
@@ -1832,24 +1862,11 @@ function animate(now) {
           }
         }
 
-        // V19 Wave 2: Crystal Cavern Breathing Glow + Floating Water Lanterns
-        for (let i = 0; i < crystalClusters.length; i++) {
-          const cc = crystalClusters[i];
-          cc.mat.emissiveIntensity = 0.55 + Math.sin(elapsed * 2.1 + cc.phase) * 0.30;
-        }
         for(const pad of lotusSites){
           const p=pad.position;
           const wake=1-smoothstep(3.55,5.2,Math.hypot(boatState.x-p.x,boatState.z-p.z));
           p.y=baySurface(p.x,p.z,elapsed)+.03-wake*1.36;
         }
-        for (let i = 0; i < waterLanterns.length; i++) {
-          const wl = waterLanterns[i];
-          wl.group.position.x = wl.baseX + Math.sin(elapsed * 0.5 + wl.phase) * 0.35;
-          wl.group.position.z = wl.baseZ + Math.cos(elapsed * 0.45 + wl.phase) * 0.35;
-          wl.group.position.y=baySurface(wl.group.position.x,wl.group.position.z,elapsed)+.04;
-          wl.group.rotation.y = Math.sin(elapsed * 0.7 + wl.phase) * 0.3;
-        }
-
         // V17 Batch 3: Outer Windmill Blades + Hot Spring Rising Steam
         if (outerWindmillBlades) outerWindmillBlades.rotation.z -= dt * 1.15;
         hotSpringSteamTimer -= dt;
@@ -1860,13 +1877,6 @@ function animate(now) {
             0xf7fbff, 1.15, 2.2
           );
           hotSpringSteamTimer = 0.22;
-        }
-
-        // V15: Gentle Sea Buoy Bobbing
-        for (let i = 0; i < seaBuoys.length; i++) {
-          const b = seaBuoys[i];
-          b.group.position.y = WATER_LEVEL + Math.sin(elapsed * 2.1 + b.phase) * 0.14;
-          b.group.rotation.z = Math.sin(elapsed * 1.6 + b.phase) * 0.08;
         }
 
         // V12: Animate Pasture Sheep & Hen
@@ -2448,6 +2458,7 @@ function animate(now) {
 
           waterMotion.visible();
           updateDetails();
+          updateDistantMotion(elapsed,dt);
           renderer.render(scene, camera);
           return;
         }
@@ -2557,6 +2568,7 @@ function animate(now) {
         if (measure) mark = performance.now();
         waterMotion.visible();
         updateDetails();
+        updateDistantMotion(elapsed,dt);
         if (measure) {
           measure.sectors = performance.now() - mark;
           islandPerf.beginRender();
