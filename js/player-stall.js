@@ -55,15 +55,41 @@ const PlayerStall=(()=>{
     button(n?'商品與價格 · '+n+' 份':'從背包上架',stock,true);
     button('招牌與陳列',decor);
     button('繼續顧攤',close);
-    button('營業紀錄',()=>{
-      page('營業紀錄','累計售出 '+b.sold+' 份，收入 '+b.income+' 貝殼幣。自行顧攤時，離開攤位 7 公尺會暫停販售。');
-      button('回到攤位',home);
-    });
+    button('營業紀錄',report);
+    button(L.order(b)?'熟客訂單 · 有新單':'熟客訂單',orders);
     button('收攤',()=>{
       page('準備收攤','收回剩餘 '+n+' 份料理，已賺的貝殼幣會保留。');
       button('確認收攤',()=>act(L.toggle(b.revision,false),'已收攤，退回 '+n+' 份料理。'),true);
       button('繼續營業',home);
     });
+  }
+  function report(){
+    const b=current(),guests=StallGuests.guests;
+    page(L.rewards[L.level(b)]+' · 聲望 '+b.rep,
+      '售出 '+b.sold+' 份 · 營收 '+b.income+' 幣（未扣成本）。聲望越高，客人越願意多付一點。');
+    button('熟客訂單',orders,true);button('回到攤位',home);
+    for(const h of b.history){
+      const item=document.createElement('div');
+      item.className='stall-line';
+      item.textContent=h.day.slice(5)+' '+guests[h.guest].name+(h.special?' 預訂':'')+' · '+recipes.get(h.id).name+'　＋'+h.paid;
+      panel.appendChild(item);
+    }
+  }
+  function orders(){
+    const b=current(),q=L.order(b);
+    const visits=StallGuests.guests.map((a,k)=>a.name+' '+b.regulars[k]+' 次'+(b.regulars[k]>=2?' ♡':'')).join('　');
+    if(!q){
+      page('熟客訂單',visits+'。'+(b.filled>=islandDateKey()?'今日已交貨。下次換日再來吧！':'同一人光顧兩次就會成為熟客，偶爾來拿一份預訂料理。'));
+    }else{
+      const who=StallGuests.guests[q.guest].name,r=recipes.get(q.id);
+      page(who+' 的預訂',r.icon+' '+r.name+' × 1，報酬 '+q.paid+' 幣、聲望 ＋3。只從背包取貨，每個遊戲日限一單。');
+      button(held(q.id)?'交貨 · ＋'+q.paid+' 幣':'背包還缺 1 份',()=>{
+        if(q.day!==islandDateKey()){orders();note.textContent='已換日，請重新查看今天的訂單。';return}
+        act(L.deliver(q),who+' 收到料理了，入帳 '+q.paid+' 幣。');
+      },true,!held(q.id));
+      button('前往海灣營火',camp);
+    }
+    button('回到攤位',home);
   }
   function decor(){
     const b=current();

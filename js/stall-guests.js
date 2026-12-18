@@ -17,7 +17,7 @@ const StallGuests=(()=>{
     let best=null,rank=-Infinity;
     for(const [id,row] of Object.entries(b.list)){
       const base=L.guide(recipes.get(id)),favorite=guests[k].likes.includes(id);
-      const limit=Math.floor(base*(1+(favorite?.18:0)+Math.random()*.12));
+      const limit=Math.floor(base*(1+(favorite?.18:0)+L.level(b)*.025+Math.random()*.12));
       const score=(row.price<=limit?2:0)+(favorite?.56:0)+Math.random()*.22-row.price/base;
       if(score>rank){
         rank=score;
@@ -63,11 +63,13 @@ const StallGuests=(()=>{
   function destination(n){return visit?.n===n?lane:null}
   function settle(v){
     const q=v.quote,r=recipes.get(q.id);
-    const ok=L.sell(q);
+    const was=current(),ok=L.sell(q);
     if(ok){
       v.n.bag.visible=true;v.n.motion.react('thanks');
       showToast(guests[v.k].name+' 帶走了'+r.name+' · ＋'+(q.offer??q.price)+' 幣'+(L.units(current())?'':' · 已售罄'),2450);
     }
+    if(ok&&current().regulars[v.k]===2)showToast(guests[v.k].name+' 成了熟客，可以到攤位看看預訂了。',2400);
+    else if(ok&&L.level(was)<L.level(current()))showToast('料理攤聲望提升 · '+L.rewards[L.level(current())],2200);
     release(8);
     return ok;
   }
@@ -87,7 +89,8 @@ const StallGuests=(()=>{
     v.age+=dt;
     if(!v.arrival){
       v.arrival=true;n.motion.react('talk');
-      showToast(guest.name+'「'+pick(guest.hello)+'」',1600);
+      const hello=b.regulars[v.k]>=2?pick(['我又來了！今天做了哪道菜？','上次那份好香，再給我瞧瞧。']):pick(guest.hello);
+      showToast(guest.name+'「'+hello+'」',1600);
     }
     if(v.age>=1.8&&!v.quote){
       const q=v.quote=choose(b,v.k);

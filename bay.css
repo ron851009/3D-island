@@ -35,3 +35,4 @@ body.star-riding .v41-mini-stack,body.photo-mode #ride-pad,body.star-riding #sta
 #bay-sheet .stall-step button:disabled{background:#ebe0cb;color:#998d78}
 .stall-step output{font-size:15px;font-weight:bold}
 @media(orientation:portrait){#bay-sheet:has(.stall-panel) section{max-height:56vh;max-height:56dvh}}
+.stall-line{grid-column:1/-1;font-size:13px;padding:6px 3px;border-bottom:1px dashed #d9c3a5;font-variant-numeric:tabular-nums}

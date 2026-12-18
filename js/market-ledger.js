@@ -24,9 +24,17 @@ const MarketLedger=(()=>{
   const priceOK=(r,n)=>Number.isSafeInteger(n)&&n>=1&&n<=guide(r)*2;
   const signs=['日光食堂','花見小舖','星夜廚房'];
   const styles=[['海風帆布',0],['花園棚架',35],['星燈夜市',65]];
+  const rewards=['初次開張','街坊好味','海灣名店','星潮招牌'];
+  const level=b=>b.rep>=20?3:b.rep>=9?2:b.rep>=3?1:0;
+  const isDay=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
   function restore(raw){
     const v=raw||{};
     const b={open:v.open===true,revision:count(v.revision),list:{},sold:count(v.sold),income:count(v.income)};
+    b.rep=count(v.rep);b.regulars=[count(v.regulars?.[0]),count(v.regulars?.[1])];
+    b.filled=isDay(v.filled)?v.filled:'';
+    b.history=Array.isArray(v.history)?v.history.filter(t=>t&&recipes.has(t.id)&&
+      [0,1].includes(t.guest)&&count(t.paid)>0&&t.paid<=2*guide(recipes.get(t.id))&&
+      isDay(t.day)).slice(0,6):[];
     b.unlocked=(count(v.unlocked)&7)|1;
     b.style=styles[count(v.style)]&&(b.unlocked&(1<<count(v.style)))?count(v.style):0;
     b.sign=signs[count(v.sign)]?count(v.sign):0;
@@ -89,7 +97,37 @@ const MarketLedger=(()=>{
       const paid=q.offer??q.price;
       if(!Number.isSafeInteger(paid)||paid<1||paid>q.price)return false;
       if(--row.qty===0)delete b.list[q.id];
-      draft.coins+=paid;b.sold++;b.income+=paid;
+      record(b,draft,q.id,q.guest,paid,false);
+      return true;
+    });
+  }
+  function record(b,draft,id,guest,paid,special){
+    draft.coins+=paid;b.sold++;b.income+=paid;
+    b.rep+=special?3:1;b.regulars[guest]++;
+    b.history.unshift({day:islandDateKey(),id,guest,paid,special});
+    if(b.history.length>6)b.history.length=6;
+  }
+  // One optional order per island day. Only hand over an unlisted dish,
+  // never draw from food already promised at the counter.
+  function order(b){
+    const day=islandDateKey();
+    if(!b.open||day<=b.filled)return null;
+    const friends=[0,1].filter(k=>b.regulars[k]>=2);
+    if(!friends.length)return null;
+    const seed=Math.floor(Date.parse(day)/86400000);
+    const guest=friends[seed%friends.length];
+    const favorites=StallGuests.guests[guest].likes;
+    const id=favorites[seed%favorites.length];
+    return {day,guest,id,paid:guide(recipes.get(id))+8,revision:b.revision};
+  }
+  function deliver(request){
+    if(!request)return false;
+    return change(request.revision,(b,draft)=>{
+      const actual=order(b);
+      if(!actual||actual.day!==request.day||actual.guest!==request.guest||
+         actual.id!==request.id||actual.paid!==request.paid||held(actual.id)<1)return false;
+      draft.bag[actual.id]--;b.filled=actual.day;
+      record(b,draft,actual.id,actual.guest,actual.paid,true);
       return true;
     });
   }
@@ -105,6 +143,6 @@ const MarketLedger=(()=>{
       b[key]=value;return true;
     });
   }
-  return {spot,zone,current,restore,toggle,setListing,sell,decorate,styles,signs,recipes,held,units,capacity,places,guide};
+  return {spot,zone,current,restore,toggle,setListing,sell,decorate,styles,signs,order,deliver,rewards,level,recipes,held,units,capacity,places,guide};
 })();
 state.market.stand=MarketLedger.restore();
