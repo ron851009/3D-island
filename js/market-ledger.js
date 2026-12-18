@@ -80,8 +80,10 @@ const MarketLedger=(()=>{
     return change(q.revision,(b,draft)=>{
       const row=b.list[q.id];
       if(!b.open||!row||row.qty<1||row.price!==q.price)return false;
+      const paid=q.offer??q.price;
+      if(!Number.isSafeInteger(paid)||paid<1||paid>q.price)return false;
       if(--row.qty===0)delete b.list[q.id];
-      draft.coins+=q.price;b.sold++;b.income+=q.price;
+      draft.coins+=paid;b.sold++;b.income+=paid;
       return true;
     });
   }

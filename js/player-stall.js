@@ -13,7 +13,7 @@ const PlayerStall=(()=>{
     return makeButton(label,()=>{if(!managing||!near()){close();return}fn()},primary,disabled);
   }
   function prompt(){
-    if(near())return {type:'myStall',valid55:near,label:current().open?'照看我的攤位':'我的攤位 · 開攤'};
+    if(near())return {type:'myStall',valid55:near,label:StallGuests.offer()?'回覆客人出價':current().open?'照看我的攤位':'我的攤位 · 開攤'};
   }
   function enter(){
     if(!near())return;
@@ -30,12 +30,22 @@ const PlayerStall=(()=>{
   }
   function camp(){
     const p=window.__cookingSpot;
-    if(p&&trip(p.x,p.z+2.25,'village')){
+    if(p&&free55()){
+      close();teleportToSpot('海灣營火',p.x,p.z+2.25,undefined,'village');
       state.camYaw=0;state.camPitch=.25;state.facing=Math.PI;
     }
   }
   function home(msg){
     const b=current(),n=units(b);
+    const q=StallGuests.offer();
+    if(q&&!msg){
+      const who=StallGuests.guests[q.guest].name,dish=recipes.get(q.id).name;
+      page(who+' 想議價',dish+' 標價 '+q.price+' 幣。「可以算我 '+q.offer+' 幣嗎？」只折這一份。');
+      button('成交 · '+q.offer+' 幣',()=>act(StallGuests.answer(q,true),'已交貨，剩下的料理照原價賣。'),true);
+      button('維持原價',()=>act(StallGuests.answer(q,false),'對方先去散步了。'));
+      button('管理攤位',()=>home('變更攤位會取消這筆問價。'));
+      return;
+    }
     page('我的料理攤',msg||(b.open?'已擺 '+n+'／'+capacity+' 份 · 收攤會退回未售料理。':'把營火或家裡做好的料理，帶來市集賣給旅人。'));
     if(!b.open){
       button('掛牌開攤',()=>act(L.toggle(b.revision,true),'開張了！從料理背包挑幾道菜吧。'),true);
