@@ -44,6 +44,10 @@ const PlayerStall=(()=>{
     }
     button(n?'商品與價格 · '+n+' 份':'從背包上架',stock,true);
     button('繼續顧攤',close);
+    button('營業紀錄',()=>{
+      page('營業紀錄','累計售出 '+b.sold+' 份，收入 '+b.income+' 貝殼幣。自行顧攤時，離開攤位 7 公尺會暫停販售。');
+      button('回到攤位',home);
+    });
     button('收攤',()=>{
       page('準備收攤','收回剩餘 '+n+' 份料理，已賺的貝殼幣會保留。');
       button('確認收攤',()=>act(L.toggle(b.revision,false),'已收攤，退回 '+n+' 份料理。'),true);
@@ -97,6 +101,7 @@ const PlayerStall=(()=>{
   function tick(t,dt){
     if(managing&&!near())close();
     StallArt.tick();
+    StallGuests.tick(dt);
   }
   return {prompt,enter,visit,tick,near,reset(){managing=false;panel.classList.remove('stall-panel')}};
 })();

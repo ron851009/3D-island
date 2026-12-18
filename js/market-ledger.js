@@ -24,7 +24,7 @@ const MarketLedger=(()=>{
   const priceOK=(r,n)=>Number.isSafeInteger(n)&&n>=1&&n<=guide(r)*2;
   function restore(raw){
     const v=raw||{};
-    const b={open:v.open===true,revision:count(v.revision),list:{}};
+    const b={open:v.open===true,revision:count(v.revision),list:{},sold:count(v.sold),income:count(v.income)};
     if(b.open&&v.list&&typeof v.list==='object'){
       for(const [id,row] of Object.entries(v.list)){
         const r=recipes.get(id);
@@ -73,6 +73,18 @@ const MarketLedger=(()=>{
       return true;
     });
   }
-  return {spot,zone,current,restore,toggle,setListing,recipes,held,units,capacity,places,guide};
+  // A quote belongs to exactly one revision. Even the second customer for the
+  // last plate must look again after a sale, edit, closure or restock.
+  function sell(q){
+    if(!q||!recipes.has(q.id)||![0,1].includes(q.guest))return false;
+    return change(q.revision,(b,draft)=>{
+      const row=b.list[q.id];
+      if(!b.open||!row||row.qty<1||row.price!==q.price)return false;
+      if(--row.qty===0)delete b.list[q.id];
+      draft.coins+=q.price;b.sold++;b.income+=q.price;
+      return true;
+    });
+  }
+  return {spot,zone,current,restore,toggle,setListing,sell,recipes,held,units,capacity,places,guide};
 })();
 state.market.stand=MarketLedger.restore();

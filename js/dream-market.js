@@ -362,7 +362,8 @@ const DreamMarket=window.DreamMarket=(()=>{
     if(dist>64){n.group.visible=false;return}
     if(t-n.t<(dist>25?.16:.024))return;
     const dt=Math.min(.19,t-n.t);n.t=t;
-    const [x,z,wait,action]=n.route[n.step];
+    const detour=StallGuests.destination(n);
+    const [x,z,wait,action]=detour||n.route[n.step];
     let dx=x-n.x,dz=z-n.z,d=Math.hypot(dx,dz),target=n.curYaw;
     if(d>.038){
       const step=Math.min(d,dt*n.speed);
@@ -375,6 +376,9 @@ const DreamMarket=window.DreamMarket=(()=>{
         if(dist<1.15&&n.pause>=1.1)n.dodge=.69;
         if(dist>1.55)n.pause=0;
       }
+    }else if(detour){
+      target=Math.PI;
+      StallGuests.atCounter(n,dt);
     }else{
       n.wait+=dt;n.pause=0;
       if(action==='sit'){target=Math.PI;n.seated=n.wait>1.05&&n.wait<wait-.4}
