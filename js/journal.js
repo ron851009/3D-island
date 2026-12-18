@@ -6,6 +6,10 @@ if (window.__dailyChest && state.dailyChestDate === window.__dailyChest.todayKey
       }
 const OUTFITS = [
         { id: 'denim', name: '原裝牛仔藍', jacket: 0x608ab2, tunic: 0xfaf3e1, trim: 0xc69850 },
+        { id: 'regatta', name: '海風水手裙', cut:'regatta', jacket:0x305388, tunic:0xfff4da, trim:0xcb3940, note:'水手領、紅領結與雙白線百褶裙。' },
+        { id: 'harvest', name: '果園吊帶褲', cut:'harvest', jacket:0x297f78, tunic:0xffdf91, trim:0xffc262, note:'交叉背帶、嫩芽口袋與反摺褲腳。' },
+        { id: 'blossom', name: '莓果花瓣洋裝', cut:'blossom', jacket:0xdf6881, tunic:0xffb3af, trim:0x9a355e, note:'花瓣領、澎袖與繡花荷葉裙。轉身看背後的蝴蝶結。' },
+        { id: 'postman', name: '森林郵差外套', cut:'postman', jacket:0x387861, tunic:0xffbd41, trim:0x914527, note:'短披肩、木扣大衣與斜背郵差包。' },
         { id: 'sunset', name: '經典夕陽黃', jacket: 0xf0ad38, tunic: 0x2d7b8c, trim: 0xf4c056 },
         { id: 'sakura', name: '櫻花和風粉', jacket: 0xf7a8c4, tunic: 0x9c3d54, trim: 0xfff1e6 },
         { id: 'sailor', name: '海風水手藍', jacket: 0x3a86c8, tunic: 0xf5efe6, trim: 0xffd166 },
@@ -254,7 +258,7 @@ function renderJournal() {
           journalBodyEl.appendChild(gearLink);
           const sec1 = document.createElement('div');
           sec1.className = 'j-item';
-          sec1.innerHTML = '<div class="j-item-title">👗 旅人服裝配色</div><div class="j-item-sub">點擊即可即時更換角色穿搭</div>';
+          sec1.innerHTML = '<div class="j-item-title">👗 旅人服裝</div><div class="j-item-sub">點擊即可即時更換角色穿搭</div>';
           journalBodyEl.appendChild(sec1);
           const oRow = document.createElement('div');
           oRow.className = 'j-action-row';

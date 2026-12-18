@@ -42,7 +42,7 @@ window.islandGear=(()=>{
   const colors=propColors();
   const setDye=(dst,c,enable)=>dst.value.set(((c>>16)&255)/255,((c>>8)&255)/255,(c&255)/255,enable?1:0);
   function dyes(target,look){
-    setDye(target.fabric,look.outfitId.jacket,look.outfitId.id!=='denim');
+    setDye(target.fabric,look.outfitId.jacket,!look.outfitId.cut&&look.outfitId.id!=='denim');
     setDye(target.shoe,look.shoeId.tint,look.shoeId.id!=='canvas')
   }
   // Restrict dyes to blue denim and the shoe uppers in bind space. Preserve
@@ -68,6 +68,7 @@ window.islandGear=(()=>{
       }
     `;
     if(textured){
+      islandTailor.shader(shader);
       shader.fragmentShader=helper+shader.fragmentShader.replace(
         'vec4 originalTexel=texture2D(map,vUv);',
         'vec4 originalTexel=texture2D(map,vUv); originalTexel.rgb=dyeFabric(originalTexel.rgb,facePoint);')
@@ -98,14 +99,24 @@ window.islandGear=(()=>{
     });
     return shell
   }
+  // Move the wind pin off the bow, bib, or mail strap. Keep its original
+  // mount for the denim collection, including when cancelling a try-on.
+  function placePin(obj,live,cut){
+    const level=cut==='postman' ? .203 : cut==='harvest' ? .183 : .168;
+    const x=cut ? .104 : 0;
+    obj.position.set(x*(live?1:.819),live ? .122 : .234,cut?level*(live?1:.826):(live ? .191 : .185));
+    obj.rotation.y=cut ? .42 : 0
+  }
   function attach(obj,parent,live){
     parent.add(obj);
-    obj.position.set(0,live ? .122 : .234,live ? .191 : .185);
+    placePin(obj,live,worn(byKey.outfitId).cut);
     obj.scale.setScalar(live?1:.89);
     obj.rotation.x=-.13
   }
   function mount(live){
     liveAvatar=live;
+    islandTailor.retire(littleGirl?.mesh);
+    islandTailor.fit(live.mesh,worn(byKey.outfitId).cut,true);
     if(pin)attach(pin,live.mesh.skeleton.bones.find(b=>b.name.endsWith('Spine2')),true);
     if(active)dirty=true
   }
@@ -129,6 +140,7 @@ window.islandGear=(()=>{
     for(const s of slots)state[s.key]=select(s,worn(s));
     const look=current();
     dyes(colors,look);
+    islandTailor.fit(liveAvatar?.mesh||littleGirl?.mesh,look.outfitId.cut,!!liveAvatar);
     if(look.ribbonId.tint)scarfMat.color.setHex(look.ribbonId.tint);
     scarfRibbon.visible=look.ribbonId.id!=='none';
     setLamp(hipLantern,look);
@@ -137,7 +149,7 @@ window.islandGear=(()=>{
       if(liveAvatar)mount(liveAvatar);
       else if(littleGirl)attach(pin,littleGirl.j.spine,false)
     }
-    if(pin)pin.visible=windCharmActive()
+    if(pin){placePin(pin,!!liveAvatar,look.outfitId.cut);pin.visible=windCharmActive()}
   }
 
   // Preview shares only immutable buffers and maps with the traveller.
@@ -248,7 +260,9 @@ window.islandGear=(()=>{
     const look=current(slot,pick);
     dyes(p.colors,look);
     if(!p.mesh)return;
+    islandTailor.fit(p.mesh,look.outfitId.cut,!!liveAvatar);
     p.hats.children.forEach((h,i)=>h.visible=hats[i]===look.hatId.id);
+    placePin(p.pin,!!liveAvatar,look.outfitId.cut);
     p.pin.visible=look.charmId.id==='wind';
     p.cape.visible=look.ribbonId.id!=='none';
     if(p.cape.visible)p.cape.material.color.setHex(look.ribbonId.tint);
@@ -290,6 +304,10 @@ window.islandGear=(()=>{
     captain:'<path d="M9 28Q-2 17 14 14Q25 3 36 14Q51 18 38 28Z" fill="#fff9ef"/><rect x="10" y="25" width="28" height="7" fill="#41628a"/><path d="M10 32Q24 44 38 32Z" fill="#254460"/><circle cx="24" cy="21" r="5"/>',
     halo:'<ellipse cx="24" cy="25" rx="18" ry="10" fill="none" stroke="#d2963b" stroke-width="5"/><path d="M30 5L33 13L41 16L33 19L30 27L27 19L19 16L27 13Z" fill="#fff2a6"/>',
     starcrown:'<path d="M5 14L16 24L24 9L32 24L43 14L38 36H10Z"/><path d="M10 31H38"/><path d="M24 19L27 24L24 28L21 24Z" fill="#428e8a"/>',
+    regatta:'<path d="M16 6H32L44 13L39 23L34 20L32 25L40 40Q24 45 8 40L16 25L14 20L9 23L4 13Z" fill="#fff3db"/><path d="M14 7L24 18L34 7L29 6L24 11L19 6ZM16 24H32L40 40Q24 45 8 40Z"/><path d="M11 37Q24 40 37 37" fill="none" stroke="#f7e6b5"/><path d="M18 15L24 17L30 15L29 21L24 19L19 21Z" fill="#ce4437"/>',
+    harvest:'<path d="M16 7L23 11L31 7L44 15L38 24L32 19H16L10 24L4 15Z" fill="#ffdc88"/><path d="M14 8H18L19 16H29L30 8H34V25L38 39L26 41L24 30L22 41L10 39L14 25Z"/><path d="M19 21H29L28 26L24 28L20 26Z" fill="#90cca6"/><path d="M11 37L21 38M27 38L37 37" stroke="#ffda81" stroke-width="3"/>',
+    blossom:'<path d="M14 8Q24 14 34 8Q46 10 42 21L34 22L31 20L32 25L42 39Q24 47 6 39L16 25L17 20L14 22L6 21Q2 10 14 8Z"/><path d="M13 8Q15 19 24 14Q33 19 35 8Q24 12 13 8Z" fill="#fff0cf"/><path d="M14 26Q24 30 34 26M10 33Q16 37 24 34Q32 37 38 33" stroke="#fff3dc" fill="none"/><path d="M16 23H32" stroke="#952c56" stroke-width="4"/>',
+    postman:'<path d="M16 7H32L45 24H35L39 39H9L13 24H3Z"/><path d="M16 7L13 14L6 23Q24 28 42 23L35 14L32 7Z" fill="#5f9c73"/><path d="M15 6L32 6L34 12L23 15L13 11Z" fill="#f6b44f"/><path d="M32 14L13 31" stroke-width="3"/><rect x="7" y="26" width="16" height="11" rx="3" fill="#c77643"/><circle cx="15" cy="31" r="2" fill="#ffd17b"/>',
     outfitId:'<path d="M16 7Q24 15 32 7L44 15L38 24L33 22L34 34H14L15 22L10 24L4 15Z" fill="#fff7e8"/><path d="M15 8L19 8L20 16H28L29 8H33V25L39 39Q24 44 9 39L15 25Z"/><path d="M20 23H28V29Q24 33 20 29Z" fill="#fffcf8" fill-opacity=".45"/><path d="M17 18H18M30 18H31" stroke="#fff3ba"/>',
     shoeId:'<path d="M6 15Q15 20 24 11C31 27 42 20 43 33L40 36H5Z"/><path d="M5 32L43 31V35Q43 39 37 39H5Z" fill="#fff5de"/><path d="M24 18L19 22M29 22L24 26" stroke="#fff6dd" stroke-width="3"/>',
     ribbonId:'<path d="M22 18Q7 2 5 12L6 29Q9 34 21 24Q18 33 11 38L20 41L24 24L31 41L39 36Q32 32 27 23Q44 36 43 23V11Q42 3 25 18Z"/><rect x="20" y="15" width="8" height="11" rx="3" fill="#fff1bd"/>',
@@ -298,7 +316,7 @@ window.islandGear=(()=>{
   };
   const ink={straw:0xffdb88,crown:0xf48d9a,beret:0xdd5b73};
   function icon(s,it){
-    const id=s.i===0?(it.id==='none'?'straw':it.id):s.key;
+    const id=s.i===0?(it.id==='none'?'straw':it.id):it.cut||s.key;
     const color=it.tint||it.jacket||ink[id];
     const paint=color?'#'+color.toString(16).padStart(6,'0'):gold;
     return '<svg aria-hidden="true" viewBox="0 0 48 48" fill="'+paint+'" stroke="#684534" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65">'+symbols[id]+'</svg>'
@@ -381,7 +399,7 @@ window.islandGear=(()=>{
         use.textContent='去小店'
       }
     }else{
-      msg=pick.id==='none'?(slot.i===5?'卸下後恢復一般滑翔速度。':'此部位可留空。'):descriptions[slot.i];
+      msg=pick.id==='none'?(slot.i===5?'卸下後恢復一般滑翔速度。':'此部位可留空。'):pick.note||descriptions[slot.i];
       if(!trial&&pick.id===slot.base){
         use.hidden=true
       }else{
