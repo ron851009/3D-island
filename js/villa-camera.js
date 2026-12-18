@@ -1,9 +1,9 @@
 'use strict';
-// Camera motion is independent of the house flag (doors, controls, weather).
+// The follow distance blends on the approaches, independently of when doors open.
 // The same orbit follows both landings and both ends of the path to the sea.
 const VillaCamera=(()=>{
  const {abs,min,max,exp}=Math,{X,Z,Y,U}=Villa;
- const view={active:false,range:0,aim:0,limit:-.18,x:0,z:0,onDeck:false};
+ const view={active:false,inside:0,range:0,aim:0,limit:-.18,x:0,z:0,onDeck:false};
  const clamp=THREE.MathUtils.clamp;
  let floorPitch=-.18;
  let boarded=false,transfer=0,dx=0,dz=0;
@@ -22,7 +22,8 @@ const VillaCamera=(()=>{
    const weight=smoothstep(0,.53,transfer);
    view.x=p.x+weight*dx;view.z=p.z+weight*dz;
    view.onDeck=x>.32&&x<3.69&&z< -15.2&&z> -37.65&&p.y>=.74&&!s.sailing;
-   view.active=false;view.range=0;view.aim=p.y+(s.inHouse?1.05:1.65);view.limit=-.18;
+   if(!s.inHouse&&s.camPitch<-.18)s.camPitch=min(-.18,s.camPitch+dt*1.04);
+   view.active=false;view.inside=0;view.range=0;view.aim=p.y+(s.inHouse?1.05:1.65);view.limit=-.18;
    if(abs(x)>31||z>23||z< -52||p.y>U+5||s.trainRiding||s.balloonRiding||s.ferrisRiding||s.gliding)return view;
    // Fade in from the front path and keep a porch-sized frame until
    // completely past the pergola. The lateral blend includes the balcony.
@@ -37,7 +38,12 @@ const VillaCamera=(()=>{
    if(!home&&!s.inHouse)return view;
    view.active=true;
    const base=s.sailing?14.2:11.2;
-   view.range=base-4.78*room-(s.sailing?2.75:1.46)*coast;
+   // Both floors share one preferred distance. Obstacles such as chairs,
+   // treads and rails never change it.
+   const approach=1-smoothstep(5.67,10.55,max(abs(z),abs(x)-1.4));
+   const close=s.sailing?0:approach*smoothstep(.08,.98,room);
+   view.inside=close;
+   view.range=base-4.78*room-2.86*close-(s.sailing?2.75:1.46)*coast;
    // Interpolate the noses of successive treads. Physics stays stepped
    // so footsteps, landings and furniture tests still use the real floor.
    let y=VillaLife.rowing?.46:p.y;
@@ -52,35 +58,125 @@ const VillaCamera=(()=>{
      if(abs(h-y)<.17)y=h;
    }
    view.aim=y+1.65-.58*room-(s.sailing?.42:.26)*coast;
-   // Limit automatic tilt, never integrate an offset into touch input.
-   const stairs=smoothstep(1.35,5.3,-x)*(1-smoothstep(-1.45,3.15,z))*room;
-   view.limit=max(-.18+.56*room+.103*stairs,-.18+.684*coast);
-   if(s.sittingSpot||islandFamily.closeView)view.limit=-.18;
+   if(s.sittingSpot&&s.inHouse){
+     const seat=s.sittingSpot.villa;
+     if(seat==='bed')view.aim=y+.32;
+     else if(seat==='horse'||seat==='dinner')view.aim=y+.67;
+   }
+   // Only the dock needs the elevated overview. In the house a drag can
+   // cross the horizon, even while the follow pivot climbs a staircase.
+   view.limit=-.18-.34*close+.684*coast;
+   if((s.sittingSpot&&(!s.inHouse||x>7))||islandFamily.closeView)view.limit=-.18;
    return view
  }
  function pitch(manual,v,dt,reset){
    // On leaving the garden or pushing off from the jetty, finish easing
    // down even if the player cleared the blending zone at running speed.
    if(!v.active&&(reset||floorPitch<-.179)){floorPitch=-.18;return manual}
-   if(reset)floorPitch=v.limit;
+   if(reset||v.inside>.99)floorPitch=v.limit;
    else{
      const delta=(v.limit-floorPitch)*(1-exp(-4.2*dt));
      floorPitch+=clamp(delta,-.29*dt,.33*dt)
    }
    return max(manual,floorPitch)
  }
+ function drag(value){
+   return clamp(value,state.inHouse?-.52:-.18,1.28)
+ }
+ const look=new THREE.Vector3();
+ function easeCap(span,clear){
+   const margin=min(.86,clear*.56);
+   if(span<clear-margin)return span;
+   return clear-margin*exp((clear-margin-span)/margin)
+ }
+ // Use the four continuous sides of the house and the two upstairs
+ // partitions. The doorway clearances follow the actual line of sight,
+ // independent of the animation of the sliding panels.
+ let arm=0;
+ function wallLimit(p,s,c,dist){
+   const x=p.x-X,z=p.z-Z,dx=max(.02,abs(s)),dz=max(.02,abs(c));
+   const side=(7-(s<0?-x:x))/dx,end=(5.6-(c<0?-z:z))/dz;
+   const east=s>0?smoothstep(U-.5,U+.65,p.y)*(1-smoothstep(.76,1.55,abs(z+c*side-1.55))):0;
+   const porch=1-smoothstep(c>0?.79:1.13,c>0?1.67:2.09,abs(x+s*end));
+   const door=porch*(1-smoothstep(Y+1.58,Y+2.89,p.y));
+   let clear=min(side-.64+(dist+2.4)*east,end-.64+(dist+2.4)*door);
+   if(p.y>U-.15&&abs(s)>.03){
+     const upper=smoothstep(U-.15,U+.64,p.y);
+     for(const [u,center,width] of Villa.partition){
+       const t=(u-x)/s;
+       if(t<0||t>dist+.98)continue;
+       const lip=abs(z+c*t-center)-width*.5;
+       const cover=upper*(1-smoothstep(-.26,.82,lip))*smoothstep(.02,.44,abs(u-x));
+       clear=min(clear,t-.22+dist*(1-cover));
+     }
+   }
+   // Keep the ordinary outdoor orbit beyond the porch.
+   const zone=1-smoothstep(5.58,7.04,max(abs(z),abs(x)-1.4));
+   return dist+(easeCap(dist,max(1.04,clear))-dist)*zone
+ }
+ // Constrain the eye, not the gaze. Once it is close to the floor or a
+ // beam, continue rotating the sightline around the eye. Never feed the
+ // resulting aim offset back into the lagged walking pivot.
+ function compose(pivot,cam,angle,v,dt,reset){
+   const blend=v.inside;
+   const outsideSeat=state.sittingSpot&&(!state.inHouse||state.pos.x>X+7);
+   if(!blend||outsideSeat||islandFamily.closeView){arm=0;return pivot}
+   const yaw=state._boomYaw,s=Math.sin(yaw),c=Math.cos(yaw);
+   const goal=wallLimit(pivot,s,c,state.camDist);
+   // Track a sustained change, with a slower release. A quick turn past
+   // an edge uses a local fade instead of a sudden rush toward the player.
+   if(reset||!arm||abs(arm-goal)<.001)arm=goal;
+   else{
+     const rate=goal<arm?9.8:4.7;
+     arm+=clamp((goal-arm)*(1-exp(-rate*dt)),-4.3*dt,3.1*dt)
+   }
+   const distance=arm;
+   const theta=angle>.39?.39+.31*(1-exp(-3.23*(angle-.39))):angle;
+   // Ease through both ends of travel, leaving clearance for the near plane.
+   const rise=Math.sin(theta)*distance;
+   let offset=rise;
+   if(rise<-.39)offset=-.39-.29*(1-exp((rise+.39)/.29));
+   if(rise>1.23)offset=1.23+.46*(1-exp((1.23-rise)/.46));
+   const p=state.pos;
+   const stair=Villa.onStairs(p.x-X,p.z-Z);
+   const upstairs=p.y>U-.42||stair;
+   const cap=upstairs?U+2.72:U-.66;
+   const shoulder=1-smoothstep(1.01,2.45,distance);
+   const low=upstairs?clamp(p.y-.17,Y,U):Y;
+   const h=clamp(pivot.y+offset+shoulder*.15,low+.34,cap);
+   const span=Math.sqrt(max(.1,distance*distance-offset*offset));
+   cam.x+=(pivot.x+s*span-cam.x)*blend;
+   cam.z+=(pivot.z+c*span-cam.z)*blend;
+   cam.y+=(h-cam.y)*blend;
+   look.copy(pivot);
+   // On jumps the ceiling may force the eye down before the character
+   // lands. Keep the head in frame until there is space to tilt again.
+   let focusY=h-Math.tan(theta)*span;
+   if(!state.sittingSpot){
+     const head=stair&&state.grounded?pivot.y+.21:p.y+1.28;
+     const margin=span*.37;
+     focusY=clamp(focusY,head-margin,head+margin)
+   }
+   look.y+=(focusY-pivot.y)*blend;
+   return look
+ }
  // Use the same screen-space pattern for every layer of a solid part.
  // Unlike layered alpha blending the far faces cannot darken the silhouette.
  // Only a transitioning part or a potential foreground obstacle uses this
  // shader. The rest keep the original material and shadow pass.
  const aim=new THREE.Vector3(),axis=new THREE.Vector3(),delta=new THREE.Vector3();
- const eye={value:aim},line={value:axis},reach={value:0};
+ const eye={value:aim},line={value:axis},reach={value:0},interior={value:0};
  const parts=new WeakMap();
  let elapsed=0,snap=false;
  function begin(cam,p,dt,reset){
    elapsed=dt;snap=reset;
+   // Taper the opening towards the lens. A fixed sphere at the eye
+   // punches holes in adjacent walls, floorboards and stair stringers.
+   interior.value=state.sailing?0:1-smoothstep(5.7,8.6,max(abs(p.x-X)-1.4,abs(p.z-Z)));
    aim.copy(p);
-   aim.y+=state.sailing?.87:state.inWater?.69:state.sittingSpot?.87:1.02;
+   const seat=state.sittingSpot;
+   const height=seat?(seat.villa==='bed'?.32:.87):1.02;
+   aim.y+=state.sailing?.87:state.inWater?.69:height;
    axis.subVectors(cam,aim);
    reach.value=max(.25,axis.length());axis.multiplyScalar(1/reach.value)
  }
@@ -93,13 +189,14 @@ const VillaCamera=(()=>{
      shader.uniforms.villaAim=eye;
      shader.uniforms.villaAxis=line;
      shader.uniforms.villaReach=reach;
+     shader.uniforms.villaInside=interior;
      shader.uniforms.villaFade=values;
      shader.vertexShader='varying vec3 villaPos;\n'+shader.vertexShader.replace('#include <project_vertex>',
        '#include <project_vertex>\n villaPos=(modelMatrix*vec4(transformed,1.)).xyz;');
      shader.fragmentShader=`
        varying vec3 villaPos;
        uniform vec3 villaAxis, villaAim;
-       uniform float villaReach;
+       uniform float villaReach, villaInside;
        uniform vec3 villaFade;
        float villaMask(vec2 v){
          vec2 b=mod(floor(v),2.);
@@ -116,7 +213,14 @@ const VillaCamera=(()=>{
            vec3 off=relative-d*villaAxis;
            float radius=villaFade.y*(.80+.28*t)+1.30*smoothstep(.78,1.,t);
            radius+=villaFade.z*smoothstep(.10,.56,t);
-           float windowEdge=smoothstep(radius*radius,1.44*radius*radius,dot(off,off));
+           float across=dot(off,off);
+           if(villaInside>0.){
+             float taper=1.-t;
+             radius=mix(radius,villaFade.y*taper*(1.1+.45*t),villaInside);
+             across-=villaInside*.28*max(0.,across-off.y*off.y);
+           }
+           float rr=max(.00001,radius*radius);
+           float windowEdge=smoothstep(rr,(1.44+villaInside*.56)*rr,across);
            showPart*=mix(1.,windowEdge,smoothstep(.12,.37,d));
          }
        }
@@ -168,8 +272,11 @@ const VillaCamera=(()=>{
    const r=b.values.value.y;
    if(!r||o.material===b.source)return true;
    const d=delta.subVectors(point,aim).dot(axis),t=clamp(d/reach.value,0,1);
-   const radius=r*(.8+.28*t)+1.3*smoothstep(.78,1,t)+b.values.value.z*smoothstep(.1,.56,t);
-   return d<.245||delta.addScaledVector(axis,-d).lengthSq()>radius*radius*1.22
+   const room=interior.value;
+   const base=r*(.8+.28*t)+1.3*smoothstep(.78,1,t)+b.values.value.z*smoothstep(.1,.56,t);
+   const radius=base+(r*(1-t)*(1.1+.45*t)-base)*room;
+   const offset=delta.addScaledVector(axis,-d).lengthSq();
+   return d<.245||offset-room*.28*max(0,offset-delta.y*delta.y)>max(.00001,radius*radius)*(1.22+room*.28)
  }
  // Only scripted changes of view use this path. Keep the input orbit
  // and the follow pivot independent from the temporary display camera.
@@ -212,5 +319,5 @@ const VillaCamera=(()=>{
    }
    return focus.set(0,0,-1).applyQuaternion(camera.quaternion).add(camera.position);
  }
- return {track,pitch,begin,display,covers,release,change,frame,cancel,get covered(){return opacity===1}};
+ return {track,pitch,drag,compose,begin,display,covers,release,change,frame,cancel,get covered(){return opacity===1}};
 })();

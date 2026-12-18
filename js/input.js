@@ -156,7 +156,7 @@ window.addEventListener('touchmove', (e) => {
               tapStart.moved = true;
             horizontal=dx!==0;handled=true;
             state.camYaw -= dx * lastCamTouch.sensX;
-            state.camPitch = Math.max(-0.18, Math.min(1.28, state.camPitch + dy * lastCamTouch.sensY));
+            state.camPitch = VillaCamera.drag(state.camPitch + dy * lastCamTouch.sensY);
           }
         }
         // Sample after both coordinates have been updated. At the limits
@@ -231,7 +231,7 @@ window.addEventListener('mousemove', (e) => {
         lastMouse.x = e.clientX;
         lastMouse.y = e.clientY;
         state.camYaw -= dx * 0.0055;
-        state.camPitch = Math.max(-0.18, Math.min(1.28, state.camPitch + dy * 0.0045));
+        state.camPitch = VillaCamera.drag(state.camPitch + dy * 0.0045);
       });
 window.addEventListener('mouseup', (e) => {
         if (mouseDragging) {

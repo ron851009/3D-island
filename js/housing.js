@@ -664,7 +664,7 @@ if (bldCloseBtn) bldCloseBtn.addEventListener('click', () => setBuildMode(false)
 function enterHouse(){
   if(state.cinematicTimer>0)return;
   teleportToSpot('海景別墅・玄關',INTERIOR_X,INTERIOR_Z+3.6,INTERIOR_Y);
-  Villa.sync();state.camYaw=0;state.camPitch=.43;state.facing=Math.PI;
+  Villa.sync();state.camYaw=0;state.camPitch=.16;state.facing=Math.PI;
   showToast('左手邊是木梯，穿過餐廳就到後院。',2450);
 }
 function exitHouse(){

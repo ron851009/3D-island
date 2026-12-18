@@ -2460,7 +2460,8 @@ function animate(now) {
           if(!state._smoothCamTarget)state.camDist=desiredCamDist;
           else if(homeView.active&&!state.sittingSpot&&!islandFamily.closeView){
             const change=(desiredCamDist-state.camDist)*(1-Math.exp(-3.65*dt));
-            state.camDist+=THREE.MathUtils.clamp(change,-3.65*dt,3.65*dt);
+            const rate=3.65+2.2*homeView.inside;
+            state.camDist+=THREE.MathUtils.clamp(change,-rate*dt,rate*dt);
           }else state.camDist += (desiredCamDist - state.camDist) * (1-Math.exp(-dt*3.65));
 
           // V39: Smooth Third-Person Camera Target (eliminates micro vertical jitter on uneven hills!)
@@ -2486,8 +2487,8 @@ function animate(now) {
           // A water landing or a sudden step can leave the smoothed aim below
           // the surface. Avoid turning that small gap into a near-vertical view.
           if(!state.inHouse)camTarget.y=Math.max(camTarget.y,cameraFloor(camTarget.x,camTarget.z)+.96);
-          // Keep following the same pivot at wall edges. Occluders change
-          // opacity independently, never the lag or radius of the orbit.
+          // Keep the smoothed pivot and manual orbit independent of the
+          // displayed eye, including during a close-up against a wall.
           const lastPivot=state._hillPivot;
           const resetOrbit=newTarget||!lastPivot||lastPivot.distanceToSquared(camTarget)>144||state._boomYaw===undefined;
           if(resetOrbit){
@@ -2521,7 +2522,8 @@ function animate(now) {
             camera.position.copy(desiredCam);
             camClipDebug=clampCameraAgainstObstacles(camTarget,camera.position,dt,homeView.onDeck);
           }
-          const shownTarget=VillaLife.camera(camTarget,dt,resetOrbit);
+          const aim=VillaCamera.compose(camTarget,camera.position,orbitPitch,homeView,dt,resetOrbit);
+          const shownTarget=VillaLife.camera(aim,dt,resetOrbit);
           updateTowerFade(shownTarget,dt);
           updateVistaOccluders(dt);
           if (measure) measure.occlusion += performance.now() - mark;

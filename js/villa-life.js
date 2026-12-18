@@ -11,10 +11,11 @@ const VillaLife=(()=>{
  function range(){
    const k=view();
    if(k==='star')return 2.79;
-   if(k==='swing'||k==='teddy'||k==='horse'||k==='bed')return 4.79;
+   if(k==='swing')return 4.79;
+   if(k==='bed'||k==='horse'||k==='teddy')return 3.12;
    if(k==='sun'||k==='sea'||k==='tea'||k==='dip')return 4.53;
    if(k==='supper')return 5.35;
-   if(state.inHouse&&k)return k==='dinner'?6.35:5.78;
+   if(state.inHouse&&k)return k==='dinner'?4.18:5.78;
    if(meal)return 6.82;
    return 0;
  }
@@ -63,20 +64,16 @@ const VillaLife=(()=>{
    // kitchen. Clear that foreground until the eye is past the patio.
    const leaving=room&&!state.inHouse&&(z< -8.7||z>8.21||abs(x)>8.78);
    const interior=!leaving&&(room||approaching||dist2<29*29&&doors.some(d=>d.key!=='east'&&d.v>.018));
-   const low=!loft||stair,high=!room||upstairs;
+   const low=!loft||stair;
+   const shell=room||approaching||inside(a,b)&&cam.y>Y-.4&&cam.y<U+3.32;
    const nearHouse=near<25*25,d=dist2<78*78;
-   const onFront=z>5.14&&abs(x)<2.65&&z<9.36&&y<Y+2.87;
-   // Test both ends of the sightline. The near wall becomes the far
-   // wall as the child steps through it, before the camera follows.
-   const face={south:b>4.64||z>5.46,north:b< -4.64||z< -5.46,
-     east:a>6.12||x>6.85,west:a< -6.12||x< -6.85};
+   // Crossing a wall plane only changes the portion between the eye and
+   // the child. The rest of the wall and its windows remain in the scene.
    const farSide={north:b>1,south:b< -1,east:a< -1,west:a>1};
    const inShade=across(-7.4,-1,-10,-5.11,8.1,10.8)||z< -5.34&&z> -10.3&&x< -1.03&&x> -7.6&&y<Y+2.78;
    const rearHidden=!room&&b>7&&abs(a)<5.8&&cam.y<13.7;
    const frontHidden=!room&&b< -7&&abs(a)<5.72&&cam.y<13.7;
-   const cover=nearHouse&&across(-2.65,2.65,5.3,8.95,8.65,11.01);
    const eaves=nearHouse&&(across(-8.1,8.1,-6.48,6.52,13.04,17.29)||across(6.76,10.54,-2.82,5.96,12.4,14.21));
-   const hidePorch=frontHidden||room&&face.south;
    const offPier=z< -10&&z> -52&&abs(x)<27&&y<5.98&&!Villa.swimming(p);
    const seaCut=offPier?(state.sailing?2.58:.78):0;
    // Widen the foreground opening for the deep stone plinth. A narrow
@@ -85,29 +82,49 @@ const VillaLife=(()=>{
    const width=cliff?10.4*(1-smoothstep(-.72,1.52,min(x,a)))*
      (1-smoothstep(4.7,5.98,y))*smoothstep(-33.7,-27,max(z,b)):0;
    const bank=seaCut&&across(-.8,10,-20.32,-9.33,-1,6.65);
-   const nearCut=nearHouse?.78:0;
+   const nearCut=nearHouse?.78:0,seat=view();
+   // Use a smaller opening for slender rails and furniture so the edges
+   // of a stair flight remain in view as the child climbs between them.
+   const railCut=nearCut*.43,propCut=nearCut*.64;
+   // Side walls are opaque while both endpoints are in the room.
+   const occluder={
+     west:smoothstep(6.44,6.89,-min(a,x)),east:smoothstep(6.44,6.89,max(a,x)),
+     north:smoothstep(5.04,5.49,-min(b,z)),south:smoothstep(5.04,5.49,max(b,z))
+   };
+   const slab=nearCut*smoothstep(U-.72,U-.28,max(cam.y,y+1.02))*(1-smoothstep(U+.02,U+.27,min(cam.y,y+1.02)));
    VillaCamera.begin(cam,p,dt,reset);
    for(const {o,level,name} of art.sections){
      let show=true,radius=0,wide=0;
      switch(level){
        case 'down':case 'up':{
-         const upper=level==='up',side=o.userData.face;
-         show=upper?high&&(!room||!face[side]):!room||!face[side]||loft&&!stair;
-         if(!room&&!interior&&farSide[side]&&dist2>12*12)show=false;
-         if(room||nearHouse&&!show)radius=nearCut;
+         const side=o.userData.face;
+         show=shell||interior||!farSide[side]||dist2<=12*12;
+         if(shell||nearHouse&&!show)radius=nearCut*occluder[side];
          break
        }
        case 'roof':show=!room&&!eaves;radius=(room||eaves)?nearCut:0;break;
-       case 'loft':show=loft;radius=stair||name==='guard'?nearCut:0;break;
-       case 'cover':show=!room&&!onFront&&!cover&&!frontHidden;radius=nearCut;break;
+       case 'ceiling':show=shell;radius=slab;break;
+       case 'loft':show=shell;radius=name==='guard'?railCut:slab;break;
+       case 'cover':show=!frontHidden;radius=nearCut;break;
        case 'porch':show=!frontHidden;radius=nearCut;break;
        case 'terrace':show=!(room&&!upstairs&&a>6.2&&x<6.84)&&!(room&&x>9.6&&y<U);radius=nearCut;break;
-       case 'partition':
-         show=loft&&(name==='partition1'?!(a>.69&&x<1.61||a<1.99&&x>1.07):!(a<-.69&&x>-1.61||a>-1.99&&x<-1.07));
-         radius=nearCut;break;
-       case 'stairs':show=interior;radius=nearCut;break;
-       case 'living':show=low&&interior;if(name==='fire')show=show&&diary.fire;radius=nearCut;break;
-       case 'child':case 'parents':show=loft;radius=nearCut;break;
+       case 'partition':{
+         const u=name==='partition1'?1.32:-1.32;
+         show=shell;radius=nearCut*(1-smoothstep(0,.34,max(0,min(x,a)-u,u-max(x,a))));
+         break
+       }
+       case 'stairs':show=interior;radius=name==='handles'?railCut:nearCut;break;
+       case 'living':{
+         show=low&&interior&&(name!=='fire'||diary.fire);
+         const dining=seat==='dinner'&&(name==='dining'||name==='pendant'&&cam.y<Y+2.76);
+         radius=dining?0:propCut;
+         break
+       }
+       case 'child':case 'parents':
+         show=loft||stair;
+         // The mattress and rocking horse support the child in these poses.
+         radius=(seat==='bed'&&name==='child'||seat==='horse'&&name==='horse')?0:propCut;
+         break;
        case 'shade':show=d&&!inShade&&!rearHidden&&!(room&&b< -5.02);radius=nearCut;break;
        case 'deck':show=d&&(name==='deck'||!rearHidden);radius=nearCut;break;
        case 'tree':show=d;radius=nearCut;break;
@@ -121,7 +138,7 @@ const VillaLife=(()=>{
          break;
        case 'prop':continue;
        default:
-         if(name==='light'){show=!hidePorch;radius=nearCut}
+         if(name==='light'){show=!frontHidden;radius=nearCut}
      }
      display(o,show,radius,near>33*33,wide);
    }
@@ -267,7 +284,7 @@ const VillaLife=(()=>{
  function dine(kind){
    if(meal||state.sittingSpot||!islandFamily.members.dad)return;
    const indoor=kind==='dinner',x=indoor?3.92:4.43,z=indoor?1.19:-8;
-   rest(kind,indoor?'一家人的晚餐':'海風裡的晚餐','離席',x,Y+.58,z+(indoor?.985:1.01),PI,indoor?2.84:-2.79,.39);
+   rest(kind,indoor?'一家人的晚餐':'海風裡的晚餐','離席',x,Y+.58,z+(indoor?.985:1.01),PI,indoor?2.97:-2.79,indoor?.28:.39);
    meal={x,z,indoor,age:0,seatX:art.seatFamily(indoor,true)};
    showToast(diary.bakes?'剛出爐的披薩，大家趁熱吃！':'爸爸端來熱湯，熊熊也湊過來了。',2450)
  }
@@ -370,9 +387,9 @@ const VillaLife=(()=>{
      case 'blocks':
        diary.blocks=(diary.blocks+1)%6;gesture('work',4.31,-4.05);audio.playShardCollect(2+diary.blocks);
        showToast(['一塊一塊收回架上。','紅瓦當地基。','加一扇綠窗。','藍色是大海。','點亮一層燈光。','小燈塔蓋好了！'][diary.blocks],1570);break;
-     case 'bed':return rest(k,'躺在小床聽海浪','起床',2.57,U+.83,3.97,0,-1.5,.57);
-     case 'teddy':return rest(k,'抱著小熊','放下小熊',x,U+.02,z,PI,2.82,.38);
-     case 'horse':return rest(k,'騎著小木馬','下木馬',4.86,U+.81,1.69,0,.85,.34);
+     case 'bed':return rest(k,'躺在小床聽海浪','起床',2.57,U+.83,3.97,0,1.84,.52);
+     case 'teddy':return rest(k,'抱著小熊','放下小熊',x,U+.02,z,PI,-2.65,.24);
+     case 'horse':return rest(k,'騎著小木馬','下木馬',4.86,U+.81,1.69,0,-1.03,.22);
      case 'tea':return rest(k,'藤架下的午茶','站起來',-2.826,Y+.57,-7.57,-1.97,-2.52,.42);
      case 'sea':return rest(k,'陽台上聽海風','站起來',x<8.46?7.89:9.03,U+.58,3.67,PI,.03,.29);
      case 'star':{

@@ -910,6 +910,28 @@ function buildVillaArt(){
    for(let i=0;i<12;i++)clump(-7.87+i*.438,6.087,-10.067-.079*cos(i),.337,i%6);
    for(let i=0;i<9;i++)clump(8.996,6.009,-14.46-i*.52,.354,1+i%4);
  },'garden',false);
+ // The stairwell is open through the lower ceiling. Use the same
+ // materials and grain as the joinery, with no additional lights.
+ const ceilings=part('ceilings',()=>{
+   function panel(l,r,front,back,y,beams){
+     const w=r-l,d=back-front,c=(front+back)*.5;
+     box((l+r)/2,y,c,w,.058,d,0xffedcf);
+     for(const x of [l+.065,r-.065,...beams]){
+       box(x,y-.077,c,.148,.115,d,cedar);
+       box(x,y-.14,c,.096,.017,d,honey)
+     }
+     for(const z of [front+.06,back-.06])box((l+r)/2,y-.06,z,w,.084,.12,oak)
+   }
+   panel(-2.44,7,-5.6,5.6,U-.255,[.67,3.95]);
+   panel(-4.96,-2.44,-3.4,5.6,U-.255,[]);
+   panel(-7,-4.96,.5,5.6,U-.255,[]);
+   panel(-7,7,-5.6,5.6,U+3.135,[-4.38,-1.32,1.32,4.38]);
+ },'ceiling',false);
+ // Warm bounce from the plaster without another light or shadow map.
+ ceilings.material=material.clone();
+ ceilings.material.emissiveMap=null;
+ ceilings.material.emissive.setHex(0xffcc8e);
+ ceilings.material.emissiveIntensity=.23;
  // Reuse one canvas for the whole estate. Static transforms are never baked
  // into the scene, so the sky, family rigs and late sector reloads stay live.
  return {root,draws,doors,seatFamily,sections,polys,water,blocks,horse,fire,foam,swing,spill,skiff,toy,tray,blooms};
