@@ -158,6 +158,7 @@ function ornamentSet(){
 
         buildCrossing(crossings[1]);
         buildCrossing(crossings[2]);
+        buildCrossing(crossings[3]);
 
           // Size each festive arch leg from the rendered ground up to a level crown.
           function archLeg(group,x,top,r,mat){

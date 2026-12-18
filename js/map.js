@@ -16,6 +16,7 @@ const MAP_LANDMARKS = [
         { id: 'flowerfield', label: '風車丘',     name: '海上風車花田島',   wx: -154, wz: -126, u: 0.28,  v: 0.39,  lu: 0.28,  lv: 0.455 },
         { id: 'village',     label: '小屋農莊',   name: '海灣小村落',       wx: 0,    wz: 22,   u: 0.51,  v: 0.45,  lu: 0.51,  lv: 0.545 },
         { id: 'ruins',       label: '花樹遺跡',   name: '西岸櫻花遺跡',     wx: -76,  wz: 12,   u: 0.31,  v: 0.58,  lu: 0.31,  lv: 0.655 },
+        { id:'starpark',label:'星潮遊樂島',name:'星潮遊樂島',wx:154,wz:-62,u:.854,v:.245,lu:.852,lv:.318 },
         { id: 'carnival',    label: '夕陽嘉年華', name: '夕陽摩天輪嘉年華', wx: 102,  wz: -38,  u: 0.73,  v: 0.59,  lu: 0.73,  lv: 0.67  },
         { id: 'train',       label: '海灣小火車', name: '海灣小火車車站',   wx: window.__trainStations[0].x, wz: window.__trainStations[0].z, u: 0.39, v: 0.71, lu: 0.39, lv: 0.775 },
         { id: 'shipwreck',   label: '沉船秘境',   name: '東岸沉船秘境',     wx: 140,  wz: 16,   u: 0.86,  v: 0.42,  lu: 0.86,  lv: 0.498 },
@@ -177,6 +178,12 @@ function drawMinimap() {
         mapCtx.arc(lhX, lhY, 34 + pulse * 12, 0, Math.PI * 2);
         mapCtx.fill();
 
+        mapCtx.save();
+        mapCtx.translate(w*.854,h*.245);
+        mapCtx.beginPath();mapCtx.ellipse(0,0,w*.058,h*.052,-.15,0,2*Math.PI);
+        mapCtx.fillStyle='#94c477';mapCtx.fill();mapCtx.lineWidth=4;mapCtx.strokeStyle='#ffe2a3';mapCtx.stroke();
+        mapCtx.textAlign='center';mapCtx.font='29px sans-serif';mapCtx.fillText('🎡',0,9);
+        mapCtx.restore();
         // 3. Crisp Region Labels with Dark Outline
         mapCtx.save();
         mapCtx.font = '700 21px -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif';

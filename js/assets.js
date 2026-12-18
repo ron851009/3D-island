@@ -391,7 +391,8 @@ function buildCrossing(b) {
       x:ax+b.sin*z,z:az+b.cos*z,minY:y-3.44,maxY:y-.44});
   }
   scene.add(root);
-  loadRoute(b.file,[root]);
+  if(b.file==='starlight-walk')TideArt.fence(root,b);
+  else loadRoute(b.file,[root]);
 }
 
 // Assign the brush at import once. Instances and occluders copy this callback.
@@ -689,6 +690,7 @@ function startModels(){
   // The original stations, deck, collision volumes and ride anchors remain live.
   const shared={'island-stations':window.__trainStations};
   for(const b of crossings){
+    if(!b.file.endsWith('.glb'))continue;
     sites[b.file.slice(0,-4)]={x:(b.ax+b.bx)/2,z:(b.az+b.bz)/2,y:5};
   }
   for(const t of islandTrees){

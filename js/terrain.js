@@ -226,6 +226,11 @@ function getTerrainHeight(x, z) {
           const d=Math.hypot(x+14,z-46);
           h+=Math.max(0,5.9-h)*(1-smoothstep(4,8.5,d));
         }
+        // Star Tide. Ease the shelf into the original seafloor, keeping the whale lane open.
+        if(x>129&&x<191&&z>-98&&z<-36){
+          const r=Math.hypot(x-160,z+67);
+          h+=(5.8-h)*(1-smoothstep(22.25,30,r));
+        }
         // Ocean floor cap
         return Math.max(-4.5, h);
       }
@@ -260,7 +265,8 @@ const landingDepth = .48, landingRise = .205;
 const crossings=[
   makeCrossing('rope-bridge.glb',11.5,31,18,49,2.9,7.50,5.52,-.55),
   makeCrossing('harbor-arch.glb',72,-24,91,-34,3.8,.74,4.96,2.48,9),
-  makeCrossing('flower-bridge.glb',-52,56,-70,71,3.8,.90,4.82,2.22,9)
+  makeCrossing('flower-bridge.glb',-52,56,-70,71,3.8,.90,4.82,2.22,9),
+  makeCrossing('starlight-walk',120,-48,143,-59,3.8,6.45,6.05,1.38)
 ];
 
 function underCrossing(x,z){
