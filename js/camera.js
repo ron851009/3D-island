@@ -7,23 +7,20 @@ function intersectRayOBB3D(ox, oy, oz, dx, dy, dz, c, pad) {
         const rDx = dx * cosR - dz * sinR;
         const rDz = dx * sinR + dz * cosR;
         let tmin = 0.0, tmax = 1.0;
-        const axes = [
-          [rOx, rDx, -(c.hx + pad), c.hx + pad],
-          [oy, dy, c.minY - pad, c.maxY + pad],
-          [rOz, rDz, -(c.hz + pad), c.hz + pad]
-        ];
-        for (let a = 0; a < 3; a++) {
-          const [o, d, bmin, bmax] = axes[a];
-          if (Math.abs(d) < 1e-8) {
-            if (o < bmin || o > bmax) return null;
-          } else {
-            let t1 = (bmin - o) / d;
-            let t2 = (bmax - o) / d;
-            if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
-            tmin = Math.max(tmin, t1);
-            tmax = Math.min(tmax, t2);
-            if (tmin > tmax) return null;
+        // Clip each local slab without allocating nested arrays in the
+        // sightline loop. Parallel rays and a camera inside a box are valid.
+        for(let axis=0;axis<3;axis++){
+          const o=axis===0?rOx:axis===1?oy:rOz;
+          const d=axis===0?rDx:axis===1?dy:rDz;
+          const lo=(axis===0?-c.hx:axis===1?c.minY:-c.hz)-pad;
+          const hi=(axis===0?c.hx:axis===1?c.maxY:c.hz)+pad;
+          if(Math.abs(d)<1e-8){
+            if(o<lo||o>hi)return null;
+            continue;
           }
+          tmin=Math.max(tmin,((d>0?lo:hi)-o)/d);
+          tmax=Math.min(tmax,((d>0?hi:lo)-o)/d);
+          if(tmin>tmax)return null;
         }
         return tmin >= 0 && tmin <= 1 ? tmin : null;
       }

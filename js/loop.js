@@ -78,6 +78,7 @@ const scarfAnchor30=new THREE.Vector3(),scarfStep30=new THREE.Vector3();
 // Scratch vectors have a single owner during animate. Nothing stored on
 // a rider, vehicle or active particle refers back to them.
 const travelDirection=new THREE.Vector3(),travelPoint=new THREE.Vector3();
+const orbitEye=new THREE.Vector3(),bannerPoint=new THREE.Vector3();
 const cloudNight=new THREE.Color(0x52608a),cloudGlow=new THREE.Color(0x28355c);
 let gearPausedMs=0;
 let onSkyIsland=false;
@@ -804,23 +805,11 @@ function animate(now) {
             const sideA = state.facing + Math.PI * 0.72;
             const tx = state.pos.x + Math.sin(sideA) * 1.9;
             const tz = state.pos.z + Math.cos(sideA) * 1.9;
-            const distB = Math.hypot(tx - companionState.x, tz - companionState.z);
-            let buddyTravel = 0;
-            if (distB > 22) {
-              companionState.x = tx; companionState.z = tz;
-            } else if (distB > 0.25) {
-              const followSpeed = Math.min(1, dt * (companionState.id === 'deer' ? 5.2 : 4.2));
-              buddyTravel = distB * followSpeed;
-              companionState.x += (tx - companionState.x) * followSpeed;
-              companionState.z += (tz - companionState.z) * followSpeed;
-              companionState.yaw = Math.atan2(tx - companionState.x, tz - companionState.z);
-              companionState.hopPhase += dt * 11;
-            }
-            quietPlaces.guide(companionState);
-            const gY = Math.max(WATER_LEVEL + 0.08, getWalkableHeight(companionState.x, companionState.z,state.pos.y,true));
+            const buddyTravel=guideCompanion(companionState,tx,tz,dt);
+            const gY=buddyFoot.y;
             const hoverY = companionState.id === 'butterfly'
               ? gY + 1.55 + Math.sin(elapsed * 3.6) * 0.22
-              : gY + (!companionState.rig && distB > 0.35 ? Math.abs(Math.sin(companionState.hopPhase)) * 0.24 : 0);
+              : gY + (!companionState.rig && buddyTravel > dt*.35 ? Math.abs(Math.sin(companionState.hopPhase)) * 0.24 : 0);
             if(companionState.rig && companionState.id!=='butterfly')companionState.y=gY;
             else companionState.y += (hoverY - companionState.y) * Math.min(1, dt * 10);
             companionGroup.position.set(companionState.x, companionState.y, companionState.z);
@@ -1315,7 +1304,7 @@ function animate(now) {
         const targetZoom = islandFete.active ? camera.zoom : state.cinematicTimer > 0 ? 1 : state.camZoom;
         const changingFov = Math.abs(camera.fov - targetFov) > .08;
         if (changingFov || camera.zoom !== targetZoom) {
-          if (changingFov) camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 5.2);
+          if (changingFov) camera.fov += (targetFov - camera.fov) * (1-Math.exp(-dt*5.45));
           const dz = targetZoom - camera.zoom;
           camera.zoom = Math.abs(dz) < .0005 ? targetZoom : camera.zoom + dz * (1 - Math.exp(-dt * 21));
           camera.updateProjectionMatrix();
@@ -2472,15 +2461,17 @@ function animate(now) {
           else if(homeView.active&&!state.sittingSpot&&!islandFamily.closeView){
             const change=(desiredCamDist-state.camDist)*(1-Math.exp(-3.65*dt));
             state.camDist+=THREE.MathUtils.clamp(change,-3.65*dt,3.65*dt);
-          }else state.camDist += (desiredCamDist - state.camDist) * Math.min(1, dt * 3.5);
+          }else state.camDist += (desiredCamDist - state.camDist) * (1-Math.exp(-dt*3.65));
 
           // V39: Smooth Third-Person Camera Target (eliminates micro vertical jitter on uneven hills!)
           const newTarget = !state._smoothCamTarget;
           if (newTarget) {
             state._smoothCamTarget = new THREE.Vector3(state.pos.x, homeView.aim, state.pos.z);
           }
-          const camFollowXZ = Math.min(1, dt * 18);
-          const camFollowY = homeView.active ? 1-Math.exp(-dt*10) : Math.min(1, dt * 11);
+          // Same follow time on a 30 Hz and a 60 Hz display. Keep the
+          // villa's stair smoothing independent from horizontal steering.
+          const camFollowXZ=1-Math.exp(-dt*27.5);
+          const camFollowY=1-Math.exp(-dt*(homeView.active?10:12.6));
           if (Math.hypot(state.pos.x - state._smoothCamTarget.x, state.pos.z - state._smoothCamTarget.z) > 12) {
             state._smoothCamTarget.set(state.pos.x, homeView.aim, state.pos.z);
           } else {
@@ -2516,7 +2507,7 @@ function animate(now) {
           const orbitPitch=VillaCamera.pitch(state._boomPitch,homeView,dt,resetOrbit);
           const horizDist = Math.cos(orbitPitch) * state.camDist;
           const vertDist = Math.sin(orbitPitch) * state.camDist;
-          const desiredCam = new THREE.Vector3(
+          const desiredCam = orbitEye.set(
             camTarget.x + Math.sin(state._boomYaw) * horizDist,
             camTarget.y + vertDist,
             camTarget.z + Math.cos(state._boomYaw) * horizDist
@@ -2540,7 +2531,7 @@ function animate(now) {
         islandDay.caption();
         // Float frameless lore whisper gently right above the traveler's head!
         if (loreBannerEl.classList.contains('show')) {
-          const headProj = new THREE.Vector3(state.pos.x, state.pos.y + 2.45, state.pos.z);
+          const headProj = bannerPoint.set(state.pos.x, state.pos.y + 2.45, state.pos.z);
           headProj.project(camera);
           const sx = Math.max(150, Math.min(window.innerWidth - 150, (headProj.x * 0.5 + 0.5) * window.innerWidth));
           const sy = Math.max(155, Math.min(window.innerHeight - 135, (-headProj.y * 0.5 + 0.5) * window.innerHeight - 12 + Math.sin(elapsed * 1.8) * 4));

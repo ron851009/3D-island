@@ -57,10 +57,9 @@ function solve54(pos,vel,inside,near=null){
           if(Math.abs(ox-pos.x)+Math.abs(oz-pos.z)<1e-6)break;
         }
       }
-function push54(pos,vel,colliders){
-        const playerR = 0.45;
+function push54(pos,vel,colliders,playerR=.45,height=1.65){
         const playerFootY = pos.y;
-        const playerHeadY = pos.y + 1.65;
+        const playerHeadY = pos.y + height;
         for (let i = 0; i < colliders.length; i++) {
           const c = colliders[i];
           if(c.gate && !c.gate.visible)continue;

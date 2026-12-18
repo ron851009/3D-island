@@ -195,6 +195,42 @@ function updateWildlife(time){
 // the seabed or terrain beneath it, as the reference for all four feet.
 // A full sprint or ride is faster than a small animal can walk. Limit only
 // its animation cadence while it catches up, never the follow path or perks.
+// Project the companion onto a clear patch at foot height. This uses the
+// existing grid, including furniture and grotto walls. Never move the player.
+const buddyRadius={deer:.78,fox:.52,rabbit:.34,cat:.45,turtle:.56,crab:.37,butterfly:.32};
+const buddyFoot=new THREE.Vector3();
+function buddyFloor(x,z){
+  return Math.max(WATER_LEVEL+.08,getWalkableHeight(x,z,state.pos.y,true));
+}
+function guideCompanion(b,tx,tz,dt){
+  const radius=buddyRadius[b.id]||.45;
+  const height=b.id==='deer'?1.64:b.id==='butterfly'?2.22:1.09;
+  const fromX=b.x,fromZ=b.z,dx=tx-b.x,dz=tz-b.z,dist=Math.hypot(dx,dz);
+  // Teleports and disembarking must not sweep across the entire island.
+  const jump=dist>22;
+  const k=jump?1:dist>.25?1-Math.exp(-dt*(b.id==='deer'?6:4.7)):0;
+  const steps=jump?1:Math.max(1,Math.ceil(dist*k/.32));
+  let travel=0;
+  for(let i=0;i<steps;i++){
+    const x=b.x+dx*k/steps,z=b.z+dz*k/steps;
+    const near=buddyFoot.set(x,buddyFloor(x,z),z);
+    collectContacts7(near,false,radius+.44);
+    for(let pass=0;pass<4;pass++){
+      const a=near.x,c=near.z;
+      push54(near,null,contacts7,radius+.003,height);
+      if(a===near.x&&c===near.z)break;
+      near.y=buddyFloor(near.x,near.z);
+    }
+    if(!jump)travel+=Math.hypot(near.x-b.x,near.z-b.z);
+    b.x=near.x;b.z=near.z;
+  }
+  if(travel>.001){
+    const angle=Math.atan2(b.x-fromX,b.z-fromZ);
+    b.yaw+=THREE.MathUtils.clamp(wrapAngle(angle-b.yaw),-8*dt,8*dt);
+    b.hopPhase+=dt*11;
+  }
+  return travel;
+}
 const buddyPace={deer:4.6,cat:3.45,rabbit:3.15,crab:1.52};
 const buddyPose={phase:1.25,graze:0,happy:0,airborne:false,pitch:0};
 function poseCompanion(time,dt,travel,floor){

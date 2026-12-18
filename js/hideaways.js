@@ -4,7 +4,7 @@
 const quietPlaces=window.quietPlaces=(()=>{
   const {sin,cos,PI}=Math,turn=PI*2;
   const time=()=>grassUniforms.uTime.value;
-  const places=[],walls=[],reserve=[];
+  const places=[],reserve=[];
   let chimes=null;
   const bellPose=new THREE.Object3D();
   const plain=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,
@@ -26,7 +26,7 @@ const quietPlaces=window.quietPlaces=(()=>{
   }
   function solid(root,x,z,hx,hz,minY,maxY,rot,tag){
     const box={x,z,hx,hz,minY,maxY,rot,tag,type:'box'};
-    addCameraWall(root,box);walls.push(box);
+    addCameraWall(root,box);
   }
   function art(){
     const xyz=[],rgb=[],ix=[];
@@ -400,39 +400,6 @@ const quietPlaces=window.quietPlaces=(()=>{
       }
     }
   }
-  // Wild animals use clearTrail7. The selected companion, however,
-  // normally follows a point to one side without testing walls. Slide that
-  // point around the new stonework, even when following a tight turn.
-  const footprint={deer:1,fox:.66,rabbit:.42,cat:.57,turtle:.72,crab:.47,butterfly:.42};
-  function guide(b){
-    if(!(Math.abs(b.x-cave.x)<10&&Math.abs(b.z-cave.z)<8)&&
-       !(Math.abs(b.x-cape.x)<6&&Math.abs(b.z-cape.z)<6))return;
-    const radius=footprint[b.id]||.58;
-    const height=b.id==='butterfly'?2.22:b.id==='deer'?2.07:1.39;
-    for(let pass=0;pass<5;pass++){
-      let hit=false;
-      for(const c of walls){
-        const dx=b.x-c.x,dz=b.z-c.z,range=c.hx+c.hz+radius;
-        if(Math.abs(dx)>range||Math.abs(dz)>range)continue;
-        const C=cos(c.rot),S=sin(c.rot),x=dx*C-dz*S,z=dx*S+dz*C;
-        let u=x-Math.max(-c.hx,Math.min(c.hx,x)),v=z-Math.max(-c.hz,Math.min(c.hz,z));
-        const d2=u*u+v*v;
-        if(d2>=radius*radius)continue;
-        const y=treeGround(b.x,b.z);
-        if(y>c.maxY||y+height<c.minY)continue;
-        if(d2<1e-9){
-          if(c.hx-Math.abs(x)<c.hz-Math.abs(z))u=(x<0?-1:1)*(c.hx+radius)-x;
-          else v=(z<0?-1:1)*(c.hz+radius)-z;
-        }else{
-          const scale=(radius+.002)/Math.sqrt(d2)-1;
-          u*=scale;v*=scale;
-        }
-        b.x+=u*C+v*S;b.z+=v*C-u*S;
-        hit=true;
-      }
-      if(!hit)break;
-    }
-  }
   function reserved(a){return reserve.some(b=>overlaps57(a,b))}
-  return {update,prompt,visit,reserved,guide};
+  return {update,prompt,visit,reserved};
 })();
