@@ -257,7 +257,7 @@ const VillaLife=(()=>{
  }
  function leave(s){
    VillaCamera.change();
-   if(meal){islandFamily.banquet(false);meal=null}
+   if(meal)endDinner(false)
    state.pos.copy(s.returnPos);state.camYaw=s.yaw;state.camPitch=s.pitch;
    state.vel.set(0,0,0);state.grounded=true;state.inWater=false;
    if(s.sky&&state.skyMode==='night'){state.skyMode=s.sky;state.currentSkyMix=s.mix}
@@ -268,7 +268,7 @@ const VillaLife=(()=>{
    if(meal||state.sittingSpot||!islandFamily.members.dad)return;
    const indoor=kind==='dinner',x=indoor?3.92:4.43,z=indoor?1.19:-8;
    rest(kind,indoor?'一家人的晚餐':'海風裡的晚餐','離席',x,Y+.58,z+(indoor?.985:1.01),PI,indoor?2.84:-2.79,.39);
-   meal={x,z,indoor,age:0};
+   meal={x,z,indoor,age:0,seatX:art.seatFamily(indoor,true)};
    showToast(diary.bakes?'剛出爐的披薩，大家趁熱吃！':'爸爸端來熱湯，熊熊也湊過來了。',2450)
  }
  function bite(a,t){
@@ -276,9 +276,13 @@ const VillaLife=(()=>{
    j['arm-1'].rotation.x=-.82-.34*k;j['elbow-1'].rotation.x=-.68-1.05*k;
    j.head.rotation.x+=.112*k;j.mouth.scale.y+=.18*k
  }
+ function endDinner(done){
+   art.seatFamily(meal.indoor,false);
+   meal=null;islandFamily.banquet(done)
+ }
  function serve(t,dt){
    if(view()!=='dinner'&&view()!=='supper'){
-     islandFamily.banquet(false);meal=null;return
+     endDinner(false);return
    }
    const {x,z,indoor}=meal,u=meal.age+=dt;
    tray.visible=true;tray.position.set(x,Y+.806,z);
@@ -286,7 +290,7 @@ const VillaLife=(()=>{
      const id=a.id;
      const dog=id==='pup',s=id==='dad'?-1:1;
      a.mesh.visible=true;a.trip='family-table';
-     a.mesh.position.set(X+x+(dog?-1.093:s*(indoor?1.452:1.397)),Y+(dog?0:.18),Z+z+(dog?(indoor?1.32:1.02):0));
+     a.mesh.position.set(X+x+(dog?-1.093:s*meal.seatX),Y+(dog?0:.18),Z+z+(dog?(indoor?1.32:1.02):0));
      a.mesh.rotation.y=dog?1.3:-s*PI/2;
      a.mode=dog?(u<6?'eat':'sit'):'seat';
      familyMotion.pose(a,a.mode,t+a.offset,dt,0,s*.23*sin(u));
@@ -294,7 +298,7 @@ const VillaLife=(()=>{
    }
    if(littleGirl){hipLantern.visible=false;familyMotion.pose(littleGirl,'seat',t,dt,0,.37*sin(2.01*u));bite(littleGirl,t)}
    if(u>=9.6){
-     meal=null;diary.meals++;save();islandFamily.banquet(true);
+     diary.meals++;save();endDinner(true);
      IslandRail.stand();updateView();audio.playShardCollect(4);
      showToast(islandFamily.status.meals===1?'第一張全家福，掛在客廳裡了！':'熊熊把碗舔得亮晶晶，媽媽笑著收走盤子。',2600)
    }

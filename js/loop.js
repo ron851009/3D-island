@@ -1257,7 +1257,7 @@ function animate(now) {
         state.squashY += (1.0 - state.squashY) * Math.min(1, dt * 13);
         state.squashXZ += (1.0 - state.squashXZ) * Math.min(1, dt * 13);
         playerGroup.scale.set(state.squashXZ, state.squashY, state.squashXZ);
-        if(state.started){VillaLife.tick(elapsed,dt);islandFamily.update(elapsed,dt);VillaLife.pose(elapsed,dt)}
+        if(state.started){VillaLife.tick(elapsed,dt);islandFamily.update(elapsed,dt);VillaLife.pose(elapsed,dt);familyRig.update(elapsed,dt)}
         if(islandTraveller.live)islandTraveller.live.tick(elapsed,dt);
 
         // V28: Update Pooled Footprints, Glider Wind Streaks & Ambient Sunset Breeze Motes

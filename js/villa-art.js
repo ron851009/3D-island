@@ -566,10 +566,30 @@ function buildVillaArt(){
      cup(.75,1.24,0,.181,.25,cream,1.84);for(let i=-1;i<=1;i++)ball(.75+i*.145,1.378,.044,.13,.128,.108,i?terra:sage)
    });
  },'living');
+ // Save the two seat spans in each existing batched mesh. Pull them
+ // out only for dinner and restore the exact original floats on exit.
+ const seats=[];
+ function sideChair(part,x,z,s){
+   const first=pos.length;
+   chair(x,Y,z,-half*s);
+   seats.push({part,first,s,rest:new Float32Array(pos.slice(first))})
+ }
+ function seatFamily(indoor,open){
+   const part=indoor?'dining':'patio',offset=indoor?.383:.459;
+   const pos=draws[part].geometry.attributes.position;
+   for(const seat of seats){
+     if(seat.part!==part)continue;
+     const {first,rest,s}=seat;
+     for(let i=0;i<rest.length;i+=3)pos.array[first+i]=rest[i]+(open?s*offset:0)
+   }
+   pos.needsUpdate=true;
+   draws[part].geometry.computeBoundingSphere();
+   return (indoor?1.452:1.397)+offset
+ }
  part('dining',()=>{
    table(3.92,Y,1.19,2.42,1.363);
    for(const s of [-1,1]){
-     chair(3.92+1.452*s,Y,1.19,-half*s);
+     sideChair('dining',3.92+1.452*s,1.19,s);
      for(let k=-1;k<=1;k++)cup(3.92+s*.67,Y+.813,1.19+k*.38,.164,.044,cream,1.15);
    }
    chair(3.92,Y,2.148,PI);chair(3.92,Y,.232,0);
@@ -669,7 +689,7 @@ function buildVillaArt(){
  },'deck');
  part('patio',()=>{
    table(4.43,Y,-8,2.462,1.315);
-   for(const s of [-1,1]){chair(4.43+s*1.397,Y,-8,-s*half);tea(4.43+s*.671,Y+.808,-8)}
+   for(const s of [-1,1]){sideChair('patio',4.43+s*1.397,-8,s);tea(4.43+s*.671,Y+.808,-8)}
    teapot(4.39,Y+.79,-8);chair(4.43,Y,-6.99,PI,mint);
    table(-3.709,Y,-7.686,1.503,.742,.472);teapot(-3.79,Y+.47,-7.67);
    for(const e of [-1,1]){
@@ -892,5 +912,5 @@ function buildVillaArt(){
  },'garden',false);
  // Reuse one canvas for the whole estate. Static transforms are never baked
  // into the scene, so the sky, family rigs and late sector reloads stay live.
- return {root,draws,doors,sections,polys,water,blocks,horse,fire,foam,swing,spill,skiff,toy,tray,blooms};
+ return {root,draws,doors,seatFamily,sections,polys,water,blocks,horse,fire,foam,swing,spill,skiff,toy,tray,blooms};
 }

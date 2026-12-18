@@ -443,14 +443,19 @@ const islandFamily=(()=>{
      drops=new THREE.Points(a,new THREE.PointsMaterial({color:0x94e6f0,size:.029,transparent:true,opacity:.83,depthWrite:false}));
      drops.frustumCulled=false;scene.add(drops)
    }
-   const m=family.mom,js=m.j,pour=.52+.42*sin(t*2.45);
+   const js=family.mom.j,pour=.52+.42*sin(t*2.45);
    // Hold the can by the handle. World gravity stays vertical regardless
    // of the hand's rotation. Spawn the stream at the moving rose.
    js.arm1.rotation.x=-.89-.22*pour;
    js.arm1.rotation.z=.16+.031*sin(t*1.72);
    js.elbow1.rotation.x=-.42-.13*pour;
    js.head.rotation.x+=.22;
-   js.hand1.getWorldQuaternion(facing).invert();
+   if(!family.mom.portrait)waterFrom(t,js.hand1)
+ }
+ function waterFrom(t,hand){
+   const m=family.mom,pour=.52+.42*sin(t*2.45);
+   if(can.parent!==hand)hand.add(can);
+   hand.getWorldQuaternion(facing).invert();
    tip.setFromAxisAngle(upright,m.mesh.rotation.y);
    can.quaternion.copy(facing).multiply(tip);
    can.rotateX(.12+.68*pour);
@@ -477,14 +482,33 @@ const islandFamily=(()=>{
      j['elbow-1'].rotation.set(-1.05,.042,.83);
      return
    }
+   if(!a.portrait)stirFrom(t,j.hand1)
+ }
+ function stirFrom(t,hand){
+   const u=t*3.78;
    // The lower end circles the bowl. The top always meets the palm.
-   j.hand1.getWorldQuaternion(facing);
-   j.hand1.getWorldPosition(carry);
+   hand.getWorldQuaternion(facing);
+   hand.getWorldPosition(carry);
    carry.add(handle.set(.004,-.066,.047).applyQuaternion(facing));
    spoon.position.copy(kitchen.position).add(end.set(.064*sin(u),.136,.064*cos(u)));
    end.subVectors(carry,spoon.position);
    spoon.scale.y=end.length()+.089;
    spoon.quaternion.setFromUnitVectors(upright,end.normalize())
+ }
+ // Resolve utensils after the final wrist transforms, so short arms
+ // still hold the handles when a reach goes past full extension.
+ function alignProps(t){
+   const {dad,mom}=family;
+   if(dad.portrait){
+     const hand=dad.portrait.hands[1];
+     if(sprig?.visible&&sprig.parent!==hand)hand.add(sprig);
+     if(greens?.visible&&greens.parent!==hand)hand.add(greens)
+   }
+   if(mom.portrait){
+     const hand=mom.portrait.hands[1];
+     if(spoon?.visible)stirFrom(t,hand);
+     if(can.visible)waterFrom(t,hand)
+   }
  }
  function dailyProps(t,dt){
    const {dad,mom,pup}=family;
@@ -741,12 +765,14 @@ const islandFamily=(()=>{
      if(!meal){
        y=6;
        if(dog){
-         dx=-.98+2.64*travel;dz=2.54+.41*travel;yaw=dir+(b>2.18?PI:0);
+         dx=-.98+2.64*travel;dz=2.54+.41*travel;
+         // Let the dog collect the ball before it starts turning back.
+         yaw=dir+(a.portrait?PI*THREE.MathUtils.smoothstep(b,2.13,2.59):(b>2.18?PI:0));
          // Bring the returning pup under the child's hand on the grass.
          // Keep the far end of the run, both throws and their timing.
          const near=(1-travel)**3;
          dx+=.695*near;dz-=.271*near;
-         if(b>2.18)yaw-=1.18*near;
+         if(b>2.18)yaw-=(a.portrait?1.28:1.18)*near;
          d=a.trip==='ball'?hypot(x+dx-a.mesh.position.x,z+dz-a.mesh.position.z):0;
          mode=d>.001?'run':b<.34?'play':'sniff';
        }else{
@@ -763,7 +789,9 @@ const islandFamily=(()=>{
      const q=clamp((b-.17)/1.14,0,1);
      ball.position.set(-.23+2.44*q,.14+.72*(1-q)+.72*sin(PI*q)+.18*abs(sin(PI*3*q)),1.87+1.17*q);
      ball.rotation.z=-q*12;
-     if(b>2.12&&b<4.61){
+     family.pup.fetchTime=b;
+     family.pup.carrying=b>2.12&&b<4.61;
+     if(family.pup.carrying){
        family.pup.j.jaw.getWorldPosition(ball.position);
        ball.position.sub(yard.position);ball.position.x+=.115*sin(family.pup.mesh.rotation.y);
        ball.position.z+=.115*cos(family.pup.mesh.rotation.y);ball.position.y=max(.136,ball.position.y-.076);
@@ -777,7 +805,7 @@ const islandFamily=(()=>{
  function update(t,dt){
    remark=null;
    for(const a of actors)a.job='';
-   family.pup.nuzzle=false;
+   family.pup.nuzzle=family.pup.carrying=false;family.pup.fetchTime=-1;
    if(VillaLife.serving){
      prev.copy(state.pos);can.visible=false;
      hidePrep();
@@ -849,8 +877,9 @@ const islandFamily=(()=>{
    }
    function install(id,geometry){
      const a=family[id];
-     a.mesh.geometry=geometry;
-     scene.add(a.mesh);
+     if(!a.portrait){
+       a.mesh.geometry=geometry;scene.add(a.mesh)
+     }else if(geometry)geometry.dispose();
      pending.splice(pending.indexOf(id),1);
      if(!pending.length)stop();
    }
@@ -861,9 +890,12 @@ const islandFamily=(()=>{
      function next(){
        const id=pending.includes(follow)?follow:pending[0];
        if(!id)return;
-       const {mesh}=familyArt.make(id);
-       install(id,mesh.geometry);
-       mesh.material.dispose();
+       if(family[id].portrait)install(id);
+       else{
+         const {mesh}=familyArt.make(id);
+         install(id,mesh.geometry);
+         mesh.material.dispose()
+       }
        if(pending.length)schedule();
      }
      function schedule(){
@@ -878,7 +910,9 @@ const islandFamily=(()=>{
      worker.onerror=worker.onmessageerror=()=>{if(worker)fallback()};
      worker.onmessage=({data})=>{
        if(!worker||!pending.includes(data.id))return;
-       const {id,index,attributes}=data,g=family[id].mesh.geometry;
+       const {id,index,attributes}=data;
+       if(family[id].portrait){install(id);return}
+       const g=family[id].mesh.geometry;
        g.setIndex(new THREE.BufferAttribute(index,1));
        for(const [name,array,size] of attributes)g.setAttribute(name,new THREE.BufferAttribute(array,size));
        install(id,g);
@@ -890,7 +924,7 @@ const islandFamily=(()=>{
  function hidePrep(){
    if(kitchen)kitchen.visible=spoon.visible=greens.visible=false
  }
- return {actors,hidePrep,close,stroll,get remark(){return remark},get thrownBall(){return activity==='ball'?ball:null},get busy(){return !!activity},feed,nodes,adj,clearLine,update,reserved,route,plan,choose,gather,get hasPhoto(){return meals>0},get layers(){return {room,yard,portrait}},banquet(done){
+ return {actors,alignProps,hidePrep,close,stroll,get remark(){return remark},get thrownBall(){return activity==='ball'?ball:null},get busy(){return !!activity},feed,nodes,adj,clearLine,update,reserved,route,plan,choose,gather,get hasPhoto(){return meals>0},get layers(){return {room,yard,portrait}},banquet(done){
     if(done){meals++;remember();callAt=clock+480}
     for(const a of Object.values(family)){a.trip='';a.path=null;a.wait=0;if(a.spoon)a.spoon.visible=false}
  },get closeView(){return focus},get members(){return family},get status(){return {follow,activity,meals,games,table,bed,clock}}};

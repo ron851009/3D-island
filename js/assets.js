@@ -641,6 +641,7 @@ function loadGlbSmart(loader,filename,onLoad,onProgress,onError){
   modelQueue.push({filename,loader,onLoad,onProgress,onError});
   if(modelsReady)pumpModels();
 }
+const familyRevisions={'family-dad.glb': '254cfb83f83f', 'family-mom.glb': '657e25aff507', 'family-pup.glb': 'e6aedf762097'};
 function pumpModels(){
   while(runningLoads<4 && modelQueue.length){
     const {filename,loader,onLoad,onProgress,onError}=modelQueue.shift();
@@ -652,7 +653,8 @@ function pumpModels(){
       prepareIslandArt(filename,asset);
       onLoad?.(asset);
     }),failed=finish(onError);
-    const url=filename==='protagonist.glb'?filename+'?v=f649f7beb9de':/^(cypress-b|sakura-[abc])\.glb$/.test(filename)?filename+'?v=61031':filename;
+    const url=familyRevisions[filename]?filename+'?v='+familyRevisions[filename]:
+      filename==='protagonist.glb'?filename+'?v=f649f7beb9de':/^(cypress-b|sakura-[abc])\.glb$/.test(filename)?filename+'?v=61031':filename;
     loader.load('./'+url,ready,onProgress,()=>loader.load('./models/'+url,ready,onProgress,failed));
   }
 }

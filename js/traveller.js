@@ -298,7 +298,7 @@ const islandTraveller=(()=>{
           if(dist<near){parent=actor;near=dist}
         }
       }
-      if(m.pet>.01&&pup?.mesh.visible){pup.j.head.getWorldPosition(paw);toRig(paw)}
+      if(m.pet>.01&&pup?.mesh.visible){(pup.portrait?.crown||pup.j.head).getWorldPosition(paw);toRig(paw)}
       for(const l of legs){
         const s=l.s;
         if(state.gliding){
@@ -342,7 +342,7 @@ const islandTraveller=(()=>{
           if(s===side)reach(l,target.copy(paw).add(elbowVec.set(.038*sin(t*4.45),.274+.009*cos(t*6),-.031)),m.pet);
         }else if(m.hug>.01){
           if(parent){
-            parent.j['hand'+(-s)].getWorldPosition(target);toRig(target);
+            (parent.portrait?.hands[-s]||parent.j['hand'+(-s)]).getWorldPosition(target);toRig(target);
             target.x+=s*.064;target.y+=.047;
             reach(l,target,m.hug)
           }else reach(l,target.set(.381*s,1.29+.05*sin(2*t),.401),m.hug);
