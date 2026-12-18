@@ -1,12 +1,38 @@
 'use strict';
+const COOK_RECIPES = [
+        { id: 'pancake', icon: '🥞', name: '向日葵鬆餅', snacks: 1, coins: 0, buffType: 'speed', buffSec: 90, buffLabel: '🏃 輕盈疾走（跑速+25%）', desc: '蓬鬆金黃的晨光鬆餅，吃下後腳步變得輕快無比！' },
+        { id: 'fishsoup', icon: '🍲', name: '夕陽鮮魚湯', snacks: 1, coins: 10, buffType: 'glide', buffSec: 90, buffLabel: '🪂 順風長翔（滑翔+25%）', desc: '鮮甜海魚熬煮的暖湯，讓滑翔翼乘風飛得更遠。' },
+        { id: 'osmanthustea', icon: '🍵', name: '桂花海風茶', snacks: 0, coins: 15, buffType: 'charm', buffSec: 90, buffLabel: '🐾 動物親和（動物主動靠近）', desc: '清香茶氣能讓島上的兔子、狐狸與花貓都喜歡靠近你。' },
+        { id: 'sundae', icon: '🍨', name: '海島草莓聖代', snacks: 1, coins: 15, buffType: 'speed', buffSec: 120, buffLabel: '🏃 輕盈疾走（跑速+25%）', desc: '冰涼酸甜的草莓聖代，最適合在海島跑跳探險！' },
+        { id: 'grilledshell', icon: '🐚', name: '星光奶油烤扇貝', snacks: 0, coins: 20, buffType: 'glide', buffSec: 120, buffLabel: '🪂 順風長翔（滑翔+25%）', desc: '奶油焦香融合海潮氣息，御風滑翔充滿力量。' },
+        { id: 'honeybread', icon: '🥐', name: '蜂蜜海鹽可頌', snacks: 1, coins: 12, buffType: 'charm', buffSec: 120, buffLabel: '🐾 動物親和（動物主動靠近）', desc: '剛出爐的酥脆可頌，連小鹿都會聞香跑來撒嬌。' },
+        { id: 'bento', icon: '🍱', name: '夕陽群島野餐便當', snacks: 2, coins: 20, buffType: 'all', buffSec: 150, buffLabel: '✨ 全能海風祝福（跑速＆滑翔+22%）', desc: '集結海陸美味的豪華便當，是島民們最愛的伴手禮。' },
+        { id: 'fondue', icon: '🫕', name: '極光星夜暖心鍋', snacks: 2, coins: 30, buffType: 'all', buffSec: 180, buffLabel: '✨ 全能海風祝福（跑速＆滑翔+22%）', desc: '適合在星空下享用的暖胃鍋物，全屬性祝福持續 3 分鐘！' }
+      ];
 // The counter has its own reservations. No inventory is ever inferred from milestones.
 const MarketLedger=(()=>{
   const spot={x:106,z:-50.6,yaw:0};
   const zone={x:spot.x,z:spot.z+.52,w:2.04,d:2.13,c:1,t:0};
   const current=()=>state.market.stand;
+  const recipes=new Map(COOK_RECIPES.map(r=>[r.id,r]));
+  const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+  const held=id=>count(state.dishBag[id]);
+  const units=b=>Object.values(b.list).reduce((n,row)=>n+row.qty,0);
+  const capacity=6,places=3;
+  // The supply shop sells five snacks for 30 shells.
+  const guide=r=>r.coins+6*r.snacks+5+(r.snacks===2?2:0);
+  const priceOK=(r,n)=>Number.isSafeInteger(n)&&n>=1&&n<=guide(r)*2;
   function restore(raw){
     const v=raw||{};
-    return {open:v.open===true,revision:Number.isSafeInteger(v.revision)&&v.revision>=0?v.revision:0};
+    const b={open:v.open===true,revision:count(v.revision),list:{}};
+    if(b.open&&v.list&&typeof v.list==='object'){
+      for(const [id,row] of Object.entries(v.list)){
+        const r=recipes.get(id);
+        if(!r||!count(row?.qty)||row.qty>capacity-units(b)||Object.keys(b.list).length>=places)continue;
+        b.list[id]={qty:row.qty,price:priceOK(r,row.price)?row.price:guide(r)};
+      }
+    }
+    return b;
   }
   // Commit the till, reserved dishes and spendable dishes with ONE journal write.
   // Don't replace state.market, which is also held by the four other shops.
@@ -25,11 +51,28 @@ const MarketLedger=(()=>{
     return true;
   }
   function toggle(rev,on){
-    return change(rev,b=>{
+    return change(rev,(b,draft)=>{
       if(typeof on!=='boolean'||on===b.open)return false;
+      if(!on){
+        for(const [id,row] of Object.entries(b.list))draft.bag[id]=held(id)+row.qty;
+        b.list={};
+      }
       b.open=on;return true;
     });
   }
-  return {spot,zone,current,restore,toggle};
+  function setListing(rev,id,qty,price){
+    const r=recipes.get(id);
+    if(!r||!priceOK(r,price)||!Number.isSafeInteger(qty)||qty<0)return false;
+    return change(rev,(b,draft)=>{
+      const prev=b.list[id],diff=qty-(prev?.qty||0);
+      if(!b.open||(!prev&&(!qty||Object.keys(b.list).length>=places))||
+         (prev&&diff===0&&price===prev.price)||diff>held(id)||units(b)+diff>capacity)return false;
+      if(qty)b.list[id]={qty,price};
+      else delete b.list[id];
+      draft.bag[id]=held(id)-diff;
+      return true;
+    });
+  }
+  return {spot,zone,current,restore,toggle,setListing,recipes,held,units,capacity,places,guide};
 })();
 state.market.stand=MarketLedger.restore();

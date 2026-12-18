@@ -115,7 +115,7 @@ const DreamMarket=window.DreamMarket=(()=>{
   function button(text,fn,accent=false,disabled=false){
     const b=document.createElement('button'),v=serial;
     b.type='button';b.textContent=text;b.disabled=disabled;b.className=accent?'bay-primary':'';
-    b.addEventListener('click',()=>{if(open&&!b.disabled&&v===serial)fn()});panel.appendChild(b);
+    b.addEventListener('click',()=>{if(open&&!b.disabled&&v===serial)fn()});panel.appendChild(b);return b;
   }
   function page(heading,text){
     serial++;title.textContent=heading;note.textContent=text;coins.textContent=Math.floor(state.shellCoins||0)+' 貝殼幣';

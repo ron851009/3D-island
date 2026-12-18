@@ -1,13 +1,16 @@
 'use strict';
 // One shared sheet with the market. Rebuilding a page retires its prior buttons.
 const PlayerStall=(()=>{
-  const {spot,current,toggle}=MarketLedger;
-  const {page,button,launch,close,note,trip,panel}=DreamMarket.sheet;
+  const L=MarketLedger,{spot,current,recipes,held,guide,units,capacity,places}=L;
+  const {page,button:makeButton,launch,close,note,trip,panel}=DreamMarket.sheet;
   let managing=false;
   function near(){
     const p=state.pos;
     return free55()&&state.grounded&&!state.inHouse&&!state.inWater&&state.fishingPhase==='idle'&&
       Math.abs(p.y-6.2)<1.28&&(p.x-spot.x)**2+(p.z-spot.z)**2<3.45**2;
+  }
+  function button(label,fn,primary=false,disabled=false){
+    return makeButton(label,()=>{if(!managing||!near()){close();return}fn()},primary,disabled);
   }
   function prompt(){
     if(near())return {type:'myStall',valid55:near,label:current().open?'照看我的攤位':'我的攤位 · 開攤'};
@@ -23,21 +26,73 @@ const PlayerStall=(()=>{
     }
   }
   function act(ok,msg){
-    if(!near()){close();return}
     home(ok?msg:'未能完成，已保留原本的物品和金額。');
   }
-  function home(msg){
-    const b=current();
-    page('我的料理攤',msg||(b.open?'攤位已開張。從左右兩側走到攤後就能招呼客人。':'沿著海風吹來的方向，擺一桌自己做的好菜。'));
-    if(!b.open){
-      button('掛牌開攤',()=>act(toggle(b.revision,true),'開張了！'),true);return;
+  function camp(){
+    const p=window.__cookingSpot;
+    if(p&&trip(p.x,p.z+2.25,'village')){
+      state.camYaw=0;state.camPitch=.25;state.facing=Math.PI;
     }
-    button('繼續顧攤',close,true);
+  }
+  function home(msg){
+    const b=current(),n=units(b);
+    page('我的料理攤',msg||(b.open?'已擺 '+n+'／'+capacity+' 份 · 收攤會退回未售料理。':'把營火或家裡做好的料理，帶來市集賣給旅人。'));
+    if(!b.open){
+      button('掛牌開攤',()=>act(L.toggle(b.revision,true),'開張了！從料理背包挑幾道菜吧。'),true);
+      button('前往海灣營火',camp);
+      return;
+    }
+    button(n?'商品與價格 · '+n+' 份':'從背包上架',stock,true);
+    button('繼續顧攤',close);
     button('收攤',()=>{
-      page('準備收攤','收回攤上所有剩餘料理，已賺的貝殼幣會保留。');
-      button('確認收攤',()=>act(toggle(b.revision,false),'收好攤位了。'),true);
+      page('準備收攤','收回剩餘 '+n+' 份料理，已賺的貝殼幣會保留。');
+      button('確認收攤',()=>act(L.toggle(b.revision,false),'已收攤，退回 '+n+' 份料理。'),true);
       button('繼續營業',home);
     });
+  }
+  function stock(){
+    const b=current(),full=units(b)>=capacity||Object.keys(b.list).length>=places;
+    const goods=COOK_RECIPES.filter(r=>held(r.id)||b.list[r.id]);
+    page('料理陳列',!goods.length?'背包裡還沒有料理。到營火煮一杯桂花海風茶，只需 15 幣。':
+      '最多 '+places+' 種、共 '+capacity+' 份。點選商品可補貨、調價或下架。');
+    for(const r of goods){
+      const row=b.list[r.id];
+      const tag=row?'攤上 '+row.qty+' 份 · 每份 '+row.price+' 幣':'背包 '+held(r.id)+' 份';
+      button(r.icon+' '+r.name+'\n'+tag,()=>editor(r),!!row,!row&&full);
+    }
+    button('前往海灣營火',camp,!goods.length);
+    button('回到攤位',home);
+  }
+  // Steppers keep the iPhone keyboard off the world view.
+  function counter(label,min,max,initial,change){
+    let value=initial;
+    const row=document.createElement('div'),out=document.createElement('output');
+    row.className='stall-step';panel.appendChild(row);
+    const minus=button('−',()=>set(value-1)),plus=button('＋',()=>set(value+1));
+    minus.setAttribute('aria-label','減少'+label);plus.setAttribute('aria-label','增加'+label);
+    row.append(minus,out,plus);
+    function set(n){
+      value=Math.max(min,Math.min(n,max));
+      out.textContent=label+'　'+value;
+      minus.disabled=value===min;plus.disabled=value===max;change(value);
+    }
+    set(initial);
+  }
+  function editor(r){
+    const b=current(),old=b.list[r.id],suggest=guide(r),n=old?.qty||0;
+    let qty=n||1,price=old?.price||suggest,submit;
+    page(r.name,'背包 '+held(r.id)+' 份 · 攤上 '+n+' 份 · 建議 '+suggest+' 幣。上架的料理會從背包移出。');
+    function refresh(){
+      if(!submit)return;
+      submit.disabled=qty===n&&old?.price===price;
+      submit.textContent=(price>suggest*1.3?'偏高 · ':price<r.coins+r.snacks*6?'低於成本 · ':'')+(n?'確認調整':'確認上架');
+    }
+    counter('攤上份數',1,Math.min(n+held(r.id),n+capacity-units(b)),qty,v=>{qty=v;refresh()});
+    counter('每份幣價',1,2*suggest,price,v=>{price=v;refresh()});
+    submit=button('',()=>act(L.setListing(b.revision,r.id,qty,price),r.name+' × '+qty+' · 每份 '+price+' 幣。關閉面板，等客人來逛。'),true);
+    refresh();
+    button('返回',stock);
+    if(old)button('全部下架',()=>act(L.setListing(b.revision,r.id,0,old.price),'已退回 '+n+' 份'+r.name+'。'));
   }
   function tick(t,dt){
     if(managing&&!near())close();

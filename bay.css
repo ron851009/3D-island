@@ -24,3 +24,14 @@ body.star-riding .v41-mini-stack,body.photo-mode #ride-pad,body.star-riding #sta
 #family-park{width:100%;margin-top:6px;min-height:37px;touch-action:manipulation;color:#674433;background:#ffe1a0;border:none;border-radius:15px;font-size:14px;font-weight:bold}
 #star-picture:not([hidden]){position:fixed;z-index:18;inset:4% 4.5%;border:2px solid #ffebbb;box-shadow:0 0 0 5px #f6bb6b61,inset 0 0 0 4px #fffadd2e;pointer-events:none;border-radius:42px;display:grid;justify-items:center;align-items:end}
 #star-picture b{font-size:15px;letter-spacing:.145em;background:#fceabd;color:#914630;padding:6px 22px;transform:translateY(43%);border-radius:22px}
+
+/* Keep the price controls on screen with no keyboard over the stall. */
+#bay-sheet:has(.stall-panel) section{max-height:min(94dvh,530px)}
+#bay-sheet .stall-panel{grid-template-columns:repeat(2,minmax(0,1fr));flex-shrink:1;min-height:0}
+#bay-sheet .stall-panel button{white-space:pre-line;line-height:1.34;font-size:14px;min-height:44px}
+#bay-sheet .stall-panel button:only-child,#bay-sheet .stall-panel>button:first-child:nth-last-child(odd),#bay-sheet .stall-step{grid-column:1/-1}
+.stall-step{display:flex;align-items:center;justify-content:space-between;color:#265c54;background:#f3ecd9;border-radius:14px;font-variant-numeric:tabular-nums}
+#bay-sheet .stall-step button{width:50px;color:#fff;background:#32766f;font-size:19px}
+#bay-sheet .stall-step button:disabled{background:#ebe0cb;color:#998d78}
+.stall-step output{font-size:15px;font-weight:bold}
+@media(orientation:portrait){#bay-sheet:has(.stall-panel) section{max-height:56vh;max-height:56dvh}}
