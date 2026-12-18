@@ -11,48 +11,80 @@ const islandTraveller=(()=>{
     'Look_Back_and_Sit','Regular_Jump','Wave_for_Help_1'];
   const api={live:null};
 
-  // The eyes are painted into the single colour atlas. Use bind coordinates
-  // to close each lid from above, with a lash following its moving edge.
-  // The open pose samples the unmodified texture, including the eye catchlights.
-  function expression(material,face,cloth=window.islandGear?.colors){
-    material.customProgramCacheKey=()=> 'traveller30';
+  // One continuous expression on the existing skin, before the head bone
+  // and clothing transforms. The fitting-room clone owns separate uniforms.
+  function expression(material,face,cloth=window.islandGear?.colors,detail={value:new THREE.Vector4()}){
+    material.customProgramCacheKey=()=> 'traveller68';
     material.onBeforeCompile=shader=>{
       heroTone(shader);
       shader.uniforms.mood=face;
-      const vary='varying vec3 facePoint; uniform vec3 mood;\n';
+      shader.uniforms.emotion=detail;
+      const vary='varying vec3 facePoint; uniform vec3 mood; uniform vec4 emotion;\n';
       shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
         facePoint=position;
-        if(position.z>.11 && position.y>1.37){
-          float x=abs(position.x);
-          float lip=1.-smoothstep(.017,.072,abs(position.y-1.468));
-          float corner=smoothstep(.012,.063,x)*(1.-smoothstep(.063,.12,x));
-          float chin=1.-smoothstep(.028,.086,x);
-          transformed.y+=.014*corner*lip*mood.y;
-          transformed.x+=.11*position.x*lip*chin*mood.y;
-          transformed.y-=.011*lip*chin*(1.-smoothstep(1.447,1.472,position.y))*mood.z;
-          float cheek=(1.-smoothstep(.026,.086,abs(x-.116)))*(1.-smoothstep(.0,.067,abs(position.y-1.535)));
-          transformed.y+=.009*mood.y*cheek;
+        if(position.z>.103 && position.y>1.37 && position.y<1.70){
+          float x=abs(position.x),h=position.y;
+          float skin=smoothstep(.103,.129,position.z)*(1.-smoothstep(.142,.181,x));
+          float lip=skin*(1.-smoothstep(.029,.057,abs(h-1.465)))*(1.-smoothstep(.060,.102,x));
+          float corner=smoothstep(.011,.059,x);
+          float roundLip=emotion.x;
+          float narrow=.16*(1.-mood.y)+.10*roundLip;
+          float lower=1.-smoothstep(1.439,1.467,h);
+          float closeLip=1.-smoothstep(.0,.65,mood.z);
+          transformed.x-=position.x*lip*narrow;
+          transformed.y+=lip*((mix(.013*mood.y-.009*(1.-mood.y),.001,roundLip))*corner+
+            closeLip*(1.467-h)*.50-lower*.018*(mood.z-.54)*(1.-roundLip));
+          // Ease the cavity up to the lip contour so a closed mouth also
+          // reads as closed in profile.
+          float surface=.188-4.1*x*x+.21*(h-1.461);
+          transformed.z+=lip*max(closeLip,roundLip)*.99*clamp(surface-position.z,-.007,.078);
+          transformed.y-=skin*.012*mood.z*(1.-smoothstep(1.41,1.45,h))*(1.-smoothstep(.04,.125,x))*smoothstep(1.37,1.41,h);
+          float cheek=skin*(1.-smoothstep(.026,.083,abs(x-.116)))*(1.-smoothstep(.0,.064,abs(h-1.534)));
+          transformed.y+=.008*mood.y*cheek;
+          float orbit=skin*(1.-smoothstep(.035,.071,abs(x-.084)));
+          float eye=orbit*(1.-smoothstep(.021,.049,abs(h-1.579)));
+          transformed.y+=eye*emotion.z*.42*(h-1.579);
+          float brow=orbit*(1.-smoothstep(.011,.04,abs(h-1.634)));
+          transformed.y+=brow*(.019*emotion.y+min(emotion.y,0.)*.33*(.088-x));
         }
       `);
       shader.fragmentShader=vary+shader.fragmentShader.replace('vec4 originalTexel=texture2D(map,vUv);',`
         vec4 originalTexel=texture2D(map,vUv);
-        if(facePoint.z>.115 && facePoint.y>1.49 && facePoint.y<1.64){
-          float x=abs(facePoint.x);
-          vec2 eye=vec2((x-.085)*23.,(facePoint.y-1.581)*42.);
-          float cheek=1.-smoothstep(.27,1.,length((vec2(x,facePoint.y)-vec2(.127,1.536))*vec2(17.,34.)));
-          originalTexel.rgb+=vec3(.038,-.027,-.018)*mood.y*cheek;
-          if(mood.x>.001){
-            float a=eye.x*eye.x;
-            float extent=1.-smoothstep(1.03,1.25,abs(eye.x));
-            float lid=mix(1.39-.68*a,-.56+.33*a+.34*mood.y*(1.-a),mood.x);
-            float close=smoothstep(lid-.17,lid+.012,eye.y);
-            float area=extent*(1.-smoothstep(.98,1.45,abs(eye.y)))*smoothstep(.0,.22,mood.x);
-            float cover=max(close,smoothstep(.76,1.,mood.x));
-            vec3 skin=mix(vec3(.915,.737,.646),vec3(.996,.871,.80),.46+.31*eye.y);
-            originalTexel.rgb=mix(originalTexel.rgb,skin,area*cover);
-            float lash=(1.-smoothstep(.043,.156,abs(eye.y-lid)))*(1.-smoothstep(.72,1.07,abs(eye.x)));
-            originalTexel.rgb=mix(originalTexel.rgb,vec3(.198,.102,.089),lash*area);
+        if(facePoint.z>.112 && facePoint.y>1.415 && facePoint.y<1.636){
+          float x=abs(facePoint.x),h=facePoint.y;
+          if(h<1.51 && x<.079){
+            // Preserve the hand-painted grin at full width. As the lips meet,
+            // soften the teeth and tongue into a curved, closed lip seam.
+            float closeLip=1.-smoothstep(.005,.54,mood.z);
+            float t=x/.059;
+            float line=1.464+.009*t*t;
+            float band=(1.-smoothstep(.058,.077,x))*(1.-smoothstep(.025,.043,abs(h-1.461)));
+            float seam=(1.-smoothstep(.003,.010,abs(h-line)))*(1.-smoothstep(.73,1.06,t));
+            vec3 lipColor=mix(vec3(1.,.813,.726),vec3(.94,.555,.488),
+              (1.-smoothstep(.0,.024,abs(h-line)))*(1.-smoothstep(.60,.99,t)));
+            vec3 still=mix(lipColor,vec3(.48,.192,.138),seam);
+            originalTexel.rgb=mix(originalTexel.rgb,still,band*closeLip);
+            float oval=length(vec2(x/.031,(h-1.463)/(.013+.015*mood.z)));
+            vec3 inside=mix(vec3(.885,.442,.404),vec3(.361,.124,.117),smoothstep(1.441,1.459,h));
+            vec3 outer=mix(vec3(1.,.813,.726),lipColor,1.-smoothstep(.93,1.44,oval));
+            vec3 surprised=mix(inside,outer,smoothstep(.77,1.02,oval));
+            originalTexel.rgb=mix(originalTexel.rgb,surprised,band*emotion.x);
+          }else{
+            vec2 eye=vec2((x-.084)*23.,(h-1.58)*41.);
+            float cheek=1.-smoothstep(.17,1.,length((vec2(x,h)-vec2(.124,1.535))*vec2(17.,34.)));
+            originalTexel.rgb+=vec3(.041,-.064,-.046)*mood.y*cheek;
+            if(mood.x>.001){
+              float a=eye.x*eye.x;
+              float extent=1.-smoothstep(1.01,1.25,abs(eye.x));
+              float lid=mix(1.15-.85*a,mix(-.34+.28*a,.23-.60*a,emotion.w),mood.x);
+              float area=extent*(1.-smoothstep(.94,1.32,abs(eye.y)))*smoothstep(.0,.18,mood.x);
+              float cover=max(smoothstep(lid-.17,lid+.012,eye.y),smoothstep(.67,.91,mood.x));
+              vec3 skin=mix(vec3(.965,.758,.685),vec3(1.,.873,.80),.48+.30*eye.y);
+              originalTexel.rgb=mix(originalTexel.rgb,skin,area*cover);
+              float lash=(1.-smoothstep(.049,.17,abs(eye.y-lid)))*(1.-smoothstep(.71,1.05,abs(eye.x)));
+              originalTexel.rgb=mix(originalTexel.rgb,vec3(.198,.102,.089),lash*area*smoothstep(.27,.55,mood.x));
+            }
           }
         }
       `);
@@ -82,7 +114,6 @@ const islandTraveller=(()=>{
     const rot=new Quat(),tmp=new Quat(),angles=new Euler(),identity=new Quat();
     const v0=new Vec(),v1=new Vec(),v2=new Vec(),v3=new Vec(),target=new Vec(),pole=new Vec();
     const F=new Vec(),W=new Vec();
-    const face={value:new Vec(0,0,0)};
     const turn=(q,x,y,z)=>q.setFromEuler(angles.set(x,y,z,'YXZ'));
     const legs=[-1,1].map(s=>{
       const side=s===1?'Left':'Right',tag=s===1?'L':'R';
@@ -483,10 +514,6 @@ const islandTraveller=(()=>{
       prior=mode;
       chest.q.multiply(turn(rot,0,.064*yawSpring,.056*yawSpring));
       head.q.multiply(turn(rot,.04*move,.123*yawSpring,-.084*yawSpring));
-      const blink=1-clamp(j.eyes.scale.y);
-      const blinkTime=ease((blink-.024)/.875);
-      face.value.set(max(blinkTime,mix.sleep),clamp(.18+wave+.85*mix.dance+.9*mix.hug+.69*mix.pet+.32*curious+.31*move),
-        clamp(mix.eat*(.61+.39*sin(6*t))+(spot==='tea'||spot==='dinner'||spot==='supper'?.5+.49*sin(3.57*t):0)));
       chain();
       if(a.flight)stairs(a.flight);
       else if((state.grounded||state.balloonRiding)&&!state.inWater&&!state.gliding&&!state.sittingSpot&&!state.sailing&&
@@ -511,7 +538,7 @@ const islandTraveller=(()=>{
     m.castShadow=m.receiveShadow=true;
     m.material.map.anisotropy=4;
     m.material.emissive.setHex(0x39201b);m.material.emissiveIntensity=.17;
-    expression(m.material,face);
+    expression(m.material,GirlFace.mood,window.islandGear?.colors,GirlFace.emotion);
     // Prepare off-stage. A failed load or a model with a stale skeleton must
     // leave the existing controller, accessories and visible mesh intact.
     tick(oceanUniforms.uTime.value,1/60);

@@ -394,13 +394,13 @@ photoFilterBtn.addEventListener('click', () => {
         canvas.style.filter = pf.css;
         photoFilterBtn.textContent = `🎨 濾鏡：${pf.name}`;
       });
-function setPhotoMode(active) {
+function setPhotoMode(active,groupShot=false) {
         if (active) {
           state.photosTaken = (state.photosTaken || 0) + 1;
           saveJournalProgress();
         }
         document.body.classList.toggle('photo-mode', active);
-        if(window.ParkFamily)ParkFamily.frame(active);
+        if(window.ParkFamily)ParkFamily.frame(active,groupShot);
         photoFilterBtn.style.display = active ? 'block' : 'none';
         if (active) {
           mapModal.classList.remove('open');

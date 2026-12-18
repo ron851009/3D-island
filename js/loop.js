@@ -1253,6 +1253,7 @@ function animate(now) {
         if(state.started){VillaLife.tick(elapsed,dt);islandFamily.update(elapsed,dt);VillaLife.pose(elapsed,dt);familyRig.update(elapsed,dt)}
         if(state.started)DreamMarket.tick(elapsed,dt);
         if(islandTraveller.live)islandTraveller.live.tick(elapsed,dt);
+        if(littleGirl&&state.started)GirlFace.tick(littleGirl,elapsed,dt,!!islandTraveller.live);
 
         // V28: Update Pooled Footprints, Glider Wind Streaks & Ambient Sunset Breeze Motes
         for (let i = 0; i < footprintPool.length; i++) {

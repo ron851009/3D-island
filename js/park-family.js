@@ -4,19 +4,22 @@
 const ParkFamily=window.ParkFamily=(()=>{
   const {sin,cos}=Math,spot=new THREE.Vector3(),dir=new THREE.Vector3();
   const picture=document.getElementById('star-picture');
-  let portrait=false,posing=false;
-  function frame(active){
-    if(!active){portrait=false;posing=false}
+  let posing=false;
+  function frame(active,groupShot){
+    // A lawn portrait belongs to one explicit photo session. The saved
+    // ride invitation must never recruit people just for crossing the lawn.
+    posing=!!(active&&groupShot);
     picture.hidden=!(active&&DreamMarket.total()===5&&!state.market.family.noFrame);
   }
   function arrange(group,t,dt,follow){
     const trip=StarRides.active,flight=state.balloonRiding,wheel=state.ferrisRiding;
-    const p=state.pos,atLawn=(p.x-160)**2+(p.z+65.5)**2<4.72**2&&state.grounded&&!state.inWater;
-    const all=state.market.family.go||portrait;
-    if(!(trip||wheel||flight||atLawn&&all)||!all&&!follow||state.inHouse||state.buildMode||islandFete.active){
-      posing=false;return false;
-    }
-    const yaw=portrait?-.21:state.facing;
+    const p=state.pos,riding=trip||wheel||flight;
+    if(posing&&(riding||!state.grounded||state.inWater||(p.x-160)**2+(p.z+65.5)**2>=4.72**2))posing=false;
+    if(state.inHouse||state.buildMode||islandFete.active){posing=false;return false}
+    if(!riding&&!posing)return false;
+    const all=posing||state.market.family.go;
+    if(!all&&!follow)return false;
+    const yaw=posing?-.21:state.facing;
     function put(a,x,y,z,angle,mode){
       a.mesh.position.set(x,y,z);a.mesh.rotation.y=angle;a.mesh.visible=true;
       a.mode=mode;a.trip='park';a.stuck=0;
@@ -40,12 +43,11 @@ const ParkFamily=window.ParkFamily=(()=>{
       }else{
         const x=dog?.66:side*1.006,z=dog?.478:-.417;
         const u=p.x+x*cos(yaw)+z*sin(yaw),v=p.z+z*cos(yaw)-x*sin(yaw);
-        put(a,u,getWalkableHeight(u,v),v,yaw-x*.191,dog?'sit':portrait?'wave':'idle');
+        put(a,u,getWalkableHeight(u,v),v,yaw-x*.191,dog?'sit':'wave');
       }
     }
-    posing=portrait&&atLawn;
     if(posing){playerGroup.rotation.y=yaw;state.facing=yaw}
     return true;
   }
-  return {frame,arrange,photo(){portrait=true},get posing(){return posing}};
+  return {frame,arrange,get posing(){return posing}};
 })();

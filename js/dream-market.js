@@ -263,13 +263,13 @@ const DreamMarket=window.DreamMarket=(()=>{
     button('回遊園袋',bagPage);
   }
   function goFamily(){
-    page('一起去星潮',m.family.go?'全家同遊已開啟。家人會在設施和合照草坪集合，離園後恢復原本的同行設定。':'邀請爸爸、媽媽和熊熊一起搭設施。也能從家人選單單獨邀請一位同行。');
+    page('一起去星潮',m.family.go?'全家同遊已開啟。搭設施時全家集合，下來後恢復原本的同行安排。想合照時，點「去草坪拍全家福」。':'邀請爸爸、媽媽和熊熊一起搭設施。也能從家人選單單獨邀請一位同行。');
     button(m.family.go?'結束全家同遊':'邀請全家同遊',()=>{if(use(()=>m.family.go=!m.family.go))goFamily()},true);
     button('去草坪拍全家福',()=>{
       if(!free55())return;
       if(trip(160,-65.5)){
         state.camYaw=-.21;state.camPitch=.093;state.facing=-.21;state._smoothCamTarget=null;
-        ParkFamily.photo();setPhotoMode(true);
+        setPhotoMode(true,true);
       }
     });
     if(total()===5)button(m.family.noFrame?'開啟星潮合照框':'關閉星潮合照框',()=>{if(use(()=>m.family.noFrame=!m.family.noFrame))goFamily()});

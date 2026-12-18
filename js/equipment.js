@@ -215,7 +215,7 @@ window.islandGear=(()=>{
       v.setXYZ(i*2,x-w,y,z+.027);v.setXYZ(i*2+1,x+w,y,z-.027)
     }
     cape.geometry.computeVertexNormals();actor.add(cape);
-    const colors=propColors(),mood={value:new THREE.Vector3(0,.32,0)};
+    const colors=propColors(),mood={value:new THREE.Vector3(0,.78,.48)};
     return {scene,cam,actor,colors,mood,cape,pin:makePin(),mesh:null}
   }
   function fitPortrait(p){
