@@ -21,6 +21,17 @@ const islandPerf = (() => {
   // Count active time per mode, independent of the 7,200-frame detail window.
   // Keep each frame whole, including any hitch at the boundary. A bounded
   // histogram lets long sessions retain a touch P95 without sorting in play.
+  // While monitoring, sample only Three's CPU-side counters, at most
+  // once a second in a segment. Never query GPU memory or block on a fence.
+  function sampleResources(s){
+    const info=renderer.info,m=info?.memory;
+    if(!Number.isFinite(m?.geometries)||!Number.isFinite(m?.textures))return;
+    const r=s.resources||(s.resources={geometries:0,textures:0,programs:0});
+    r.g=m.geometries;r.t=m.textures;r.p=info.programs?.length;
+    r.geometries=Math.max(r.geometries,r.g);
+    r.textures=Math.max(r.textures,r.t);
+    if(Number.isFinite(r.p))r.programs=Math.max(r.programs,r.p);
+  }
   function addSegmentFrame(g) {
     const history = g.segments;
     let s = history[history.length - 1];
@@ -33,6 +44,10 @@ const islandPerf = (() => {
     g.total += frame.gap;
     s.ms += frame.gap;
     s.n++;
+    if(s.n===1||s.ms>=s.nextSample){
+      sampleResources(s);
+      s.nextSample=s.ms+1000;
+    }
     if (frame.gap > 33.3) s.slow++;
     s.calls += frame.calls;
     s.triangles += frame.triangles;
@@ -64,12 +79,16 @@ const islandPerf = (() => {
         lines.push([name + s.id, (s.ms / 1000).toFixed(1), (1000 * s.n / s.ms).toFixed(1),
           (100 * s.slow / s.n).toFixed(1) + '%', s.touches, p95,
           Math.round(s.calls / s.n), Math.round(s.triangles / s.n)].join(' ｜ '));
+        const r=s.resources;
+        if(r)lines.push('　資源數量（最近／峰值） 幾何 '+r.g+'／'+r.geometries+
+          '，紋理 '+r.t+'／'+r.textures+(Number.isFinite(r.p)?'，著色程式 '+r.p+'／'+r.programs:''));
         if(s.touches||s.sailed)lines.push('　同幀多次滑動 '+s.batches+' 幀，接收前 ≥100ms '+s.stale+
           ' 幀，接收後至送繪 ≥100ms '+s.appSlow+' 幀'+
           (s.sailed?'，航行 '+s.sailed+' 幀，間隔 >50ms '+s.sailSlow+' 幀，最長 '+s.sailMax.toFixed(1)+'ms':''));
       }
     }
     if (lines.length) lines.unshift('各組最近 20 段，每段約 60 秒，不含暫停，末段可不足 60 秒。',
+      '資源約每秒取樣一次，為各段物件數，非記憶體用量。請在同地點、同視角比較。',
       '段次 ｜ 秒 ｜ FPS ｜ 超過 33.3 ms ｜ 觸控幀 ｜ 觸控→送繪 P95 ms（無條件進位） ｜ 每幀繪製 ｜ 每幀三角形');
     return lines;
   }
@@ -240,7 +259,7 @@ const islandPerf = (() => {
     byId('env').textContent = config.env;
     byId('rows').innerHTML = labels.map((label,i) =>
       '<tr><th scope="row">' + label + '</th><td>' + a[i] + '</td><td>' + b[i] + '</td></tr>').join('');
-    byId('text').value = ['夕陽燈塔島 V6.10.42 · A 原版 / B 輕盈', config.env,
+    byId('text').value = ['夕陽燈塔島 V6.10.43 · A 原版 / B 輕盈', config.env,
       '天色 ' + config.sky + ' · 天氣 ' + config.weather, ...labels.map((label,i) => label + '  ' + a[i] + ' / ' + b[i]),
       '自動待機與省電的 30 FPS 可能計入超過 33.3 ms，測原速可在選單切換。',
       '主表各組保留最近 7,200 幀。觸控採每幀首筆滑動，接收前含事件時間戳與派送差異。另列末筆供比對。接收→送繪直接計時，不含實際顯示。各項 P95 不能相加。',
