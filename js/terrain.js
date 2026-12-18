@@ -250,7 +250,7 @@ const harborPier = {
 const springDeck = {x:-142.8,z:142.2,rot:-.68,hx:2.1,hz:1.4,top:8.73};
 const teaDeck = {x:-12,z:166,y:2.4,half:4.8,thickness:.45,centerY:.22};
 // Collision queries can run before rides.js mounts the wheel.
-const wheelBase={x:110,z:-44,yaw:-.35};
+const wheelBase={x:163,z:-80.5,yaw:-.35};
 wheelBase.y=getTerrainHeight(wheelBase.x,wheelBase.z);
 // The same centreline drives the planks, handrails, and walking surface.
 // Both long crossings reach 9 m inland from their former offshore starts.

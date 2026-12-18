@@ -2,7 +2,7 @@
 // Distances are world units along the same closed, graded spline as the rails.
 // The objects that hold physics and seat anchors survive delayed artwork.
 const IslandRail = (() => {
-  const names = ['海灣村莊車站','海景私宅庭院站','夕陽嘉年華車站'];
+  const names = ['海灣村莊車站','海景私宅庭院站','夢想市集站'];
   // Arc-length fraction: 10 m beyond the old .820 stop on the 639 m loop.
   const homeT=.83565;
   const sites = [['Village',.998,4.08],['Home',homeT,3.65],['Carnival',.2332,3.78]];

@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.10.48 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.10.49 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
@@ -25,7 +25,7 @@
 <script defer src="./js/storage.js?v=e868bd1dd987"></script>
 <script defer src="./js/soundscape.js?v=757af87873aa"></script>
 <script defer src="./js/audio.js?v=732720e74089"></script>
-<script defer src="./js/terrain.js?v=a2227b0e0f06"></script>
+<script defer src="./js/terrain.js?v=398634eb9044"></script>
 <script defer src="./js/water.js?v=86dfe0924dc6"></script>
 <script defer src="./js/scene.js?v=44e037b1f84d"></script>
 <script defer src="./js/creature-joints.js?v=4103ce0b7d4e"></script>
@@ -41,9 +41,9 @@
 <script defer src="./js/regions.js?v=e4e3c4cba5ae"></script>
 <script defer src="./js/ocean.js?v=a6dc89ac6002"></script>
 <script defer src="./js/railway-track.js?v=e783b69a119c"></script>
-<script defer src="./js/railway.js?v=52deccabdec6"></script>
+<script defer src="./js/railway.js?v=eacda08ec03c"></script>
 <script defer src="./js/tide-art.js?v=2241778e387b"></script>
-<script defer src="./js/rides.js?v=0806ab596709"></script>
+<script defer src="./js/rides.js?v=81a4310ea4f3"></script>
 <script defer src="./js/family-art.js?v=5151d0ada04d"></script>
 <script defer src="./js/family-motion.js?v=19e925388784"></script>
 <script defer src="./js/character.js?v=fc3a8d26f760"></script>
@@ -52,8 +52,8 @@
 <script defer src="./js/journal.js?v=2bf36b64525f"></script>
 <script defer src="./js/housing.js?v=f46a91c52e3b"></script>
 <script defer src="./js/villa.js?v=3143e6d3e62c"></script>
-<script defer src="./js/ui.js?v=e4571d8aaa2a"></script>
-<script defer src="./js/map.js?v=c84adc3468e8"></script>
+<script defer src="./js/ui.js?v=41abbb9092b6"></script>
+<script defer src="./js/map.js?v=15cb0f79263e"></script>
 <script defer src="./js/sky.js?v=b39317d5230e"></script>
 <script defer src="./js/gardens.js?v=2862093b7bea"></script>
 <script defer src="./js/deer.js?v=86ecbf6d11db"></script>
@@ -64,11 +64,11 @@
 <script defer src="./js/animal-rigs.js?v=d48556d882de"></script>
 <script defer src="./js/animals.js?v=479249ce2d08"></script>
 <script defer src="./js/power.js?v=2fc17be522e6"></script>
-<script defer src="./js/loop.js?v=2bb465fc4cee"></script>
+<script defer src="./js/loop.js?v=a369b613bb6c"></script>
 <script defer src="./js/physics.js?v=0111aa8ccea5"></script>
 <script defer src="./js/camera.js?v=9648d8765cab"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=2a47f8c9225c"></script>
+<script defer src="./js/perf.js?v=92b21c80e2f5"></script>
 <script defer src="./js/visibility.js?v=8fe27282d481"></script>
 <script defer src="./js/villa-art.js?v=0524feb7f539"></script>
 <script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=fbb34595916d"></script>
@@ -83,12 +83,12 @@
 <script defer src="./js/footpaths.js?v=5558f95d157c"></script>
 <script defer src="./js/hideaways.js?v=58e566105fcc"></script>
 <script defer src="./js/postcards.js?v=ee90494cb79d"></script>
-<script defer src="./js/commissions.js?v=2b166c5e2fea"></script>
+<script defer src="./js/commissions.js?v=33c5cb589897"></script>
 <script defer src="./js/fete-art.js?v=017bc5c30a28"></script>
-<script defer src="./js/fete.js?v=00d1c870a594"></script>
+<script defer src="./js/fete.js?v=a66bb17d7604"></script>
 <script defer src="./js/post-office.js?v=67e027755de3"></script>
 <script defer src="./js/debug.js?v=161001ebb7f5"></script>
-<script defer src="./js/starlawn.js?v=42e85a3ecf40"></script>
+<script defer src="./js/starlawn.js?v=8d02bed10573"></script>
 <script defer src="./js/quick-menu.js?v=5729ff1a548a"></script>
 </head>
 <body>
@@ -128,9 +128,9 @@
           });
         })();
       </script>
-      <p>踏上金色黃昏的 12 座療癒群島：搭乘海濱夕陽摩天輪、隨時按 🔨 親手佈置你的專屬海灣家園、搭熱氣球登雲端浮空島，或打開地圖一鍵暢遊溫泉與水母星光灣！</p>
+      <p>踏上金色黃昏的 療癒群島：搭乘海濱夕陽摩天輪、隨時按 🔨 親手佈置你的專屬海灣家園、搭熱氣球登雲端浮空島，或打開地圖一鍵暢遊溫泉與水母星光灣！</p>
       <div class="tips-grid">
-        <div class="tip-item"><strong>🎡 摩天輪 & 🔨 自由佈置</strong>從地圖前往夕陽嘉年華搭摩天輪，也能到別墅佈置家具</div>
+        <div class="tip-item"><strong>🎡 摩天輪 & 🔨 自由佈置</strong>穿過夢想市集，到星潮遊樂島搭摩天輪，也能到別墅佈置家具</div>
         <div class="tip-item"><strong>🗺️ 12 島一鍵傳送</strong>點開地圖直接瞬移溫泉、茶屋、水母灣與浮空島</div>
         <div class="tip-item"><strong>🎈 熱氣球 / 滑翔</strong>二段跳展翼滑翔，極光星空與動態天氣隨心切換</div>
         <div class="tip-item"><strong>🎣 海釣 / 農園 / 音階琴</strong>釣魚撈漂流瓶、餵小動物結伴、踩出五聲音階</div>

@@ -305,10 +305,7 @@ function animate(now) {
           }
 
           // V23.1: Update Ferris Wheel rotation BEFORE syncing seated rider (zero 1-frame lag!)
-          ferrisWheelPivot.rotation.z -= dt * 0.24;
-          for (let i = 0; i < ferrisGondolas.length; i++) {
-            ferrisGondolas[i].rotation.z = -ferrisWheelPivot.rotation.z;
-          }
+          turnWheel(dt);
 
           IslandRail.update(dt);
 
@@ -1208,10 +1205,7 @@ function animate(now) {
           updateCompass();
         } else {
           // Gentle scenic orbit + Ferris wheel spin on title screen
-          ferrisWheelPivot.rotation.z -= dt * 0.24;
-          for (let i = 0; i < ferrisGondolas.length; i++) {
-            ferrisGondolas[i].rotation.z = -ferrisWheelPivot.rotation.z;
-          }
+          turnWheel(dt);
           state.camYaw = elapsed * 0.14;
         }
 

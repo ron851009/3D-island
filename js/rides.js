@@ -5,6 +5,15 @@ const ferrisHubY = 13.33;
 const ferrisGroup = new THREE.Group();
 const ferrisWheelPivot = new THREE.Group();
 const ferrisGondolas = [];
+let wheelPhase=0;
+function turnWheel(dt){
+  wheelPhase=(wheelPhase-dt*.24)%(2*Math.PI);
+  const show=state.ferrisRiding || (camera.position.x-ferrisX)**2+(camera.position.z-ferrisZ)**2 < (scene.fog?.far||360)**2+14000;
+  ferrisGroup.visible=show;
+  if(!show)return;
+  ferrisWheelPivot.rotation.z=wheelPhase;
+  for(const car of ferrisGondolas)car.rotation.z=-wheelPhase;
+}
 // Each set shares a parent, geometry, opaque material and lighting flags.
 const ornamentBatches=[];
 function ornamentSet(){
@@ -139,6 +148,17 @@ function ornamentSet(){
           ferrisWheelPivot.add(gPivot);
           ferrisGondolas.push(gPivot);
         }
+        for(const r of [.085,.095]){
+          const spokes=ferrisWheelPivot.children.filter(o=>o.geometry?.type==='CylinderGeometry'&&o.geometry.parameters.radiusTop===r);
+          const packed=new THREE.InstancedMesh(spokes[0].geometry,spokes[0].material,spokes.length);
+          for(const [i,o] of spokes.entries()){
+            o.updateMatrix();packed.setMatrixAt(i,o.matrix);ferrisWheelPivot.remove(o);
+          }
+          packed.geometry.computeBoundingSphere();
+          packed.geometry.boundingSphere.center.set(0,0,0);
+          packed.geometry.boundingSphere.radius=11;
+          ferrisWheelPivot.add(packed);
+        }
         ferrisGroup.add(ferrisWheelPivot);
         scene.add(ferrisGroup);
         {
@@ -194,7 +214,7 @@ function ornamentSet(){
           for(const part of archG.children)registerVistaOccluder(part,false,.17);
           scene.add(archG);
 
-          [[97.5, -49, 0.4, coralMat], [104, -31, -0.8, tealMat]].forEach(([sx, sz, rotY, awnMat]) => {
+          [[100,-50,.76,coralMat],[108.6,-28.6,-3.08,tealMat]].forEach(([sx, sz, rotY, awnMat]) => {
             const sy = getTerrainHeight(sx, sz);
             const sg = new THREE.Group();
             sg.position.set(sx, sy, sz);
@@ -217,8 +237,8 @@ function ornamentSet(){
             colliders.push({type:'box',x:sx,z:sz,hx:1.57,hz:.92,rot:rotY,h:3.05});
           });
 
-          addScenicBench(118,-34,1.1,'嘉年華觀海席');
-          restSpots[restSpots.length-1].label='🪑 坐看嘉年華海景與摩天輪';
+          addScenicBench(118,-34,1.1,'市集觀海席');
+          restSpots[restSpots.length-1].label='🪑 坐看夢想市集的海景';
         }
 
         // Oceanview lawn. Keep the view from the front gate to the porch open.

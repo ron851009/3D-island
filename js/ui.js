@@ -619,7 +619,7 @@ const NPC_QUESTS = [
         {
           npcId: 'teahost', npcName: '茶屋老闆娘', icon: '🚂', title: '環島慢旅的見聞', reward: 110,
           desc: '搭乘 1 次環島觀光小火車或海濱夕陽摩天輪。',
-          askLine: '「聽說本島最近多了環島小火車跟嘉年華摩天輪！去搭一次回來跟我分享風景，送你 110 貝殼幣喔！」',
+          askLine: '「聽說本島最近多了環島小火車跟星潮遊樂島的摩天輪！去搭一次回來跟我分享風景，送你 110 貝殼幣喔！」',
           doneLine: '「聽你說得我都想去搭一趟了！這 110 貝殼幣請收下，隨時歡迎回來喝杯桂花茶。」',
           progress: () => ({ cur: (state.trainRidden || state.ferrisRidden) ? 1 : 0, goal: 1 })
         }
@@ -688,6 +688,7 @@ function teleportToSpot(name, x, z, fixedY, stampId) {
           state.facing=state.camYaw+Math.PI;
           state.camPitch=stampId==='starship' ? .048 : .23;
         }
+        if(stampId==='carnival'){state.camYaw=-.95;state.camPitch=.17;state.facing=state.camYaw+Math.PI}
         if(stampId==='starpark'){state.camYaw=-.43;state.camPitch=.17;state.facing=state.camYaw+Math.PI}
         const skyArrival55=ty>32 && Math.hypot(x-SKY_ISLAND_X,z-SKY_ISLAND_Z)<14.3;
         if (skyArrival55 && ty>=SKY_ISLAND_Y-.1) recordWish('sky');
@@ -713,7 +714,7 @@ function populateMapTeleports() {
         if (!mapTpGridEl) return;
         mapTpGridEl.innerHTML = '';
         const spots = [
-          { icon: '🎡', name: '夕陽摩天輪嘉年華', x: 102, z: -38, fixedY: undefined, id: 'carnival' },
+          { icon: '🏮', name: '夢想市集', x: 102, z: -38, fixedY: undefined, id: 'carnival' },
           { icon: '🏡', name: '海景別墅・前庭', x: -88, z: 86, fixedY: undefined, id: 'hometerrace' },
           { icon: '🏠', name: '海景別墅・玄關', x: INTERIOR_X, z: INTERIOR_Z + 3.6, fixedY: INTERIOR_Y, id: 'homeindoor' },
           { icon: '🚢', name: '每日星光商船', x: 37, z: 55, fixedY: undefined, id: 'starship' },
@@ -871,7 +872,7 @@ const ISLAND_STAMPS = [
         { id: 'teahouse', name: '漂浮燈籠水上茶屋', icon: '🏮', x: -12, z: 166, r: 30, poem: '荷花水燈環繞的靜謐茶亭，可放飛許願天燈。' },
         { id: 'skyisland', name: '雲端浮空島', icon: '🎈', x: -48, z: 44, r: 15, fixedY: 44.8, poem: '搭乘紅白熱氣球抵達的高空聖域，可一躍滑翔俯瞰整片群島。' },
         { id: 'jellyfish', name: '發光水母灣', icon: '🪼', x: 142, z: 134, r: 32, poem: '沉沒古老石門間飄浮著十二隻夢幻發光水母的東南秘境。' },
-        { id: 'carnival', name: '夕陽嘉年華離島', icon: '🎡', x: 102, z: -38, r: 26, poem: '跨過海濱木棧橋就能抵達的摩天輪與節慶攤位半島。' },
+        { id: 'carnival', name: '夢想市集', icon: '🏮', x: 102, z: -38, r: 26, poem: '暖燈下的手作小攤與海灣煙火，過橋可達星潮遊樂島。' },
         { id: 'hometerrace', name: '海景別墅', icon: '🏡', x: -93, z: 85, r: 29, poem: '木梯通往星光陽台，後門外是有花香的院子。' }
       ];
 populateMapTeleports();

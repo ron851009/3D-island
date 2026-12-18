@@ -134,7 +134,7 @@ const islandPost=window.islandPost=(()=>{
     }
     switch(k){
       case 'shell':return point(nearest(beachShells,s=>!s.collected),'夕陽貝殼');
-      case 'wheel':return point({x:ferrisX-2,z:ferrisZ+4},'摩天輪','carnival');
+      case 'wheel':return point({x:ferrisX-2,z:ferrisZ+4},'摩天輪','starpark');
       case 'train':return point(window.__trainStations[0],'小火車站','train');
       case 'balloon':return point({x:balloonBaseX,z:balloonBaseZ},'熱氣球');
       case 'stone':return point(skyPads[0],'音階石','skyisland',SKY_ISLAND_Y);
