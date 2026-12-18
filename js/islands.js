@@ -316,7 +316,7 @@ const pumpkinMat = new THREE.MeshStandardMaterial({ color: 0xe67222, roughness: 
 const cropTypes = ['sunflower', 'wheat', 'pumpkin', 'sunflower', 'pumpkin', 'wheat'];
 const cropLabels = { sunflower: '向日葵', wheat: '黃金小麥', pumpkin: '甜南瓜' };
 let savedFarm = null;
-try { savedFarm = JSON.parse(trialStorage.getItem('sunset_island_farm_v1') || 'null'); } catch (e) {}
+try { savedFarm = JSON.parse(trialStorage.getItem(FARM_KEY) || 'null'); } catch (e) {}
 let totalHarvested = (savedFarm && typeof savedFarm.harvested === 'number') ? savedFarm.harvested : 0;
 let cropSnacks = (savedFarm && typeof savedFarm.snacks === 'number') ? savedFarm.snacks : 0;
 const farmPlots = [];
@@ -646,18 +646,11 @@ function buyUpgrade(id) {
         const lv = v43Upgrades[id] || 0;
         if (lv >= def.maxLv) return false;
         const cost = def.costs[lv];
-        if ((state.shellCoins || 0) < cost) {
-          showToast(`🪙 貝殼幣不足（需要 ${cost} 🪙）`, 2200);
-          return false;
-        }
-        state.shellCoins -= cost;
-        v43Upgrades[id] = lv + 1;
-        saveUpgrades();
-        saveJournalProgress();
-        updateCoinUI();
+        if(!checkout(cost,{upgrade:id}))return false;
+        IslandPack.receipt({title:'升級成功',name:def.icon+' '+def.name,price:cost,tab:'tools',ids:[id],
+          detail:'Lv.'+lv+' → Lv.'+(lv+1)+'，能力已永久生效。'});
         if (id === 'aquarium' && window.__bayAquarium) window.__bayAquarium.sync();
         audio.playShardCollect(5);
-        showToast(`🛠️ 「${def.name}」升級至 Lv.${lv + 1}！能力已永久生效`, 2800);
         renderShop();
         return true;
       }

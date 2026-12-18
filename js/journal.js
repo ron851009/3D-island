@@ -33,6 +33,8 @@ function updateCoinUI() {
         const val = Math.max(0, Math.floor(state.shellCoins || 0));
         if (coinCountEl) coinCountEl.textContent = `🪙 ${val}`;
         if (shopCoinBalEl) shopCoinBalEl.textContent = String(val);
+        if (merchCoinBalEl) merchCoinBalEl.textContent = String(val);
+        if (cookCoinBalEl) cookCoinBalEl.textContent = String(val);
       }
 function awardShellCoins(amount, reasonText) {
         if (!amount || amount <= 0) return;
@@ -105,7 +107,7 @@ function advanceRocket(fw,dt) {
         fw.mesh.position.y=y+step*(1-drag);
         fw.vy*=drag;
       }
-function launchFireworksSalvo(celebration=false) {
+function launchFireworksSalvo(celebration=false,announce=true) {
         const fxBase = state.pos.x + Math.sin(state.facing) * 14;
         const fzBase = state.pos.z + Math.cos(state.facing) * 14;
         for (let k = 0; k < 3; k++) {
@@ -125,7 +127,7 @@ function launchFireworksSalvo(celebration=false) {
         recordWish('skyshow');
         unlockAchievement('firework_night');
         saveJournalProgress();
-        showToast('🎆 璀璨夕陽煙火升空囉！', 2600);
+        if(announce)showToast('🎆 璀璨夕陽煙火升空囉！', 2600);
       }
 const journalBtn = document.getElementById('journal-btn');
 const journalModal = document.getElementById('journal-modal');

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>夢之島｜背包與購買提示測試</title>
+<style>
+body{margin:16px auto;max-width:874px;padding:0 10px;background:#fbf6eb;color:#243e39;font:15px/1.5 system-ui,sans-serif}
+h1{font-size:19px}p{white-space:pre-wrap}button{background:#28565a;color:white;border:0;border-radius:20px;padding:9px 16px;margin:0 4px 12px 0;font:inherit}
+iframe{display:block;border:0;transform-origin:top left;border-radius:12px}section{overflow:hidden}
+</style></head><body>
+<h1>夢之島｜背包與購買提示測試</h1>
+<p id="status">正在檢查版面…</p>
+<button id="portrait">直式</button><button id="landscape">橫式</button><button id="receipt">購買提示</button><button id="bag">查看背包</button>
+<section></section>
+<script type="module">
+// Only mount the game's receipt and inventory with sample data. No WebGL or storage.
+const out=document.getElementById('status'),stage=document.querySelector('section');
+async function test(){
+  const url=new URL('../',location.href),v=new URLSearchParams(location.search).get('game');
+  url.searchParams.set('v',/^\d+(\.\d+)+$/.test(v)?v:Date.now());
+  const page=new DOMParser().parseFromString(await (await fetch(url,{cache:'no-store'})).text(),'text/html');
+  if(!page.getElementById('pack-dialog'))throw Error(page.title+' 尚未更新，請稍後重試。');
+  const frame=document.createElement('iframe'),loaded=new Promise(r=>frame.onload=r);
+  frame.title='背包示範畫面';
+  const css=[...page.querySelectorAll('link[rel=stylesheet]')].map(n=>n.outerHTML).join('');
+  const script=id=>{
+    const tag=page.querySelector('script[src^="./js/'+id+'.js?"]');
+    tag.removeAttribute('defer');
+    return tag.outerHTML;
+  };
+  const html=['backpack-btn','merchant-modal','shop-modal','pack-dialog'].map(id=>page.getElementById(id).outerHTML).join('');
+  frame.srcdoc='<!doctype html><html lang="zh-Hant"><head><base href="../">'+css+'</head><body>'+html+
+    '<script>const input={},state={market:{stock:{waffle:2}},dishBag:{},shellCoins:1836,ownedShopItems:{piano:true}};'+
+    'const closeMenuDropdown=()=>{},cancelIslandTouches=()=>{},wakeView=()=>{},cropSnacks=14;'+
+    'const SHOP_ITEMS=[],MERCHANT_POOL=[{id:"piano",name:"夕陽三角鋼琴（隨處可彈）",icon:"🎹",buildId:"piano"}];'+
+    'const MarketCraft={menu:[["waffle",0,"鯨魚雞蛋糕",12,"food"]]},WORKSHOP_DEFS=[{id:"rod",icon:"🎣",name:"星光傳說釣竿",maxLv:3}],v43Upgrades={rod:1};<\/script>'+
+    script('market-ledger')+script('backpack')+
+    '<script>for(const r of COOK_RECIPES)state.dishBag[r.id]=2;window.sample=IslandPack;<\/script></body></html>';
+  stage.append(frame);await loaded;
+  const d=frame.contentDocument,by=id=>d.getElementById(id),pack=frame.contentWindow.sample;
+  if(!pack)throw Error('背包程式未載入');
+  const dialog=by('pack-dialog'),merchant=by('merchant-modal'),shop=by('shop-modal');
+  by('backpack-btn').hidden=true;
+  by('merch-coin-bal').textContent=by('shop-coin-bal').textContent='1836';
+  by('merchant-body').innerHTML='<div class="shop-item"><b>🍱 星光野餐補給組</b><div class="pack-stock">背包｜點心 14 份 ・ 便當 2 份</div><div class="shop-item-foot"><span class="shop-price">🪙 45 貝殼幣</span><button class="shop-buy-btn">商船購買</button></div></div>';
+  function dismiss(){
+    if(pack.busy)by(by('pack-receipt').hidden?'pack-close':'pack-ok').click();
+  }
+  function receipt(){
+    dismiss();
+    pack.receipt({name:'🍱 星光野餐補給組',detail:'向日葵點心 +4（共 14 份）\n夢之島野餐便當 +1（共 2 份）',price:45,tab:'food',ids:['snacks','bento']});
+  }
+  d.querySelector('.shop-buy-btn').onclick=receipt;
+  const rect=e=>e.getBoundingClientRect(),errors=[];
+  let count=0;
+  const fit=(w,h,top,side)=>{
+    frame.width=w;frame.height=h;
+    for(const [edge,n] of Object.entries({top,left:side,right:side,bottom:top?34:side?21:0}))
+      d.documentElement.style.setProperty('--island-'+edge,n+'px');
+  };
+  await d.fonts.ready;
+  for(const [a,b,n] of [[320,568,0],[375,667,0],[375,812,44],[390,844,47],[393,852,59],[402,874,62],[430,932,59],[440,956,62],[768,1024,24]]){
+    for(const rotate of [false,true,false]){
+      const [w,h,top,side]=rotate?[b,a,0,n]:[a,b,n,0];
+      fit(w,h,top,side);
+      const check=(ok,label)=>{if(!ok)errors.push(w+'×'+h+' '+label)};
+      function hit(id){
+        const e=by(id),r=rect(e);
+        check(r.width>0&&r.height>=43&&r.left>=side&&r.right<=w-side&&r.top>=top&&r.bottom<=h-(top?34:side?21:0)&&
+          e.contains(d.elementFromPoint(r.left+r.width/2,r.top+r.height/2)),id);
+      }
+      for(const [modal,id] of [[shop,'shop-pack-btn'],[merchant,'merchant-pack-btn']]){
+        modal.classList.add('open');hit(id);by(id).click();hit('pack-close');dismiss();modal.classList.remove('open');
+      }
+      merchant.classList.add('open');receipt();hit('pack-view');hit('pack-ok');
+      check(by('pack-result').scrollWidth<=by('pack-result').clientWidth,'收據寬度');
+      check(d.elementFromPoint(1,1)===dialog,'遮住底層按鈕');
+      by('pack-view').click();
+      check(d.querySelectorAll('.pack-new').length===2,'剛買的兩項補給');
+      for(const tab of ['food','market','owned','tools']){
+        hit('pack-close');hit('pack-'+tab);by('pack-'+tab).click();
+        const list=by('pack-list');list.scrollTop=list.scrollHeight;
+        check(list.clientHeight>=72&&list.scrollWidth<=list.clientWidth+1&&rect(list.lastChild).bottom<=rect(list).bottom+1,'捲動 '+tab);
+      }
+      dismiss();pack.error('還差 40 貝殼幣');hit('pack-ok');dismiss();
+      pack.receipt({name:'🏮 祈願星河天燈組',detail:'3 盞天燈陸續升空，不存入背包。',price:35,bonus:30,instant:true});
+      hit('pack-ok');dismiss();merchant.classList.remove('open');count++;
+    }
+  }
+  let upright=innerWidth<innerHeight;
+  function preview(){
+    if(upright)fit(402,874,62,0);else fit(874,402,0,62);
+    const scale=Math.min(1,stage.clientWidth/frame.clientWidth);
+    frame.style.transform='scale('+scale+')';stage.style.height=Math.ceil(frame.clientHeight*scale)+'px';
+  }
+  document.getElementById('portrait').onclick=()=>{upright=true;preview()};
+  document.getElementById('landscape').onclick=()=>{upright=false;preview()};
+  document.getElementById('receipt').onclick=receipt;
+  document.getElementById('bag').onclick=()=>{receipt();by('pack-view').click()};
+  addEventListener('resize',preview);
+  merchant.classList.add('open');preview();receipt();
+  out.textContent=page.title.split(' — ')[0]+'　'+count+' 組直橫式測試，'+errors.length+' 項異常\n'+
+    (errors.length?[...new Set(errors)].slice(0,12).join('\n'):'示範資料不讀寫遊戲存檔。');
+}
+test().catch(e=>out.textContent=e.message);
+</script></body></html>

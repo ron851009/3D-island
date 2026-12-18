@@ -201,14 +201,21 @@ const DreamMarket=window.DreamMarket=(()=>{
     button('回上一頁',bag?bagPage:browse);
   }
   function buy(it){
+    if(IslandPack.busy)return;
     refreshDay();if(!current)return;
     const s=current;
     if(!near(s)||chosen!==it||!offered(it,s.k)){close();showToast('攤位已換新貨，請再看一次。',2000);return}
-    if(state.shellCoins<it.price||(isOne(it)&&m.stock[it.id]))return;
-    if(!use(()=>{state.shellCoins-=it.price;m.stock[it.id]=(m.stock[it.id]||0)+1;dress(it)}))return;
+    if(isOne(it)&&m.stock[it.id])return IslandPack.error('這件物品已經收藏了');
+    if(state.shellCoins<it.price)return IslandPack.error('還差 '+(it.price-state.shellCoins)+' 貝殼幣');
+    if(!use(()=>{state.shellCoins-=it.price;m.stock[it.id]=(m.stock[it.id]||0)+1;dress(it)})){
+      return IslandPack.error('無法存檔，請檢查儲存空間');
+    }
+    close();
+    const where=it.kind==='home'?'可在「家園佈置」擺放。':'可在「遊園袋」取用。';
+    IslandPack.receipt({name:it.name+' +1',price:it.price,tab:'market',ids:[it.id],
+      detail:'目前持有 '+m.stock[it.id]+' 件，'+where});
     s.seller.motion.react('thanks');s.give=1.35;take=1.35;audio.playShardCollect(3);
-    close();renderBuildCatalog();
-    showToast('收到「'+it.name+'」'+(it.kind==='home'?'，可在家中佈置。':'，從「生活 › 遊園袋」取用。'),2850);
+    renderBuildCatalog();
   }
   function complete(key){if(m.work[key]===1)m.work[key]=3}
   const parkBook=[

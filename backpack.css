@@ -1,0 +1,77 @@
+/* Keep the receipt above every shop, independently of the HUD stacking context. */
+#pack-dialog {
+  display:none; position:fixed; inset:0; margin:0; z-index:120;
+  width:100%; height:100%; max-width:none; max-height:none; border:0;
+  padding:max(10px,var(--island-top,env(safe-area-inset-top,0px)))
+          max(12px,var(--island-right,env(safe-area-inset-right,0px)))
+          max(10px,var(--island-bottom,env(safe-area-inset-bottom,0px)))
+          max(12px,var(--island-left,env(safe-area-inset-left,0px)));
+  background:#130d21a6; color:#fff8ed; overflow:hidden;
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;
+  -webkit-text-size-adjust:100%; text-size-adjust:100%;
+}
+#pack-dialog::backdrop { background:transparent }
+#pack-dialog[open] { display:flex; justify-content:center; align-items:center }
+#pack-dialog [hidden] { display:none!important }
+.pack-panel {
+  display:flex; flex-direction:column; width:min(100%,420px); max-height:min(100%,565px);
+  background:linear-gradient(145deg,#433044,#261b34 74%); overflow:hidden;
+  border-radius:22px; border:1px solid #fbd19691; box-shadow:0 16px 40px #140d2373;
+  padding:12px 15px 15px; gap:10px;
+}
+.pack-head,.pack-tabs,.pack-actions,.pack-row { display:flex; gap:8px; align-items:center }
+.pack-head { flex:none }
+#pack-title { font-size:18px; color:#ffe1ac; margin-right:auto }
+#pack-balance,#pack-cost,.pack-row b { color:#ffe49f; font-size:14px; font-variant-numeric:tabular-nums }
+#pack-balance { text-align:right; min-width:0; overflow-wrap:anywhere }
+#pack-dialog button,.pack-link {
+  flex:none; min-height:44px; padding:6px 9px; border-radius:14px; border:1px solid #ffe4be38;
+  background:#ffffff0d; color:#fff8eb; font:inherit; font-weight:700; cursor:pointer; touch-action:manipulation;
+}
+#pack-dialog button:focus-visible,.pack-link:focus-visible { outline:2px solid #ffdf9f; outline-offset:-3px }
+#pack-dialog #pack-close { width:44px; border-radius:50%; background:none; border:0 }
+#pack-dialog .pack-tabs button,#pack-dialog .pack-actions button { min-width:0; flex:1; padding-inline:2px }
+#pack-dialog #pack-ok,#pack-dialog button[aria-pressed=true] {
+  background:linear-gradient(145deg,#ffe6ab,#ffb775); color:#422539; border-color:#ffedb9;
+}
+#pack-inventory,#pack-receipt { display:flex; flex-direction:column; gap:12px; min-height:0 }
+#pack-list,#pack-result { overflow:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-width:thin }
+#pack-list { display:flex; flex-direction:column; gap:5px; min-height:0 }
+.pack-row { flex:none; padding:11px 10px; border-radius:12px; background:#fff7ed0d; overflow-wrap:anywhere }
+.pack-row span:first-child { font-size:19px }
+.pack-row b { margin-left:auto; flex:none; max-width:42%; text-align:right }
+.pack-row.pack-new { background:#9af2cb21; box-shadow:inset 3px 0 #a0efce }
+#pack-list p { color:#e4d1cc; font-size:13px; padding:7px 3px }
+#pack-dialog:has(#pack-receipt:not([hidden])) #pack-title { color:#a0efce }
+#pack-dialog.pack-error #pack-title { color:#ffc799 }
+#pack-result { padding:12px 14px; border-radius:14px; background:#140d233f }
+#pack-name { font-size:17px }
+#pack-detail { color:#f7e3d4; margin:6px 0 10px; white-space:pre-line }
+#pack-cost { border-top:1px dashed #ffe3bf4f; padding-top:9px; font-weight:700 }
+#pack-dialog.pack-instant { align-items:flex-end; background:transparent }
+.pack-instant .pack-panel { gap:4px; padding:8px 14px }
+.pack-instant #pack-receipt { flex-direction:row; align-items:center; gap:8px }
+.pack-instant #pack-result { padding:0; background:none; flex:1 }
+.pack-instant #pack-detail { margin:1px 0; font-size:13px }
+.pack-instant #pack-cost { padding:0; border:0 }
+.pack-instant .pack-actions { width:68px }
+.pack-instant #pack-name { font-size:15px }
+.pack-link { margin-left:auto; font-size:14px; color:#ffe5af; white-space:nowrap }
+.pack-stock { margin-top:5px; color:#abead5; font-size:13px; font-weight:650 }
+.shop-buy-btn { min-height:44px; touch-action:manipulation }
+#merchant-modal .shop-header,#shop-modal .shop-header { gap:6px; padding:9px 12px }
+#merchant-modal .shop-title-wrap,#shop-modal .shop-title-wrap { gap:5px; min-width:0 }
+#merchant-modal .icon-btn,#shop-modal .icon-btn { flex:none }
+#merchant-body,#shop-body,#cook-body { touch-action:pan-y; overscroll-behavior:contain }
+@media(max-width:380px) {
+  .pack-panel { padding:9px 11px 12px }
+  .pack-link { padding:5px 6px }
+  #merchant-modal .shop-title,#shop-modal .shop-title { font-size:15px }
+}
+@media(max-height:430px) {
+  .pack-panel { padding:6px 12px 10px; gap:5px }
+  #pack-inventory,#pack-receipt { gap:7px }
+  #pack-result { padding:7px 10px }
+  #pack-detail { margin:3px 0 5px }
+  #pack-cost { padding-top:5px }
+}

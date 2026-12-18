@@ -32,7 +32,7 @@ function spawnParticle(pos,vel,colorHex,size,life){
   fxParticles.push(p);
 }
 const atmosphereTint=new THREE.Color();
-const vistaModalIds=['fete-book','fete-stage','gear-modal','map-modal','journal-modal','shop-modal','cook-modal','piano-modal','merchant-modal'];
+const vistaModalIds=['fete-book','fete-stage','gear-modal','map-modal','journal-modal','shop-modal','cook-modal','piano-modal','merchant-modal','pack-dialog'];
 function isVistaBarBlockedByUI(){
  if(document.body.classList.contains('photo-mode')||document.body.classList.contains('cinematic')||document.body.classList.contains('build-mode'))return true;
  if(typeof victoryScreen!=='undefined'&&victoryScreen&&victoryScreen.style.display==='flex')return true;

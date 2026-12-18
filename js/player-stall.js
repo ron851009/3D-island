@@ -126,7 +126,18 @@ const PlayerStall=(()=>{
   function decor(){
     const b=current();
     const use=(key,v)=>{
-      if(!L.decorate(b.revision,key,v)){home('變更失敗，未扣款。');return}
+      if(IslandPack.busy)return;
+      const buying=key==='style'&&!(b.unlocked&(1<<v));
+      if(!L.decorate(b.revision,key,v)){
+        home('變更失敗，未扣款。');
+        if(buying)IslandPack.error('未能購買棚架，請重新查看攤位');
+        return;
+      }
+      if(buying){
+        const [name,price]=L.styles[v];
+        IslandPack.receipt({name:'⛺ '+name,price,tab:'tools',ids:['style-'+v],
+          detail:'新棚架已啟用，以後可免費換回。'});
+      }
       decor();
     };
     page('招牌與陳列','招牌和餐架可自由調整。新棚架只需買一次，換回原款免費。');

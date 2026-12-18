@@ -1,19 +1,34 @@
 'use strict';
-const trialStorage={getItem:k=>localStorage.getItem("vista1:"+k),setItem:(k,v)=>localStorage.setItem("vista1:"+k,v)};
+const trialStorage={getItem:k=>localStorage.getItem("vista1:"+k),setItem:(k,v)=>localStorage.setItem("vista1:"+k,v),removeItem:k=>localStorage.removeItem("vista1:"+k)};
+const FARM_KEY='sunset_island_farm_v1';
 function saveFarmProgress() {
         try {
-          trialStorage.setItem('sunset_island_farm_v1', JSON.stringify({
+          trialStorage.setItem(FARM_KEY, JSON.stringify({
             harvested: totalHarvested,
             snacks: cropSnacks,
             stages: farmPlots.map((p) => p.stage),
             variants: farmPlots.map((p) => p.variant || 'normal'),
             updatedAt: Date.now()
           }));
-        } catch (e) {}
+          return true;
+        } catch (e) { return false }
       }
 function saveUpgrades() {
-        try { trialStorage.setItem(UPGRADE_KEY, JSON.stringify(v43Upgrades)); } catch (e) {}
+        try { trialStorage.setItem(UPGRADE_KEY, JSON.stringify(v43Upgrades)); return true } catch (e) { return false }
       }
+// Coins are stored in the journal. Restore the exact previous farm or workshop
+// record if the journal write fails, including the case of a first purchase.
+function savePurchase(sideKey){
+  if(!sideKey)return saveJournalProgress();
+  try{
+    const previous=trialStorage.getItem(sideKey);
+    if(!(sideKey===FARM_KEY?saveFarmProgress():saveUpgrades()))return false;
+    if(saveJournalProgress())return true;
+    if(previous===null)trialStorage.removeItem(sideKey);
+    else trialStorage.setItem(sideKey,previous);
+  }catch(e){warnProgress()}
+  return false;
+}
 // Save the current adventure separately from lifetime postcard milestones.
 // A deliberate replay can have no shards and still own the old keepsakes.
 let progressWarning=false;

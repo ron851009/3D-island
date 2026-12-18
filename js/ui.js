@@ -28,10 +28,87 @@ const SHOP_ITEMS = [
         { id: 'hat_captain', tab: 'cosmetics', icon: '⚓', name: '黃金船長帽', price: 85, hatId: 'captain', desc: '解鎖立體 3D 黃金徽章船長帽，開帆船或搭火車都超帥氣。' },
         { id: 'hat_halo', tab: 'cosmetics', icon: '✨', name: '夕陽星光光環', price: 120, hatId: 'halo', desc: '解鎖懸浮頭頂的金色星光光環，自帶柔和夕陽光芒。' },
         // Consumable Supplies (repeatable)
-        { id: 'pack_snacks', tab: 'supplies', icon: '🌻', name: '向日葵點心禮盒', price: 30, consumable: true, desc: '立刻獲得 +5 份動物小點心，讓更多小動物開心跟著你散步！' },
+        { id: 'pack_snacks', snacks: 5, tab: 'supplies', icon: '🌻', name: '向日葵點心禮盒', price: 30, consumable: true, desc: '立刻獲得 +5 份動物小點心，讓更多小動物開心跟著你散步！' },
         { id: 'pack_fireworks', tab: 'supplies', icon: '🎆', name: '璀璨煙火慶典包', price: 40, consumable: true, desc: '立刻在前方夜空施放盛大的夕陽煙火秀！' },
         { id: 'pack_lantern', tab: 'supplies', icon: '🏮', name: '祈願星河天燈組', price: 35, consumable: true, desc: '一次放飛 3 盞閃耀的許願天燈緩緩升空！' }
       ];
+// Apply rewards before saving. Effects, commissions and success UI run only
+// after the debit and all inventory records have been saved successfully.
+function checkout(price,{product,recipe,upgrade}){
+  if(IslandPack.busy)return false;
+  if(product&&!product.consumable&&state.ownedShopItems[product.id])return IslandPack.error('已經擁有這件物品');
+  if(state.shellCoins<price)return IslandPack.error('還差 '+(price-state.shellCoins)+' 貝殼幣');
+  const snacks=(product?.snacks||0)-(recipe?.snacks||0);
+  if(cropSnacks+snacks<0)return IslandPack.error('還差 '+(-snacks-cropSnacks)+' 份向日葵點心');
+  const {shellCoins,ownedShopItems,dishBag,dishesCooked,hatId,outfitId}=state;
+  const hair=state.market.hair,level=upgrade&&v43Upgrades[upgrade];
+  const dish=recipe?.id||product?.dish;
+  state.shellCoins-=price;
+  cropSnacks+=snacks;
+  if(dish)state.dishBag={...dishBag,[dish]:MarketLedger.held(dish)+1};
+  if(recipe)state.dishesCooked=dishesCooked+1;
+  if(upgrade)v43Upgrades[upgrade]=level+1;
+  if(product&&!product.consumable){
+    state.ownedShopItems={...ownedShopItems,[product.id]:true};
+    if(product.outfitId)state.outfitId=product.outfitId;
+    if(product.hatId){state.market.hair='';state.hatId=product.hatId}
+  }
+  if(!savePurchase(snacks?FARM_KEY:upgrade?UPGRADE_KEY:null)){
+    Object.assign(state,{shellCoins,ownedShopItems,dishBag,dishesCooked,hatId,outfitId});
+    state.market.hair=hair;
+    cropSnacks-=snacks;
+    if(upgrade)v43Upgrades[upgrade]=level;
+    return IslandPack.error('無法存檔，請檢查儲存空間');
+  }
+  updateCoinUI();
+  return true;
+}
+function stockHint(it){
+  if(!it.snacks)return '';
+  const dish=it.dish?' ・ 便當 '+MarketLedger.held(it.dish)+' 份':'';
+  return '<div class="pack-stock">背包｜點心 '+cropSnacks+' 份'+dish+'</div>';
+}
+function buyProduct(it,ship=false){
+  audio.init();
+  if(!checkout(it.price,{product:it}))return;
+  const result={name:it.icon+' '+it.name,price:it.price,tab:'owned',ids:[it.id]};
+  if(it.snacks){
+    result.tab='food';result.ids=['snacks'];
+    result.detail='向日葵點心 +'+it.snacks+'（共 '+cropSnacks+' 份）';
+    if(it.dish){
+      result.ids.push(it.dish);
+      const r=COOK_RECIPES.find(r=>r.id===it.dish);
+      result.detail+='\n'+r.name+' +1（共 '+MarketLedger.held(it.dish)+' 份）';
+    }
+  }else if(it.buildId){
+    result.detail='家具已解鎖，可在「家園佈置」擺放。';
+  }else if(it.outfitId||it.hatId){
+    result.detail='已'+(it.hatId?'戴上':'換上')+'，可在「裝備欄」更換。';
+  }else if(it.id==='pack_fireworks'||it.id==='pack_lantern'){
+    result.instant=true;result.tab=null;
+    shopModal.classList.remove('open');
+    // The first launch may also pay today's wish. Include both amounts on the receipt.
+    const paidBalance=state.shellCoins;
+    if(it.id==='pack_fireworks'){
+      result.detail='煙火已施放，不存入背包。';
+      launchFireworksSalvo(false,false);
+    }else{
+      result.detail='3 盞天燈陸續升空，不存入背包。';
+      const launch=k=>launchSkyLantern(state.pos.x+k*1.6,state.pos.y,state.pos.z+k*.9);
+      launch(-1);
+      setTimeout(()=>launch(0),320);
+      setTimeout(()=>launch(1),640);
+    }
+    result.bonus=state.shellCoins-paidBalance;
+  }
+  IslandPack.receipt(result);
+  if(ship)renderMerchantModal();
+  else{renderShop();islandPost.mark('shop')}
+  audio.playShardCollect(4);
+  if(!ship)spawnBurst(state.pos.clone().add(new THREE.Vector3(0,1.3,0)),0xffd166,20,4.8);
+  if(it.buildId){state.selectedBuildId=it.buildId;renderBuildCatalog()}
+  if(it.outfitId||it.hatId)applyAppearance();
+}
 let currentShopTab = 'furniture';
 function renderShop() {
         if (!shopBodyEl) return;
@@ -60,8 +137,14 @@ function renderShop() {
             btn.type = 'button';
             btn.className = 'shop-buy-btn' + (maxed ? ' owned' : '');
             btn.textContent = maxed ? '✓ 滿級' : '🛠️ 升級';
-            btn.disabled = maxed || !canAfford;
-            btn.addEventListener('click', () => buyUpgrade(u.id));
+            btn.disabled = maxed;
+            if(!maxed&&!canAfford){
+              btn.textContent='還差 '+(cost-state.shellCoins)+' 幣';
+              btn.classList.add('poor');
+            }
+            btn.addEventListener('click', () => {
+              if(shopModal.classList.contains('open')&&shopBodyEl.contains(gridW)&&lv===v43Upgrades[u.id])buyUpgrade(u.id);
+            });
             card.querySelector('.shop-item-foot').appendChild(btn);
             gridW.appendChild(card);
           });
@@ -80,6 +163,7 @@ function renderShop() {
             <div>
               <div class="shop-item-head"><span>${it.icon} ${it.name}</span></div>
               <div class="shop-item-desc">${it.desc}</div>
+              ${stockHint(it)}
             </div>
             <div class="shop-item-foot">
               <span class="shop-price">${owned ? '✓ 已擁有' : `🪙 ${it.price} 貝殼幣`}</span>
@@ -111,51 +195,7 @@ function renderShop() {
             btn.className = 'shop-buy-btn' + (canAfford ? '' : ' poor');
             btn.textContent = canAfford ? '購買' : '貝殼幣不足';
             btn.addEventListener('click', () => {
-              audio.init();
-              if (!it.consumable && state.ownedShopItems[it.id]) return;
-              if ((state.shellCoins || 0) < it.price) {
-                showToast(`🪙 還差 ${it.price - (state.shellCoins || 0)} 貝殼幣！去完成島民委託、釣魚或撿貝殼就能賺幣喔`, 2800);
-                return;
-              }
-              state.shellCoins -= it.price;
-              islandPost.mark('shop');
-              if (!it.consumable) {
-                state.ownedShopItems[it.id] = true;
-              }
-              updateCoinUI();
-              // Save purchases and their equipped slot in the same write.
-              if (it.outfitId) state.outfitId = it.outfitId;
-              if (it.hatId) {state.market.hair='';state.hatId=it.hatId;}
-              saveJournalProgress();
-              audio.playShardCollect(4);
-              spawnBurst(state.pos.clone().add(new THREE.Vector3(0, 1.3, 0)), 0xffd166, 20, 4.8);
-              if (it.buildId) {
-                state.selectedBuildId = it.buildId;
-                renderBuildCatalog();
-                showToast(`🎉 已解鎖家具「${it.icon} ${it.name}」！可在佈置模式中擺放`, 3200);
-              } else if (it.outfitId) {
-                applyAppearance();
-                showToast(`👗 已購得並換上「${it.icon} ${it.name}」！`, 3000);
-              } else if (it.hatId) {
-                applyAppearance();
-                showToast(`👒 已購得並戴上「${it.icon} ${it.name}」！`, 3000);
-              } else if (it.id === 'pack_snacks') {
-                cropSnacks += 5;
-                saveFarmProgress();
-                showToast(`🌻 獲得 5 份向日葵點心！（身上共 ${cropSnacks} 份）`, 2800);
-              } else if (it.id === 'pack_fireworks') {
-                shopModal.classList.remove('open');
-                launchFireworksSalvo();
-              } else if (it.id === 'pack_lantern') {
-                shopModal.classList.remove('open');
-                for (let k = 0; k < 3; k++) {
-                  setTimeout(() => {
-                    launchSkyLantern(state.pos.x + (k - 1) * 1.6, state.pos.y, state.pos.z + (k - 1) * 0.9);
-                  }, k * 320);
-                }
-                showToast('🏮 3 盞祈願天燈緩緩升向夕陽星空！', 3000);
-              }
-              renderShop();
+              if(shopModal.classList.contains('open')&&shopBodyEl.contains(grid))buyProduct(it);
             });
           }
           card.querySelector('.shop-item-foot').appendChild(btn);
@@ -221,23 +261,15 @@ function renderCookModal() {
             btn.className = 'shop-buy-btn' + (canCook ? '' : ' poor');
             btn.textContent = canCook ? '🍳 烹飪' : '材料不足';
             btn.addEventListener('click', () => {
+              if(!cookModal.classList.contains('open')||!cookBodyEl.contains(grid))return;
               audio.init();
-              if (cropSnacks < r.snacks || (state.shellCoins || 0) < r.coins) {
-                showToast('🌻 點心或貝殼幣不足！去農場收成、釣魚或撿貝殼吧', 2600);
-                return;
-              }
-              cropSnacks -= r.snacks;
-              state.shellCoins -= r.coins;
-              state.dishBag[r.id] = (state.dishBag[r.id] || 0) + 1;
-              state.dishesCooked = (state.dishesCooked || 0) + 1;
+              if(!checkout(r.coins,{recipe:r}))return;
+              IslandPack.receipt({title:'烹飪完成',name:r.icon+' '+r.name+' +1',price:r.coins,snacks:r.snacks,
+                detail:'已放入背包，共 '+MarketLedger.held(r.id)+' 份。',tab:'food',ids:[r.id]});
+              renderCookModal();
               audio.field?.cook();
-              updateCoinUI();
-              saveFarmProgress();
-              saveJournalProgress();
               audio.playShardCollect(3);
               spawnBurst(state.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0xffd166, 16, 4.0);
-              showToast(`🍳 香噴噴的「${r.icon} ${r.name}」出爐了！（可在背包享用或送給島民）`, 3000);
-              renderCookModal();
             });
             card.querySelector('.shop-item-foot').appendChild(btn);
             grid.appendChild(card);
@@ -453,7 +485,7 @@ const MERCHANT_POOL = [
         { id: 'furn_carousel', icon: '🎠', name: '星光音樂木馬', price: 135, buildId: 'carousel', desc: '商船限定的旋轉星光小木馬，會緩緩旋轉點亮夕陽夜晚。' },
         { id: 'outfit_sunsetsilk', icon: '🌅', name: '晚霞流金長袍', price: 95, outfitId: 'sunsetsilk', desc: '星光商船帶來的限量晚霞配色旅人裝束。' },
         { id: 'hat_starcrown', icon: '👑', name: '群星黃金王冠', price: 120, hatId: 'starcrown', desc: '閃耀金色微光的五芒星王冠頭飾。' },
-        { id: 'merch_feast', icon: '🍱', name: '星光野餐補給組', price: 45, consumable: true, desc: '一次獲得 +4 份點心與 1 份「夢之島野餐便當」！' }
+        { id: 'merch_feast', snacks: 4, dish: 'bento', icon: '🍱', name: '星光野餐補給組', price: 45, consumable: true, desc: '一次獲得 +4 份點心與 1 份「夢之島野餐便當」！' }
       ];
 function todayOnMerchantShip() {
         const seed = window.__dailyChest ? window.__dailyChest.todayKey.split('-').reduce((a, b) => a + parseInt(b, 10), 0) : 1;
@@ -487,6 +519,7 @@ function renderMerchantModal() {
             <div>
               <div class="shop-item-head"><span>${it.icon} ${it.name}</span></div>
               <div class="shop-item-desc">${it.desc}</div>
+              ${stockHint(it)}
             </div>
             <div class="shop-item-foot">
               <span class="shop-price">${owned ? '✓ 已擁有' : `🪙 ${it.price} 貝殼幣`}</span>
@@ -496,41 +529,14 @@ function renderMerchantModal() {
           btn.type = 'button';
           btn.className = 'shop-buy-btn' + (owned ? ' owned' : (canAfford ? '' : ' poor'));
           btn.textContent = owned ? '✓ 已珍藏' : (canAfford ? '商船購買' : '貝殼幣不足');
+          btn.disabled=owned;
           btn.addEventListener('click', () => {
-            audio.init();
+            if(!merchantModal.classList.contains('open')||!merchantBodyEl.contains(grid)||IslandPack.busy)return;
             if(currentWishes().day!==day){
-              showToast('商船已換新貨，請重新選擇。',2200);
+              IslandPack.error('商船已換新貨，請重新選擇');
               return;
             }
-            if (!it.consumable && state.ownedShopItems[it.id]) return;
-            if ((state.shellCoins || 0) < it.price) {
-              showToast(`🪙 還差 ${it.price - (state.shellCoins || 0)} 貝殼幣！`, 2400);
-              return;
-            }
-            state.shellCoins -= it.price;
-            if (!it.consumable) state.ownedShopItems[it.id] = true;
-            updateCoinUI();
-            audio.playShardCollect(4);
-            if (it.buildId) {
-              state.selectedBuildId = it.buildId;
-              renderBuildCatalog();
-              showToast(`🎉 從商船購得「${it.name}」！可在佈置模式中擺放`, 3200);
-            } else if (it.outfitId) {
-              state.outfitId = it.outfitId;
-              applyAppearance();
-              showToast(`🌅 已換上「${it.name}」！`, 2800);
-            } else if (it.hatId) {
-              {state.market.hair='';state.hatId=it.hatId;}
-              applyAppearance();
-              showToast(`👑 已戴上「${it.name}」！`, 2800);
-            } else if (it.id === 'merch_feast') {
-              cropSnacks += 4;
-              state.dishBag['bento'] = (state.dishBag['bento'] || 0) + 1;
-              saveFarmProgress();
-              showToast('🍱 獲得 4 份點心與 1 份夢之島野餐便當！', 3000);
-            }
-            saveJournalProgress();
-            renderMerchantModal();
+            buyProduct(it,true);
           });
           card.querySelector('.shop-item-foot').appendChild(btn);
           grid.appendChild(card);
