@@ -228,6 +228,11 @@ function rigIslandVillager(parts,role='grandpa'){
     const minHip=role==='grandma' ? .535:.585;
     pelvis+=(max(minHip,height)-pelvis)*(reset?1:1-Math.exp(-dt*18));
     if(!keeper)pelvis=min(pelvis,max(minHip,height+.017));
+    if(n.seated){
+      hips.position.set(0,.488,0);
+      for(const f of feet)solveLeg(f,.14*f.side,.006,.324);
+      return;
+    }
     hips.position.set(lateral,pelvis,0);
     for(const f of feet){
       solveLeg(f,f.px,f.py,f.pz);

@@ -10,6 +10,15 @@ const MarketCraft=(()=>{
     ['daisy',1,'晨露花冠',68,'hair','奶油色小花和嫩葉編成的花冠。'],
     ['clip',1,'海棠髮夾',56,'hair','戴在耳邊的兩朵小海棠。'],
     ['flowers',1,'給你的花束',20,'flower','拿著花走到島民身旁，可親手送給對方。'],
+    ['windmill',2,'彩葉風車',42,'hand','隨腳步轉動的彩色紙風車。'],
+    ['boatbox',2,'小帆船擺飾',80,'home','阿榆用漂流木削成的帆船，帶回家放吧。'],
+    ['duck',2,'木頭小鴨',66,'home','有四個小木輪的小鴨玩具，適合擺在床邊。'],
+    ['glass',3,'海玻璃風鈴',86,'home','藍綠色海玻璃串成的桌上風鈴。','玻璃'],
+    ['pearl',3,'珍珠髮箍',65,'hair','海風穿過一圈小珍珠。','玻璃'],
+    ['bunny',3,'布兔髮箍',78,'hair','一對會歪頭聽妳說話的絨布長耳。','布藝'],
+    ['bowbag',3,'蝴蝶結提包',70,'hand','一個紅色小提袋，正好裝起今天的好心情。','布藝'],
+    ['nightcap',3,'月牙髮飾',76,'hair','月牙和星星停在頭髮上。','星光'],
+    ['starstick',3,'摘星棒',56,'hand','舉著小星星去海橋看夜色。','星光'],
     ['planter',1,'窗邊花盆',100,'home','放進別墅或前庭都能開花。']
   ];
   function mesh(id){
@@ -17,7 +26,61 @@ const MarketCraft=(()=>{
     const item=art('keepsake-'+id,({block,ball,ring,tube,line,bloom})=>{
       const leaf=(x,y,z,s,c=0x78a962)=>ball(c,x,y,z,.034*s,.075*s,.022*s,.77);
       const stick=()=>tube(honey,0,.072,0,.012,.32,.012,10);
-      if(id==='waffle'){
+      if(id==='windmill'||id==='starstick'||id==='rotor'||id==='stem'){
+        const h=id==='rotor'?0:.357;
+        if(id!=='rotor'){stick();tube(wood,0,.255,0,.011,.24)}
+        if(id==='stem')return;
+        for(let i=0;i<5;i++){
+          const a=i*tau/5,s=sin(a),c=cos(a);
+          if(id!=='starstick')ball([rose,cream,blue,gold,0xb17dc6][i],s*.09,h+c*.09,0,.047,.097,.016,.37-a);
+          else line(gold,0,.355,0,s*.137,.355+c*.137,0,.061,.043);
+        }
+        ball(cream,0,h,.016,.035,.035,.028);
+      }else if(id==='boatbox'){
+        block(wood,0,.05,0,.48,.1,.22);
+        ball(blue,0,.15,0,.33,.113,.126);block(cream,0,.186,0,.621,.064,.23);
+        tube(wood,0,.457,0,.02,.59);
+        for(let i=0;i<12;i++){
+          const w=.256-.02*i;
+          for(const s of [-1,1])block(s<0?cream:rose,s*(w/2+.015),.27+i*.035,0,w,.037,.027);
+        }
+        ball(gold,0,.774,0,.042,.042,.042);
+      }else if(id==='duck'){
+        for(const s of [-1,1]){
+          block(wood,s*.121,.078,0,.036,.032,.237);
+          for(const j of [-1,1])ball(rose,s*.121,.074,.121*j,.077,.076,.034);
+          ball(gold,.033,.254,s*.093,.147,.067,.043,.13);
+          ball(wood,-.14,.404,s*.091,.017,.022,.017);
+        }
+        block(honey,0,.123,0,.438,.065,.221);ball(0xffce6a,0,.249,0,.206,.126,.115);
+        ball(cream,-.123,.385,0,.111,.106,.103);ball(0xe88838,-.228,.372,0,.067,.036,.075);
+      }else if(id==='glass'){
+        tube(wood,0,.04,0,.196,.074);line(wood,-.134,.044,0,-.134,.684,0,.029);
+        line(wood,-.134,.68,0,.127,.68,0,.029);tube(honey,.054,.608,0,.135,.115,.038);
+        for(let i=0;i<5;i++){
+          let x=.054+.097*sin(i*tau/5),z=.097*cos(i*tau/5),y=.24+.041*i;
+          tube(cream,x,(.56+y)/2,z,.005,.56-y,.005,6);
+          ball([blue,0x57babb,0x538eae,0x72d8b8,gold][i],x,y,z,.034,.081,.034);
+        }
+      }else if(['pearl','bunny','nightcap'].includes(id)){
+        for(let i=-8;i<=8;i++){
+          const a=i*.195;
+          ball(id==='pearl'?cream:id==='bunny'?rose:0x515083,.256*sin(a),.245*cos(a)-.099,0,.031,.036,.036);
+        }
+        if(id==='bunny')for(const s of [-1,1]){
+          ball(cream,s*.136,.276,0,.073,.195,.057,-s*.23);
+          ball(0xf49b99,s*.136,.281,.042,.041,.141,.019,-s*.23);
+        }
+        if(id==='nightcap'){
+          for(let i=0;i<=10;i++)ball(gold,-.142-.084*sin(Math.PI*i/10),.113+.095*cos(Math.PI*i/10),.145,.014+.013*sin(i*.314),.019,.02);
+          bloom(-.135,.124,.164,.046,cream);
+        }
+      }else if(id==='bowbag'){
+        ring(honey,0,-.057,0,.071,.012,18,0);
+        block(rose,0,-.183,0,.285,.176,.114);
+        for(const s of [-1,1])ball(cream,s*.043,-.149,.065,.051,.032,.018,s*.42);
+        ball(gold,0,-.15,.079,.021,.021,.021);
+      }else if(id==='waffle'){
         block(cream,0,.042,0,.20,.11,.09,.16);
         ball(0xd58937,0,.132,0,.13,.083,.055);
         ball(0xffc977,-.018,.12,.01,.116,.062,.051);

@@ -2457,7 +2457,7 @@ function animate(now) {
         } else {
           // Smooth cinematic camera pull-back when sitting/riding, or cozy close-up inside house!
           const homeView=VillaCamera.track(state,dt);
-          const desiredCamDist = VillaLife.range() || homeView.range || (islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2);
+          const desiredCamDist = (DreamMarket.fitting?3.5:0) || VillaLife.range() || homeView.range || (islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2);
           if(!state._smoothCamTarget)state.camDist=desiredCamDist;
           else if(homeView.active&&!state.sittingSpot&&!islandFamily.closeView){
             const change=(desiredCamDist-state.camDist)*(1-Math.exp(-3.65*dt));
@@ -2482,6 +2482,10 @@ function animate(now) {
             state._smoothCamTarget.y += (homeView.aim - state._smoothCamTarget.y) * camFollowY;
           }
           const camTarget = state._smoothCamTarget;
+          if(DreamMarket.fitting){
+            const portrait=camera.aspect<1,side=portrait?0:.56;
+            camTarget.set(state.pos.x+side*Math.cos(state.camYaw),state.pos.y+(portrait?.05:.77),state.pos.z-side*Math.sin(state.camYaw));
+          }
           if(islandFamily.closeView){camTarget.y=state.pos.y+.79;camTarget.z=state.pos.z+.87;}
           if(state.balloonRiding)camTarget.set(state.pos.x,state.pos.y+4.8,state.pos.z);
           if(state.ferrisRiding)camTarget.set(state.pos.x,state.pos.y+.68,state.pos.z);
