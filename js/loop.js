@@ -1256,7 +1256,7 @@ function animate(now) {
         if (state.inWater) {
           // Keep head & shoulders cleanly above water while swimming horizontally
           playerGroup.position.y = (Villa.swimming(state.pos)?5.98:WATER_LEVEL) - (speedMag > 0.7 ? 0.46 : 0.72) + Math.sin(elapsed * 3.5) * 0.05;
-        } else if (state.sittingSpot || state.ferrisRiding || state.sailing || state.trainRiding) {
+        } else if (state.sittingSpot || state.ferrisRiding || state.sailing) {
           // Lower hips flush onto bench/gondola/boat seat so legs hang naturally over the edge
           playerGroup.position.y = state.pos.y - 0.36;
           playerGroup.position.x += Math.sin(state.facing) * 0.08;
@@ -1273,8 +1273,9 @@ function animate(now) {
         playerGroup.rotation.z += (turnLean - playerGroup.rotation.z) * Math.min(1, dt * 8);
 
         if(state.trainRiding){
-          playerGroup.quaternion.copy(window.__trainCarriage.quaternion);
-          playerGroup.position.set(0,littleGirl ? -.382 : -.36,littleGirl ? .131 : .08).applyQuaternion(playerGroup.quaternion).add(state.pos);
+          // A jump or landing just before boarding must not lift the seated rig.
+          state.squashY=state.squashXZ=1;
+          IslandRail.seatRider(window.__trainCarriage,playerGroup);
         }else if(state.sittingSpot?.station)playerGroup.rotation.set(0,state.facing,0,'YXZ');
 
         // V28: Elastic Squash-and-Stretch recovery on traveler

@@ -513,6 +513,11 @@ const skyBalloons = [];
           trainSeatAnchor.position.set(0, 1.223, -0.42);
           trainCarriage.add(cRoof, cLamp, trainSeatAnchor);
           trainCarriage.userData.seatAnchor = trainSeatAnchor;
+          // The camera/interaction anchor sits above the wood. Both versions
+          // of the carriage share the same bench, even if the GLB loads late.
+          const seatSize = cSeat.geometry.parameters;
+          trainCarriage.userData.seatEdge = new THREE.Vector3(0,
+            cSeat.position.y + seatSize.height / 2, cSeat.position.z + seatSize.depth / 2);
           [-0.95, 0.95].forEach((wx) => {
             [-1.46, 1.46].forEach((wz) => {
               const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.12, 18), trBrassMat);

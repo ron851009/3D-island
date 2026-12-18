@@ -381,6 +381,32 @@ const IslandRail = (() => {
     }
     return h;
   }
+  // Seated origin to underside of the garment, in metres, measured on
+  // [family rig, loaded traveller]. Allow a small overlap with the planks
+  // for cloth motion. Recolours share the denim cut. No skin scans in play.
+  const denim=[.304,.383];
+  const supportByCut={
+    'island-regatta':[.289,.378],
+    'island-harvest':[.326,.435],
+    'island-blossom':[.269,.371],
+    'island-postman':[.300,.404],
+    'island-parkdress':[.276,.374]
+  };
+  function seatRider(car,rider){
+    rider.quaternion.copy(car.quaternion);
+    const live=islandTraveller.live,mesh=live?.mesh||littleGirl?.mesh;
+    if(!mesh){
+      rider.position.set(0,-.36,.08).applyQuaternion(car.quaternion).add(state.pos);
+      return;
+    }
+    // Use the displayed cut even during a wardrobe swap or a delayed load.
+    // Place the knees ahead of the edge. Pitch with the car, not world Y.
+    const support=supportByCut[mesh.geometry.name]||denim;
+    const p=rider.position.copy(car.userData.seatEdge);
+    p.y -= support[live ? 1 : 0];
+    p.z -= live ? .145 : .089;
+    p.applyQuaternion(car.quaternion).add(car.position);
+  }
   function stand(){
     if(state.sittingSpot?.star){StarRides.leave();return}
     if(state.sittingSpot?.villa)VillaLife.leave(state.sittingSpot);
@@ -398,5 +424,5 @@ const IslandRail = (() => {
     showToast('🚂 抵達'+st.name,1800);
     return true;
   }
-  return {homeT,platforms,init,update,move,floor,stand,alight,obstructs};
+  return {homeT,platforms,init,update,move,floor,seatRider,stand,alight,obstructs};
 })();
