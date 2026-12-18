@@ -5,6 +5,15 @@ const wildlife = [];
 const swimmer = {group:new THREE.Group()};
 scene.add(swimmer.group);
 
+// Only the imported rig sleeps. The actor still moves and handles contact,
+// and explicit world queries still work. On reveal the normal auto-updated
+// group propagates the current transform to every bone before drawing.
+class WildlifeRigGroup extends THREE.Group {
+  updateMatrixWorld(force){
+    if(this.visible)super.updateMatrixWorld(force);
+  }
+}
+
 // Bind separately for each actor. The imported texture and skin buffers are
 // shared, but every animal owns its pose, bones and playback clock.
 function mountWildlife(kind,actors,gltf){
@@ -25,7 +34,7 @@ function mountWildlife(kind,actors,gltf){
       console.warn('Using original '+kind,error);
       return;
     }
-    const mesh=rig.mesh,root=new THREE.Group();
+    const mesh=rig.mesh,root=new WildlifeRigGroup();
     root.name='wildlife-'+kind;
     if(kind==='cat'){
       mesh.traverse(part=>{

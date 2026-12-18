@@ -1,9 +1,99 @@
 'use strict';
-// Only for the fixed main-pass grids and ground cover. No distance thresholds:
-// test world bounds against the final camera, including zoom and cutscenes.
+// Test world bounds against the final camera, including zoom and cutscenes.
 // Keep full sources in CPU memory and reuse the existing GPU buffers.
 const islandVisibility=(()=>{
   const tests=[];
+  // Once the eye is inside the solid shell, the three doorways are the
+  // only sightlines into the rest of the island. Keep their full width,
+  // even when closed. Cut no geometry and leave the camera lens untouched.
+  const {sqrt,max,min}=Math, isArray=Array.isArray;
+  const portals=[],masked=[],eye=new THREE.Vector3(),sun=new THREE.Vector3();
+  const center=new THREE.Vector3(),towardHome=new THREE.Vector3();
+  const home=new THREE.Vector3(Villa.X,(Villa.Y+Villa.U+3.15)/2,Villa.Z);
+  function doors(){
+    for(const [face,x,z,angle] of Villa.sides){
+      const upper=face==='east',hole=Villa.aperture(face,upper);
+      if(!hole)continue;
+      const y=upper?Villa.U:Villa.Y;
+      const along=new THREE.Vector3(Math.cos(angle),0,-Math.sin(angle));
+      const mid=new THREE.Vector3(Villa.X+x,y+1.4,Villa.Z+z).addScaledVector(along,hole[0]);
+      const corners=[],planes=[];
+      // Include the door reveals and the gap above the moving leaves.
+      for(const [side,up] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+        const p=mid.clone().addScaledVector(along,side*(hole[1]*.5+.22));
+        p.y+=up*1.6;
+        corners.push(p);planes.push(new THREE.Plane())
+      }
+      portals.push({mid,corners,planes,box:new THREE.Box3().setFromPoints(corners).expandByScalar(.2),
+        slope:new Float64Array(4),active:false})
+    }
+  }
+  function throughDoor(portal,r,casts){
+    // A caster can be completely behind a wall yet project into the
+    // visible doorway. Keep it if any point along its sun ray can enter.
+    let enter=0,exit=Infinity;
+    for(let i=0;i<4;i++){
+      const d=portal.planes[i].distanceToPoint(center)+r;
+      if(!casts){if(d<0)return false;continue}
+      const rate=portal.slope[i];
+      if(rate>0){if(d<0)enter=max(enter,-d/rate)}
+      else if(d<0)return false;
+      else if(rate<0)exit=min(exit,-d/rate);
+      if(enter>exit)return false;
+    }
+    return true
+  }
+  function outside(o){
+    if(!o.isMesh||!o.frustumCulled||o.isSkinnedMesh||o.isInstancedMesh||
+       o.morphTargetInfluences||o.customDepthMaterial||!(o.layers.mask&1))return;
+    const g=o.geometry,mat=o.material,b=g.boundingSphere;
+    if(!b||isArray(mat)||!mat.depthTest||mat.isShaderMaterial||mat.displacementMap)return;
+    const e=o.matrixWorld.elements;
+    center.copy(b.center).applyMatrix4(o.matrixWorld);
+    // The Frobenius norm bounds all directions, including shear. Reserve
+    // clearance for vegetation motion, plus the PCF filter for casters.
+    const casts=o.castShadow;
+    const r=(casts?3:1)+b.radius*sqrt(
+       e[0]*e[0]+e[1]*e[1]+e[2]*e[2]+e[4]*e[4]+e[5]*e[5]+e[6]*e[6]+e[8]*e[8]+e[9]*e[9]+e[10]*e[10]);
+    towardHome.subVectors(home,center);
+    const distance=casts?max(0,towardHome.dot(sun)):0;
+    if(towardHome.lengthSq()-distance*distance<=(r+12)*(r+12))return;
+    for(let i=0;i<portals.length;i++){
+      const p=portals[i];
+      if(p.active&&throughDoor(p,r,casts))return;
+    }
+    o.layers.disable(0);masked.push(o)
+  }
+  function restore(){
+    for(let i=0;i<masked.length;i++)masked[i].layers.enable(0);
+    masked.length=0
+  }
+  function indoor(renderer,world,lens){
+    if(lens!==camera||!state.inHouse||state.cinematicTimer>0||islandFete.active||
+       state.buildMode||!sunLight.isDirectionalLight||camera.layers.mask!==1||
+       renderer.shadowMap.type!==THREE.PCFSoftShadowMap)return;
+    const {X,Z,Y,U}=Villa;
+    eye.copy(camera.position);
+    if(Math.abs(eye.x-X)>6.38||Math.abs(eye.z-Z)>4.98||eye.y<Y+.32||eye.y>U+2.76)return;
+    for(const part of VillaLife.art.sections){
+      const level=part.level;
+      if((level==='down'||level==='up'||level==='ceiling')&&!VillaCamera.opaque(part.o))return;
+    }
+    sun.subVectors(sunLight.target.position,sunLight.position).normalize();
+    if(!sun.lengthSq())return;
+    for(const p of portals){
+      p.active=sceneryView.intersectsBox(p.box);
+      if(!p.active)continue;
+      for(let i=0;i<4;i++){
+        const plane=p.planes[i].setFromCoplanarPoints(eye,p.corners[i],p.corners[(i+1)%4]);
+        if(plane.distanceToPoint(p.mid)<0)plane.negate();
+        p.slope[i]=plane.normal.dot(sun)
+      }
+    }
+    // Three calls this hook after world transforms and before both passes.
+    // Layers are per mesh: children, animations and physics remain live.
+    scene.traverseVisible(outside)
+  }
   // A sun shadow can enter the frame from *outside* the camera. Reject a
   // rigid mesh only when its whole swept bounding sphere misses the view.
   // Keep the original light-space test and specialize this sun alone.
@@ -292,11 +382,15 @@ const islandVisibility=(()=>{
       mountains(islandPeaks);
       for(const group of ornamentBatches)ornaments(group);
       sunVisibility();
+      doors();
+      scene.onBeforeRender=indoor;
+      scene.onAfterRender=restore;
       grid(terrainMesh,terrainSegs,8);
       grid(oceanMesh,144,8);
       cover([grassInst],.9);
       cover([stemInst,petalInst,centerInst],.1);
     },
+    restore,
     update(view){
       for(const test of tests)test(view);
       islandPaths.update(view);

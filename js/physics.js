@@ -133,41 +133,60 @@ function push54(pos,vel,colliders,playerR=.45,height=1.65){
 
 // Keep the candidate list local to this motion. Gates and furniture can change
 // between frames. A rotated box is contained by its hx+hz square.
-// Share a broad phase across player, villagers and animals for this synchronous
-// simulation step only. Check the live scenery once per frame: GLB replacement
-// may move or resize a collider without adding one. Preserve insertion order.
+// Share a broad phase across the player, villagers and animals. Always
+// read live bounds for the narrow phase, including gates and moving trains.
 const contactGrid7=(()=>{
   const cells=new Map(),snapshot=[],empty=[];
   const cell=x=>Math.floor(x/16);
   const extent=c=>c.type==='box'?c.hx+c.hz:c.r;
   let active=false;
+
+  // A train's box changes length on every slope. Move just the affected
+  // entries, preserving the original collision order even on reinsertion.
+  function index(entry,add){
+    for(let x=entry.left;x<=entry.right;x++){
+      let column=cells.get(x);
+      if(!column)cells.set(x,column=new Map());
+      for(let z=entry.top;z<=entry.bottom;z++){
+        let bucket=column.get(z);
+        if(!bucket)column.set(z,bucket={order:[],items:[]});
+        const {order,items}=bucket;
+        if(add){
+          let at=order.length;
+          while(at&&order[at-1]>entry.id)at--;
+          order.splice(at,0,entry.id);
+          items.splice(at,0,entry.c);
+        }else{
+          const at=order.indexOf(entry.id);
+          order.splice(at,1);items.splice(at,1);
+          if(!items.length)column.delete(z);
+        }
+      }
+      if(!column.size)cells.delete(x);
+    }
+  }
   function refresh(){
-    let dirty=snapshot.length!==colliders.length;
+    if(snapshot.length!==colliders.length){cells.clear();snapshot.length=0}
     for(let i=0;i<colliders.length;i++){
       const c=colliders[i],r=extent(c),prev=snapshot[i];
-      // Leave a metre of slack so a short NPC step does not rebuild the grid.
-      if(prev && prev.c===c && prev.r===r &&
-          c.x>=prev.x-1 && c.x<=prev.x+1 && c.z>=prev.z-1 && c.z<=prev.z+1)continue;
-      if(!Number.isFinite(c.x+c.z+r)||r<0||r>512){snapshot.length=0;active=false;return}
-      snapshot[i]={c,x:c.x,z:c.z,r};
-      dirty=true;
-    }
-    if(dirty){
-      snapshot.length=colliders.length;
-      cells.clear();
-      for(const {c,x,z,r} of snapshot){
-        // Maximum reach 2, body .46, cached drift 1 and one more NPC
-        // step within the frame (at most 1.12 * .05). Exact checks use c.
-        const pad=r+3.6;
-        for(let i=cell(x-pad);i<=cell(x+pad);i++){
-          let column=cells.get(i);
-          if(!column)cells.set(i,column=new Map());
-          for(let j=cell(z-pad);j<=cell(z+pad);j++){
-            let list=column.get(j);
-            if(!list)column.set(j,list=[]);
-            list.push(c);
-          }
-        }
+      if(prev&&prev.c===c&&prev.r===r&&
+         c.x>=prev.x-1&&c.x<=prev.x+1&&c.z>=prev.z-1&&c.z<=prev.z+1)continue;
+      if(!Number.isFinite(c.x+c.z+r)||r<0||r>512){
+        cells.clear();snapshot.length=0;active=false;return;
+      }
+      // Reach 2, body .46, cached drift 1 and the current NPC step.
+      // Rail movement occurs later in this tick. Allow for a change in
+      // pitch and the displacement of both ends of the carriage.
+      const pad=r+(c.tag==='rail-car'?9.6:3.6);
+      const left=cell(c.x-pad),right=cell(c.x+pad),top=cell(c.z-pad),bottom=cell(c.z+pad);
+      const same=prev&&prev.c===c&&left===prev.left&&right===prev.right&&
+        top===prev.top&&bottom===prev.bottom;
+      if(prev&&!same)index(prev,false);
+      const entry=prev||(snapshot[i]={id:i});
+      entry.c=c;entry.x=c.x;entry.z=c.z;entry.r=r;
+      if(!same){
+        entry.left=left;entry.right=right;entry.top=top;entry.bottom=bottom;
+        index(entry,true);
       }
     }
     active=true;
@@ -177,7 +196,7 @@ const contactGrid7=(()=>{
     end(){active=false},
     candidates(pos,reach){
       if(!active || !(reach<=2) || colliders.length!==snapshot.length)return colliders;
-      return cells.get(cell(pos.x))?.get(cell(pos.z))||empty;
+      return cells.get(cell(pos.x))?.get(cell(pos.z))?.items||empty;
     }
   };
 })();

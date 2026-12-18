@@ -264,6 +264,11 @@ const VillaCamera=(()=>{
      parts.delete(o);
    });
  }
+ // A fading shell cannot be used as a solid screen for distant scenery.
+ function opaque(o){
+   const b=parts.get(o);
+   return o.visible&&b&&b.alpha>=.999&&o.material===b.source
+ }
  // Expose the same depth and aperture rule to geometric checks.
  function covers(o,point){
    const b=parts.get(o);
@@ -319,5 +324,5 @@ const VillaCamera=(()=>{
    }
    return focus.set(0,0,-1).applyQuaternion(camera.quaternion).add(camera.position);
  }
- return {track,pitch,drag,compose,begin,display,covers,release,change,frame,cancel,get covered(){return opacity===1}};
+ return {track,pitch,drag,compose,begin,display,opaque,covers,release,change,frame,cancel,get covered(){return opacity===1}};
 })();

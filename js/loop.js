@@ -2553,6 +2553,7 @@ function animate(now) {
           renderer.render(scene, camera);
           if(islandFete.active)islandFete.expose();
         } finally {
+          islandVisibility.restore();
           if(islandFete.active)islandFete.restore();
           if(measure)islandPerf.endFrame();
         }
