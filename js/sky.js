@@ -22,7 +22,14 @@ function updateCompass() {
         let targetLabel = '';
         let bestDist = Infinity;
 
-        shards.forEach((s) => {
+        const nav=window.islandPost?.route();
+        if(nav){
+          targetPos=nav;
+          const high=nav.spot==='skyisland'&&state.pos.y<SKY_ISLAND_Y-4;
+          const upstairs=nav.spot==='homeindoor'&&nav.y>state.pos.y+3;
+          bestDist=Math.hypot(nav.x-state.pos.x,nav.z-state.pos.z,(high||upstairs)?nav.y-state.pos.y:0);
+          targetLabel=high?'⚑ 浮空島 ↑':'⚑ '+nav.label;
+        }else shards.forEach((s) => {
           if (s.collected) return;
           const d = Math.hypot(s.x-state.pos.x,s.z-state.pos.z,s.baseY-state.pos.y-1);
           if (d < bestDist) {

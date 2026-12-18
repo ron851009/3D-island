@@ -459,6 +459,10 @@ const VillaLife=(()=>{
      for(const s of [-1,1]){j['arm'+s].rotation.x=-1.18+.31*v;j['elbow'+s].rotation.x=-.76-.4*v}
    }
  }
- return {art,tick,pose,mode,range,camera:cameraPass,prompt,use,leave,diary,dine,dock,
+ function locate(k){
+   const s=spots.find(p=>p[0]===k);
+   if(s)return {x:X+s[2],y:s[3],z:Z+s[4]};
+ }
+ return {art,tick,pose,mode,range,camera:cameraPass,prompt,use,leave,diary,dine,dock,locate,
     get serving(){return !!meal},get rowing(){return skipper}};
 })();

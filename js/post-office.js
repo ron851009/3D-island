@@ -209,7 +209,9 @@ const islandOffice=(()=>{
       if(!finished&&st!=='available')btn(foot,st==='active'?'po-main':'po-soft',P.isFocused(q)?'取消追蹤':'追蹤',()=>act(q,'track'));
       if(!finished&&st!=='ready'){
         if(q.plan)btn(foot,'po-soft','看活動',()=>{close();islandFete.openPlan(q.plan)});
-        else btn(foot,'po-soft','看地圖',map);
+        else btn(foot,'po-soft',P.destination(q)?'地圖定位':'看地圖',()=>{
+          close();toggleMap(null,P.isFocused(q)&&st==='active'?null:q);
+        });
       }
       const n=npcs.find(n=>n.id===q.who);
       if(n&&(!q.plan||finished))btn(foot,'po-soft','找委託人',()=>{close();islandDay.visit(n)});
@@ -222,7 +224,7 @@ const islandOffice=(()=>{
     if(phase&&P.status(q)!==phase)phase='';
     const msg=action==='deliver'?'已回報 · 收到 '+q.reward+' 貝殼幣'+(q.legacy?.bonusText?' 和 '+q.legacy.bonusText:''):
       action==='accept'?(P.status(q)==='ready'?'進度已達成，可以回報':P.isFocused(q)?'已接取 · 可在心願欄查看進度':'已接取，可自由切換追蹤'):
-      P.isFocused(q)?'已追蹤 · 展開心願欄即可查看':'已取消追蹤，進度會保留';
+      P.isFocused(q)?(P.route()?'已追蹤 · 羅盤與地圖已標記':'已追蹤 · 展開心願欄即可查看'):'已取消追蹤，進度會保留';
     selected=q.id;scroll=pile.scrollTop;pageOpen=true;draw();say(msg);
   }
   function draw(){

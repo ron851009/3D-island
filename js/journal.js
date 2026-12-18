@@ -395,10 +395,36 @@ function runMapAnimLoop(now) {
         }
         mapAnimRaf = requestAnimationFrame(runMapAnimLoop);
       }
-function toggleMap() {
+// A preview from another letter must never switch the player's pinned task.
+let mapGuide=null;
+const mapCaption=document.getElementById('map-destination');
+const guideButton=document.getElementById('map-guidance');
+function refreshMapGuide(preview){
+        const P=window.islandPost,q=preview||P?.pin();
+        const tracked=!preview&&q&&P.status(q)==='active';
+        const possible=tracked||preview?P.destination(q):null;
+        mapGuide=preview?possible:P?.route();
+        guideButton.hidden=!(tracked&&possible);
+        guideButton.textContent=mapGuide?(shards.some(s=>!s.collected)?'看碎片':'看燈塔'):'看委託';
+        mapCaption.textContent=mapGuide?(preview?'預覽 · ':'⚑ ')+mapGuide.label:
+          tracked&&possible?'羅盤指向'+(shards.some(s=>!s.collected)?'碎片':'燈塔'):
+          tracked&&q.plan?'活動地點請看委託板「看活動」':'⚡ 點選地點快速傳送';
+        let focus;
+        for(const btn of mapTpGridEl.children){
+          const on=!!mapGuide?.spot&&btn.dataset.destination===mapGuide.spot;
+          btn.classList.toggle('map-suggest',on);
+          if(on)focus=btn;
+        }
+        if(focus)mapTpGridEl.scrollTop=Math.max(0,focus.offsetTop-(mapTpGridEl.clientHeight-focus.offsetHeight)/2);
+      }
+guideButton.addEventListener('click',()=>{
+        islandPost.switchGuide();refreshMapGuide();drawMinimap();updateCompass();
+      });
+function toggleMap(event,preview) {
         const willOpen = !mapModal.classList.contains('open');
         if (willOpen) {
           mapModal.classList.add('open');
+          refreshMapGuide(preview);
           drawMinimap();
           if (!mapAnimRaf) mapAnimRaf = requestAnimationFrame(runMapAnimLoop);
         } else {

@@ -3045,3 +3045,19 @@ body.gear-up #view-fade { visibility:hidden !important; }
   .mn-level span{font-size:12px}
   .mn-level input{padding-top:11px}
 }
+
+/* Keep the guide and teleport list usable in both phone orientations. */
+.map-tp-panel,.map-tp-title { min-width:0; }
+.map-tp-grid { position:relative; overscroll-behavior:contain; }
+.map-tp-title:has(#map-guidance:not([hidden])) { margin:1px 0 4px; }
+#map-destination { overflow:hidden; text-overflow:ellipsis; }
+#map-guidance:not([hidden]) {
+  flex:none; min-height:40px; padding:0 13px; border-radius:14px;
+  color:#fff6d9; background:#265d63; border:1px solid #86d7c5;
+  font:inherit; cursor:pointer; touch-action:manipulation;
+}
+.map-tp-grid .map-tp-btn { min-height:42px; touch-action:manipulation; }
+.map-tp-grid .map-tp-btn.map-suggest {
+  color:#fffbe4; background:#20595b; border-color:#8ae6cb;
+  box-shadow:inset 4px 0 0 #80ebce, inset 0 1px 3px #ffffff17;
+}

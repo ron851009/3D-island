@@ -99,6 +99,74 @@ const islandPost=window.islandPost=(()=>{
   const pinEl=document.getElementById('post-pin');
   const pin=()=>cards.get(data.pin);
   const isFocused=q=>q.id===data.pin;
+  // Resolve only when the board synchronises, never from the render loop.
+  const atHome={
+    album:['album','家庭相簿'],meal:['dinner','別墅餐桌'],hearth:['hearth','壁爐'],cook:['cook','別墅廚房'],
+    read:['read','睡前故事'],play:['blocks','二樓積木'],pup:['feed','熊熊飯碗'],stars:['star','二樓陽台'],
+    oven:['oven','露臺烤爐'],swing:['swing','後院鞦韆'],garden:['water','前庭花圃','hometerrace'],
+    skiff:['skiff','別墅碼頭'],ball:['ball','後院玩球']
+  };
+  const starters={grandpa:'shell',grandma:'harvest',captain:'fish',teahost:'train'};
+  function nearest(points,ok){
+    let best,d=Infinity;
+    for(const p of points){
+      if(!ok(p))continue;
+      const dist=(state.pos.x-p.x)**2+(state.pos.z-p.z)**2;
+      if(dist<d){best=p;d=dist}
+    }
+    return best;
+  }
+  function destination(q){
+    if(!q||q.plan||['ready','done'].includes(status(q)))return null;
+    const k=q.legacy?starters[q.who]:q.needs.find(i=>!met(i));
+    if(!k)return null;
+    function point(p,label,spot,y){
+      if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return null;
+      return {x:p.x,z:p.z,y:y??p.fixedY??p.y,label,spot};
+    }
+    if(k.startsWith('@')||k==='atlas'){
+      const p=k==='atlas'?nearest(stamps.values(),s=>!hasStamp(s.id)):stamps.get(k.slice(1));
+      return p?point(p,p.name,p.id):null;
+    }
+    if(Object.hasOwn(atHome,k)){
+      const [key,name,spot]=atHome[k];
+      return point(VillaLife.locate(key),name,spot||'homeindoor');
+    }
+    switch(k){
+      case 'shell':return point(nearest(beachShells,s=>!s.collected),'夕陽貝殼');
+      case 'wheel':return point({x:ferrisX-2,z:ferrisZ+4},'摩天輪','carnival');
+      case 'train':return point(window.__trainStations[0],'小火車站','train');
+      case 'balloon':return point({x:balloonBaseX,z:balloonBaseZ},'熱氣球');
+      case 'stone':return point(skyPads[0],'音階石','skyisland',SKY_ISLAND_Y);
+      case 'lift':return point(nearest(updrafts,()=>true),'上升氣流');
+      case 'ring':return point(glideRings[0],'滑翔光環');
+      case 'memory':return point(nearest(v43Memories,m=>!m.done),'光影記憶');
+      case 'shrine':return point(nearest(v42Shrines,s=>!s.lit),'共鳴光壇');
+      case 'plant':case 'water':case 'harvest':{
+        const stage=k==='plant'?0:k==='water'?1:3;
+        return point(farmPlots.find(p=>p.stage===stage)||farmPlots[0],'農莊菜圃','village');
+      }
+      case 'stable':return point(farmAnimals[0]?.group?.position,'農舍','village');
+      case 'fish':case 'bottle':return point(harborPier,'海釣碼頭');
+      case 'pond':return point(window.__bayAquarium,'生態池');
+      case 'merchant':return point(starMooring,'星光商船','starship');
+      case 'sail':return point(boatState,'帆船');
+      case 'tide':return point(window.__v42Tide,'退潮沙洲');
+      case 'surprise':return point(window.__dailyChest,'每日寶箱');
+      case 'chest':return state.hasRustyKey?point(window.__treasureChest,'沉船寶箱','shipwreck'):
+        point(npcs.find(n=>n.id==='captain')?.group?.position,'老船長');
+    }
+    const seat=restSpots.find(p=>seats[p.name]===k);
+    if(seat)return point(seat,seat.name,({mill:'flowerfield',crystalSeat:'crystal',jellySeat:'jellyfish',teaSeat:'teahouse',ruinsSeat:'ruins',camp:'coral',soak:'hotspring'})[k]);
+    // Menu actions, events and hidden trails keep their own clues.
+    return null;
+  }
+  let target=null,pausedFor='';
+  const route=()=>pausedFor?null:target;
+  function switchGuide(){
+    if(!target)return;
+    pausedFor=pausedFor?'':data.pin;
+  }
   const needsKey=k=>k==='captain'&&!state.hasRustyKey&&!state.chestOpened;
   // Any ready letter beats an unfinished starter. Keep the captain's
   // original key hand-off available even with a full board.
@@ -127,6 +195,8 @@ const islandPost=window.islandPost=(()=>{
       menuDropdownWrapEl.classList.toggle('mn-ready',hasReady);
     }
     const q=pin();
+    if(pausedFor!==data.pin)pausedFor='';
+    target=q&&status(q)==='active'?destination(q):null;
     let text='';
     if(q){
       const p=stats(q),s=status(q);
@@ -230,5 +300,5 @@ const islandPost=window.islandPost=(()=>{
   }
   sync();
   return {all,first,cards,byOwner,name,icon,stamps,districts,keepsakes,collected,met,label,stats,status,signal,mark,tick,track,
-    sit:spot=>mark(seats[spot.name]),pin,isFocused,accept,deliver,speak,chat,nextBottle,sync,get warning(){return warn}};
+    sit:spot=>mark(seats[spot.name]),destination,route,switchGuide,pin,isFocused,accept,deliver,speak,chat,nextBottle,sync,get warning(){return warn}};
 })();

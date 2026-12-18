@@ -717,6 +717,8 @@ function populateMapTeleports() {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'map-tp-btn';
+          // The station shares a stamp with the village, but has its own landing.
+          btn.dataset.destination = st.icon==='🚂'?'train':st.id;
           btn.textContent = `${st.icon} ${st.name}`;
           btn.addEventListener('click', () => {
             if (st.id === 'homeindoor') { enterHouse(); return; }

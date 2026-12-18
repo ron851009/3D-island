@@ -241,6 +241,17 @@ function drawMinimap() {
           drawMapDiamond(mapCtx, p.x, p.y, 8.5, 12.5, '#ffd666', 'rgba(255, 218, 102, 0.72)', sPulse);
         });
 
+        if(mapGuide){
+          const p=worldToIllustratedMap(mapGuide.x,mapGuide.z,w,h,mapGuide.y);
+          mapCtx.save();
+          mapCtx.translate(p.x,p.y);
+          mapCtx.lineJoin='round';
+          mapCtx.beginPath();mapCtx.moveTo(0,0);mapCtx.lineTo(0,-41);
+          mapCtx.lineTo(29,-32);mapCtx.lineTo(0,-22);mapCtx.closePath();
+          mapCtx.strokeStyle='#183e4b';mapCtx.lineWidth=8;mapCtx.stroke();
+          mapCtx.strokeStyle='#fff5cf';mapCtx.lineWidth=4;mapCtx.stroke();
+          mapCtx.fillStyle='#35e1c2';mapCtx.fill();mapCtx.restore();
+        }
         // 7. Player Coral-Red Teardrop Pin + "你"
         const pxPos = state.pos.x;
         const pzPos = state.pos.z;
