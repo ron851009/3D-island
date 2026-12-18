@@ -48,6 +48,7 @@ const StallArt=(()=>{
     });
     foods.set(id,dish);return dish;
   }
+  const cordHeight=i=>2.23+i*i*.005;
   function shade(k){
     if(roofs[k])return roofs[k];
     const g=new THREE.Group();
@@ -62,8 +63,8 @@ const StallArt=(()=>{
           bloom(i*.316,2.445,1.315,.108,i%2?cream:gold);
         }
         if(k===2){
-          const y=2.13+i*i*.009;
-          if(i<5)line(wood,i*.316,y,1.302,(i+1)*.316,2.13+(i+1)**2*.009,1.302,.02);
+          const y=cordHeight(i);
+          if(i<5)line(wood,i*.316,y,1.302,(i+1)*.316,cordHeight(i+1),1.302,.02);
           block(gold,i*.316,y-.034,1.302,.073,.065,.07);
         }
       }
@@ -75,7 +76,7 @@ const StallArt=(()=>{
     }));
     if(k===2){
       const lamps=art('lanterns',({ball})=>{
-        for(let i=-5;i<=5;i++)ball(i%2?0xffcf73:0xffeeae,i*.316,2.004+i*i*.009,1.302,.084,.107,.078);
+        for(let i=-5;i<=5;i++)ball(i%2?0xffcf73:0xffeeae,i*.316,cordHeight(i)-.126,1.302,.084,.107,.078);
       });
       lamps.material=new THREE.MeshBasicMaterial({vertexColors:true});lamps.castShadow=false;g.add(lamps);
     }

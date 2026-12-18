@@ -4,7 +4,9 @@ const PlayerStall=(()=>{
   const L=MarketLedger,{spot,current,recipes,held,guide,units,capacity,places}=L;
   const {page,button:makeButton,launch,close,note,trip,panel}=DreamMarket.sheet;
   let managing=false,atWork=false;
-  const station={x:spot.x-.54,z:spot.z-.37};
+  // Aim between the left plate and the central riser so neither fades
+  // when the camera checks the shopkeeper's torso.
+  const station={x:spot.x-.45,z:spot.z-.37};
   function serve(){
     if(atWork){close();return}
     const {x,z}=station;
@@ -12,8 +14,8 @@ const PlayerStall=(()=>{
     if(!bodyClear7(x,6.2,z)){note.textContent='攤後還有東西擋著，先從旁邊繞過去吧。';return}
     close();
     state.pos.set(x,6.2,z);state.vel.set(0,0,0);
-    state.facing=playerGroup.rotation.y=.17;state.emote=null;
-    state.camYaw=-.15;state.camPitch=.114;state._smoothCamTarget=null;
+    state.facing=playerGroup.rotation.y=.08;state.emote=null;
+    state.camYaw=0;state.camPitch=.114;state._smoothCamTarget=null;
     atWork=true;
     showToast('走動就能離開攤後。點攤位可補貨或回覆出價。',2200);
   }
