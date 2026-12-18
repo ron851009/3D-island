@@ -382,6 +382,7 @@ const IslandRail = (() => {
     return h;
   }
   function stand(){
+    if(state.sittingSpot?.star){StarRides.leave();return}
     if(state.sittingSpot?.villa)VillaLife.leave(state.sittingSpot);
     const st=state.sittingSpot?.station;
     if(st)state.pos.set(st.x,st.y,st.z);

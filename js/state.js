@@ -555,6 +555,7 @@ function fish55(){
       }
 function clearTravel55(resetAll=false){
         waterMotion.reset();
+        if(state.sittingSpot?.star)StarRides.leave(false,true);
         if(state.sittingSpot?.villa) IslandRail.stand();
         if(state.sailing) VillaLife.dock();
         if(state.fishingPhase!=='idle')stopFishing(true);

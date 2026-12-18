@@ -25,6 +25,7 @@ function currentView(){
         return state.emote==='sit'?'ground':'';
       }
 function restText(name){
+        if(state.sittingSpot?.star)return [name,'提早離開'];
         if(state.sittingSpot?.villa)return [state.sittingSpot.name,state.sittingSpot.leave||'站起來'];
         if(state.sittingSpot?.station)return ['🚂 在'+state.sittingSpot.station.name+'候車','站起來'];
         if(name.includes('吊床'))return ['🏝️ 在吊床上吹海風','離開吊床'];
@@ -298,7 +299,7 @@ function animate(now) {
           const moveDir=travelDirection.set(cosYaw*moveX+sinYaw*moveY,0,
             -sinYaw*moveX+cosYaw*moveY);
 
-          if (state.sittingSpot && moveDir.lengthSq() > 0.12) {
+          if (state.sittingSpot && !state.sittingSpot.star && moveDir.lengthSq() > 0.12) {
             IslandRail.stand();
           }
           if (state.fishingPhase !== 'idle' && moveDir.lengthSq() > 0.12) {
@@ -434,7 +435,7 @@ function animate(now) {
             state.gliding = false;
             state.inWater = false;
             state.jumpsLeft = 2;
-          } else if (state.sittingSpot) {
+          } else if (state.sittingSpot&&!state.sittingSpot.star) {
             state.pos.set(state.sittingSpot.x, state.sittingSpot.y, state.sittingSpot.z);
             state.vel.set(0, 0, 0);
             state.facing = state.sittingSpot.facing;
@@ -442,6 +443,7 @@ function animate(now) {
             state.gliding = false;
           }
 
+          StarRides.step(elapsed,dt);
           if (!state.ferrisRiding && typeof playerGroup !== 'undefined' && !playerGroup.visible) {
             playerGroup.visible = true;
           }
@@ -2215,7 +2217,7 @@ function animate(now) {
           if(prompt)bestInteract=prompt;
         }
         if(!bestInteract&&!bestAnimal&&!requestedNPC)bestInteract=quietPlaces.prompt();
-        const bazaar=DreamMarket.prompt();
+        const bazaar=StarRides.prompt()||DreamMarket.prompt();
         if(bazaar)bestInteract=bazaar;
         if(requestedNPC)bestInteract=requestedNPC;
         const uiAllowed = state.started && !document.body.classList.contains('photo-mode') && (!!currentView() || actionPromptEl.style.display !== 'block');
@@ -2457,7 +2459,7 @@ function animate(now) {
         } else {
           // Smooth cinematic camera pull-back when sitting/riding, or cozy close-up inside house!
           const homeView=VillaCamera.track(state,dt);
-          const desiredCamDist = (DreamMarket.fitting?3.5:0) || VillaLife.range() || homeView.range || (islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2);
+          const desiredCamDist = (StarRides.active?.ride.range|| (state.sittingSpot?.star?9:0)) || (DreamMarket.fitting?3.5:0) || VillaLife.range() || homeView.range || (islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2);
           if(!state._smoothCamTarget)state.camDist=desiredCamDist;
           else if(homeView.active&&!state.sittingSpot&&!islandFamily.closeView){
             const change=(desiredCamDist-state.camDist)*(1-Math.exp(-3.65*dt));
@@ -2488,6 +2490,7 @@ function animate(now) {
           }
           if(islandFamily.closeView){camTarget.y=state.pos.y+.79;camTarget.z=state.pos.z+.87;}
           if(state.balloonRiding)camTarget.set(state.pos.x,state.pos.y+4.8,state.pos.z);
+          if(state.sittingSpot?.star)camTarget.set(state.pos.x,state.pos.y+.61,state.pos.z);
           if(state.ferrisRiding)camTarget.set(state.pos.x,state.pos.y+.68,state.pos.z);
           // A water landing or a sudden step can leave the smoothed aim below
           // the surface. Avoid turning that small gap into a near-vertical view.
