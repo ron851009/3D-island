@@ -106,7 +106,9 @@ const islandVisibility=(()=>{
     lightView.intersectsObject=function(obj){
       if(!original.call(this,obj))return false;
       const g=obj.geometry;
-      if(!planes || !obj.isMesh || obj.isInstancedMesh || obj.isSkinnedMesh ||
+      // Only registered static batches have a sphere spanning every instance.
+      // Keep the original light test for moving, streaming or custom batches.
+      if(!planes || !obj.isMesh || (obj.isInstancedMesh && !fixedInstanceBounds.has(obj)) || obj.isSkinnedMesh ||
          obj.morphTargetInfluences || obj.customDepthMaterial || !g.boundingSphere ||
          obj.material?.displacementMap || Array.isArray(obj.material))return true;
       const world=obj.matrixWorld,ball=g.boundingSphere;

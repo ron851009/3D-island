@@ -126,13 +126,16 @@ detailZone(wfX,wfZ,function*(root){
         // Vibrant Multi-Color Tulip & Lavender Field across the plateau
         const flowerPalette = [0xff5d73, 0xffc857, 0xb388ff, 0xff9ebb, 0xfff5d6];
         const stemMat = new THREE.MeshStandardMaterial({ color: 0x3f7d3a, roughness: 0.85 });
-        const flowerMats = flowerPalette.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65 }));
+        const flowerColors=flowerPalette.map(c=>new THREE.Color(c));
         const bloomGeo = new THREE.DodecahedronGeometry(0.22, 0);
         const stemGeo = new THREE.CylinderGeometry(0.03, 0.04, 0.45, 4);
         const stems=new THREE.InstancedMesh(stemGeo,stemMat,160);
-        const blooms=flowerMats.map(mat=>new THREE.InstancedMesh(bloomGeo,mat,32));
+        // Identical opaque flowers share the draw, with their original per-flower colour.
+        const blooms=new THREE.InstancedMesh(bloomGeo,new THREE.MeshStandardMaterial({roughness:.65}),160);
+        // r128 sizes a lazy colour buffer from count, which starts at zero below.
+        blooms.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(blooms.count*3),3);
         const matrix=new THREE.Matrix4();
-        for(const batch of [stems,...blooms]){batch.count=0;batch.frustumCulled=false;root.add(batch)}
+        for(const batch of [stems,blooms]){batch.count=0;batch.frustumCulled=false;root.add(batch)}
         for (let f = 0; f < 160; f++) {
           if(f && f%16===0)yield;
           const ang = (f * 2.39996) % (Math.PI * 2);
@@ -145,12 +148,12 @@ detailZone(wfX,wfZ,function*(root){
           if (fy > 3.5 && !colliders.some(c=>Math.abs(c.x-fx)<8 && Math.abs(c.z-fz)<8 &&
              Math.hypot(c.x-fx,c.z-fz)<.38+(c.r||Math.hypot(c.hx,c.hz)))) {
             stems.setMatrixAt(stems.count++,matrix.makeTranslation(fx,fy+.22,fz));
-            const bloom=blooms[f%blooms.length];
-            bloom.setMatrixAt(bloom.count++,matrix.makeTranslation(fx,fy+.48,fz));
+            blooms.setColorAt(blooms.count,flowerColors[f%flowerColors.length]);
+            blooms.setMatrixAt(blooms.count++,matrix.makeTranslation(fx,fy+.48,fz));
           }
         }
         boundFixedInstances(stems);
-        boundFixedInstances(...blooms);
+        boundFixedInstances(blooms);
 },undefined,()=>{});
       }
 const crystalClusters = [];

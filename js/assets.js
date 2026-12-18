@@ -937,6 +937,7 @@ function fixedLocal(obj){
 // r128 tests geometry.boundingSphere in both the camera and shadow passes.
 // Use only on fixed instances with private geometry. If several batches share
 // the geometry, include ALL of them in the same local-space bound.
+const fixedInstanceBounds=new WeakSet();
 function boundFixedInstances(...batches){
   const geo=batches[0].geometry, bounds=new THREE.Box3();
   const part=new THREE.Box3(), matrix=new THREE.Matrix4();
@@ -951,6 +952,7 @@ function boundFixedInstances(...batches){
   geo.boundingSphere=bounds.expandByScalar(.05).getBoundingSphere(new THREE.Sphere());
   for(const mesh of batches){
     mesh.frustumCulled=true;
+    fixedInstanceBounds.add(mesh);
     fixedLocal(mesh);
   }
 }

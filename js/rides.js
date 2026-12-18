@@ -205,9 +205,11 @@ function ornamentSet(){
           const archBeam = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.16, 8, 20, Math.PI), fwGoldMat);
           archBeam.position.set(0, 4.1, 0);
           archG.add(archBeam);
+          const archLights=ornamentSet(),bulbGeometry=new THREE.SphereGeometry(.14,6,6);
           for (let b = 0; b <= 6; b++) {
             const a = (b / 6) * Math.PI;
-            const lb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 6), fwBulbMat);
+            const lb = new THREE.Mesh(bulbGeometry,fwBulbMat);
+            archLights.push(lb);
             lb.position.set(Math.cos(a) * 2.3, 4.1 + Math.sin(a) * 2.3, 0.14);
             archG.add(lb);
           }
@@ -532,12 +534,7 @@ const skyBalloons = [];
         const fg = new THREE.Group();
         fg.position.set(fx, fy, fz);
         const stoneRingMat = new THREE.MeshStandardMaterial({ color: 0x6c6662, roughness: 0.92 });
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2;
-          const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), stoneRingMat);
-          st.position.set(Math.cos(a) * 0.72, 0.12, Math.sin(a) * 0.72);
-          fg.add(st);
-        }
+        fireStones(fg,stoneRingMat,8,.72,()=>.12);
         [0.4, -0.4, 1.2].forEach((r) => {
           const log = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.1, 6), farmWoodMat);
           log.rotation.z = Math.PI / 2;

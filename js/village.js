@@ -996,6 +996,17 @@ createVillagerNPC({
           minY:shopY-skirt,maxY:shopY+3.82,tag:'seaside-shop'});
         window.__seasideShop = { x: shopX, y: shopY, z: shopZ, signOrb, shLantern };
       }
+// Stone rings stay fixed. Flames, pot, seats and interaction anchors are independent.
+function fireStones(parent,material,count,radius,height){
+  const stones=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.24,0),material,count);
+  const matrix=new THREE.Matrix4();
+  for(let i=0;i<count;i++){
+    const a=(i/count)*Math.PI*2,x=Math.cos(a)*radius,z=Math.sin(a)*radius;
+    stones.setMatrixAt(i,matrix.makeTranslation(x,height(x,z),z));
+  }
+  boundFixedInstances(stones);
+  parent.add(stones);
+}
 {
         const cx = -7.5, cz = 27.0;
         const cy=treeGround(cx,cz);
@@ -1009,13 +1020,7 @@ createVillagerNPC({
         const flameM = new THREE.MeshBasicMaterial({ color: 0xffb732 });
         const soupM = new THREE.MeshBasicMaterial({ color: 0xffd166 });
 
-        for (let i = 0; i < 9; i++) {
-          const a = (i / 9) * Math.PI * 2;
-          const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), stoneM);
-          const dx=Math.cos(a)*.92,dz=Math.sin(a)*.92;
-          st.position.set(dx,treeGround(cx+dx,cz+dz)-cy+.11,dz);
-          cookG.add(st);
-        }
+        fireStones(cookG,stoneM,9,.92,(dx,dz)=>treeGround(cx+dx,cz+dz)-cy+.11);
         const ember = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 0.14, 10), emberM);
         ember.position.y = 0.08;
         const flame = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.68, 7), flameM);
