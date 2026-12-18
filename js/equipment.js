@@ -33,7 +33,7 @@ window.islandGear=(()=>{
     items:items.map(item=>({...item,name:item.name.split(' ').pop(),
       product:item.shopId?products.find(p=>p.id===item.shopId):null}))}));
   const byKey=Object.fromEntries(slots.map(s=>[s.key,s]));
-  const owned=item=>item.id==='wind'?state.hasWindCharm:!item.shopId||!!state.ownedShopItems[item.shopId];
+  const owned=item=>item.reward?!!state.market.stock.parkdress:item.id==='wind'?state.hasWindCharm:!item.shopId||!!state.ownedShopItems[item.shopId];
   const get=(slot,id)=>slot.items.find(x=>x.id===id)||slot.items[0];
   const worn=slot=>get(slot,state[slot.key]);
   const select=(slot,item)=>item&&owned(item)?item.id:slot.base;
@@ -372,6 +372,7 @@ window.islandGear=(()=>{
   }
   function pickStatus(item){
     if(!owned(item)){
+      if(item.reward)return '遊園護照 · 3 章';
       if(item.id==='wind')return '沉船寶箱';
       return (MERCHANT_POOL.includes(item.product)?'商船':'小店')+' · '+item.product.price+' 幣'
     }
@@ -388,7 +389,9 @@ window.islandGear=(()=>{
       msg='點選部位試穿，確認穿上後會自動儲存。';
       use.hidden=true
     }else if(!owned(pick)){
-      if(pick.id==='wind'){
+      if(pick.reward){
+        msg='搭完星潮遊樂島的三種設施可領取。查看「生活 › 遊園袋」中的護照。';use.hidden=true
+      }else if(pick.id==='wind'){
         msg='向船長取得鑰匙，再到東岸開啟沉船寶箱。護符可加快滑翔。';
         use.hidden=true
       }else if(MERCHANT_POOL.includes(pick.product)){

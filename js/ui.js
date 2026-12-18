@@ -980,7 +980,7 @@ petBtn.addEventListener('click', () => {
           const ez = ferrisZ + Math.cos(-0.35) * 2.2;
           state.pos.set(ex, ferrisY + 1.35, ez);
           state.vel.set(0, 0, 0);
-          showToast('🎡 已離開摩天輪！', 1800);
+          showToast(DreamMarket.wheelNote||'🎡 已離開摩天輪！', 2800);
           return;
         }
         if (state.trainRiding) {
@@ -1262,6 +1262,7 @@ petBtn.addEventListener('click', () => {
             return;
           }
           if (inter.type === 'ferris') {
+            DreamMarket.resetWheel();
             state.ferrisRiding = true;
             state.ferrisRidden = true;
             recordWish('ferris');

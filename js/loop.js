@@ -276,7 +276,7 @@ function animate(now) {
             hudText(statusChipEl,stop?'🚂 停靠'+stop.name:'🚂 夕陽環島觀光小火車漫遊中');
             statusChipEl.classList.add('show');
           } else if (state.ferrisRiding) {
-            hudText(statusChipEl,'🎡 夕陽摩天輪 · 第 ' + (state.ferrisGondolaIdx+1) + ' 車廂');
+            hudText(statusChipEl,'🎡 夕陽摩天輪 · '+DreamMarket.wheelProgress(dt));
             statusChipEl.classList.add('show');
           } else if (state.balloonRiding) {
             hudText(statusChipEl,balloonState.targetY > 30 ? '🎈 熱氣球升空前往雲端浮空島' : '🎈 熱氣球飛往星潮遊樂島');
@@ -400,6 +400,7 @@ function animate(now) {
               positionBalloon(balloonState.y);
               balloonState.atSky = balloonState.y > 30;
               state.balloonRiding = false;
+              const souvenir=DreamMarket.stamp('balloon');
               if (balloonState.atSky) {
                 state.pos.set(SKY_ISLAND_X + 7.2, SKY_ISLAND_Y + 0.08, SKY_ISLAND_Z - 3.2);
                 state.vel.set(0, 0, 0);
@@ -410,6 +411,7 @@ function animate(now) {
                 state.pos.set(balloonBaseX + 3.15, balloonGroundY + 0.04, balloonBaseZ);
                 showToast('🎈 平安回到星潮遊樂島！', 2200);
               }
+              if(souvenir)showToast(souvenir,3100);
             }
           } else if (state.sailing) {
             let turn=0;
@@ -2036,6 +2038,7 @@ function animate(now) {
         const activeBuildList = state.inHouse ? indoorBuilds : placedBuilds;
         for (let i = 0; i < activeBuildList.length; i++) {
           const ab = activeBuildList[i];
+          if(ab.mesh?.userData.tideWheel&&Math.abs(ab.x-state.pos.x)+Math.abs(ab.z-state.pos.z)<34)ab.mesh.userData.tideWheel.rotation.z=elapsed*.54;
           if (ab.mesh && ab.mesh.userData && ab.mesh.userData.carouselSpin) {
             ab.mesh.userData.carouselSpin.rotation.y += dt * 0.9;
           }
@@ -2459,7 +2462,7 @@ function animate(now) {
         } else {
           // Smooth cinematic camera pull-back when sitting/riding, or cozy close-up inside house!
           const homeView=VillaCamera.track(state,dt);
-          const desiredCamDist = (StarRides.active?.ride.range|| (state.sittingSpot?.star?9:0)) || (DreamMarket.fitting?3.5:0) || VillaLife.range() || homeView.range || (islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2);
+          const desiredCamDist = (ParkFamily.posing?(camera.aspect<1?5.98:4.39):0) || (StarRides.active?.ride.range|| (state.sittingSpot?.star?9:0)) || (DreamMarket.fitting?3.5:0) || VillaLife.range() || homeView.range || (islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2);
           if(!state._smoothCamTarget)state.camDist=desiredCamDist;
           else if(homeView.active&&!state.sittingSpot&&!islandFamily.closeView){
             const change=(desiredCamDist-state.camDist)*(1-Math.exp(-3.65*dt));
@@ -2484,6 +2487,7 @@ function animate(now) {
             state._smoothCamTarget.y += (homeView.aim - state._smoothCamTarget.y) * camFollowY;
           }
           const camTarget = state._smoothCamTarget;
+          if(ParkFamily.posing)camTarget.set(state.pos.x,state.pos.y+.91,state.pos.z);
           if(DreamMarket.fitting){
             const portrait=camera.aspect<1,side=portrait?0:.56;
             camTarget.set(state.pos.x+side*Math.cos(state.camYaw),state.pos.y+(portrait?.05:.77),state.pos.z-side*Math.sin(state.camYaw));

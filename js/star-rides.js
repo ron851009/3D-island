@@ -89,7 +89,8 @@ const StarRides=(()=>{
     updateView();wakeView();
     if(finished){
       audio.playShardCollect(4);
-      showToast(r.name+'　'+run.hint,2600);
+      const award=DreamMarket.stamp(r.id,run.score);
+      showToast(award||r.name+'　'+run.hint,3350);
     }
   }
   function release(){held=false;pointer=null;pad.classList.remove('pressed')}

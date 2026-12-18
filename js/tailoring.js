@@ -1,5 +1,5 @@
 'use strict';
-// All four cuts use the existing bind pose, finger joints and cloth springs.
+// All cuts use the existing bind pose, finger joints and cloth springs.
 // The player and the fitting room share immutable geometry only. No updater,
 // new skeleton, texture download, render group, or additional light.
 const islandTailor=(()=>{
@@ -93,7 +93,8 @@ const islandTailor=(()=>{
   }
 
   function sew(p,cut){
-    const {id,live}=p,sail=cut==='regatta',berry=cut==='blossom',work=cut==='harvest',coat=cut==='postman';
+    const park=cut==='parkdress',navy=park?0x167b80:0x244472,red=park?0xffac54:0xcb3940,brick=park?0xd56336:0x9e293a;
+    const {id,live}=p,sail=park||cut==='regatta',berry=cut==='blossom',work=cut==='harvest',coat=cut==='postman';
     const points=[],rgb=[],joints=[],weights=[],ix=[];
     const hips=live?id.Hips:id.hips,chest=live?id.Spine2:id.spine;
     const part=(s,n,h)=>id[live?(s===1?'Left':'Right')+n:h+s];
@@ -260,7 +261,26 @@ const islandTailor=(()=>{
           vertex(x,h,z,shade(c,.973+shadeBy*f+.018*sin(3*a+.015*y)))
         })
       }
-      if(sail){
+      if(park){
+        band([[473,0x22526c,-12],[469,ivory,0,9],[484,gold,0,8],[498,ivory,0,7],[517,navy,0,6],[609,navy],[665,0x48a7a2],[748,navy],[855,navy],[918,0x236578]],80);
+        // A second, scalloped overskirt with embroidered stars sewn on the same joints.
+        surface(80,7,(u,k)=>{
+          const a=tau*u,y=[614,621,634,647,689,793,893][k]+(6-k)*5*cos(10*a);
+          const [x,h,z]=panel(a,y,6,5);
+          vertex(x,h,z,[gold,ivory,ivory,0x55b1ae,navy,navy,0x155762][k]);
+        });
+        for(let i=0;i<12;i++){
+          const a=i*tau/12,y=553+(i%2)*33,b=points.length/3;
+          const stitch=(q,r,c)=>{
+            const v=a+r*sin(q)/302,[x,h,z]=panel(v,y+r*cos(q),7,1);
+            vertex(x+7*sin(v),h,z+7*cos(v),c)
+          };
+          stitch(0,0,ivory);
+          for(let j=0;j<10;j++){
+            stitch(-j*tau/10,j%2?12:28,gold);ix.push(b,b+j+1,b+(j+1)%10+1)
+          }
+        }
+      }else if(sail){
         band([[472,0x172d52,-16],[468,0x243962],[478,navy],[490,navy],[492,ivory],
           [501,ivory],[504,navy],[516,navy],[519,ivory],[525,ivory],[527,navy],
           [560,navy],[640,0x305388],[722,navy],[805,0x365c92],[857,navy],[896,navy],[925,navy]],80,.105)
@@ -318,7 +338,11 @@ const islandTailor=(()=>{
         tape([[s*52,951,180,12],[s*45,978,189,22],[s*22,1079,201,22],[s*6,1130,207,14]],red);
         button(s*118,1030,158,11)
       }
-      bow(0,1124,212,65,1,red,brick)
+      bow(0,1124,212,park?83:65,1,red,brick);
+      if(park){
+        for(let j=0;j<5;j++)oval(cream,21*sin(tau*j/5),1124+21*cos(tau*j/5),239,11,18,9,-j*tau/5);
+        button(0,1124,248,11);bow(0,909,-206,88,-1,red,brick)
+      }
     }else if(work){
       // Rolled trouser legs, split bib, patch pocket, crossed suspenders.
       lathe([[866,238,191,0x1c565c],[876,241,193,0x327f77],[906,232,190,0x347e78],[912,223,183,0x8ac4aa]],40);

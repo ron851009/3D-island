@@ -400,6 +400,7 @@ function setPhotoMode(active) {
           saveJournalProgress();
         }
         document.body.classList.toggle('photo-mode', active);
+        if(window.ParkFamily)ParkFamily.frame(active);
         photoFilterBtn.style.display = active ? 'block' : 'none';
         if (active) {
           mapModal.classList.remove('open');

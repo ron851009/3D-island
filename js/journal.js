@@ -10,6 +10,7 @@ const OUTFITS = [
         { id: 'harvest', name: '果園吊帶褲', cut:'harvest', jacket:0x297f78, tunic:0xffdf91, trim:0xffc262, note:'交叉背帶、嫩芽口袋與反摺褲腳。' },
         { id: 'blossom', name: '莓果花瓣洋裝', cut:'blossom', jacket:0xdf6881, tunic:0xffb3af, trim:0x9a355e, note:'花瓣領、澎袖與繡花荷葉裙。轉身看背後的蝴蝶結。' },
         { id: 'postman', name: '森林郵差外套', cut:'postman', jacket:0x387861, tunic:0xffbd41, trim:0x914527, note:'短披肩、木扣大衣與斜背郵差包。' },
+        { id:'parkdress',name:'星潮遊園裙',cut:'parkdress',reward:true,jacket:0x1c8586,tunic:0xffedc7,trim:0xffac54,note:'星星刺繡、貝殼波浪裙襬與金橙蝴蝶結。' },
         { id: 'sunset', name: '經典夕陽黃', jacket: 0xf0ad38, tunic: 0x2d7b8c, trim: 0xf4c056 },
         { id: 'sakura', name: '櫻花和風粉', jacket: 0xf7a8c4, tunic: 0x9c3d54, trim: 0xfff1e6 },
         { id: 'sailor', name: '海風水手藍', jacket: 0x3a86c8, tunic: 0xf5efe6, trim: 0xffd166 },
@@ -284,14 +285,14 @@ function renderJournal() {
           const oRow = document.createElement('div');
           oRow.className = 'j-action-row';
           OUTFITS.forEach((o) => {
-            const unlocked = !o.shopId || !!state.ownedShopItems[o.shopId];
+            const unlocked = o.reward?!!state.market.stock.parkdress:!o.shopId || !!state.ownedShopItems[o.shopId];
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'j-music-btn' + (state.outfitId === o.id ? ' active' : '');
             b.style.width = 'auto';
             b.style.flex = '1 1 135px';
             if (!unlocked) b.style.opacity = '0.58';
-            b.textContent = !unlocked ? `🔒 ${o.name}（${o.id==='sunsetsilk'?'商船':'小店'}）` : ((state.outfitId === o.id ? '✓ ' : '') + o.name);
+            b.textContent = !unlocked ? `🔒 ${o.name}（${o.reward?'遊園護照三章':o.id==='sunsetsilk'?'商船':'小店'}）` : ((state.outfitId === o.id ? '✓ ' : '') + o.name);
             b.addEventListener('click', () => {
               if (!unlocked) {
                 window.islandGear.open(true,'outfitId',o.id);

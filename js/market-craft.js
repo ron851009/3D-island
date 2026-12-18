@@ -4,6 +4,11 @@ const MarketCraft=(()=>{
   const {at,art,cream,blue,rose,wood,gold,honey,sin,cos,tau}=TideArt;
   const patterns=new Map();
   const menu=[
+    ['skyband',-1,'氣球髮箍',0,'hair','第一枚遊園印章的紀念品。'],
+    ['merry',-1,'木製小摩天輪',0,'home','阿榆親手做的模型，擺在家裡會慢慢轉。'],
+    ['plush',-1,'小鯨魚玩偶',0,'hand','飛鯨逐浪的紀念布偶，帶著牠去吹吹風。'],
+    ['petal',-1,'茶花髮箍',0,'hair','花瓣茶杯上的小茶花，開在妳的頭髮上。'],
+    ['wishlamp',-1,'星潮許願燈',0,'home','把小船的暖光帶回家。'],
     ['waffle',0,'鯨魚雞蛋糕',12,'food','鬆軟的小鯨魚，可以拿在手上或吃掉。'],
     ['berry',0,'草莓糖葫蘆',18,'food','串著三顆新鮮草莓。吃完讓腳步輕快一陣子。'],
     ['cotton',0,'星星棉花糖',24,'food','雲朵上藏了一顆甜甜的星星。'],
@@ -26,7 +31,55 @@ const MarketCraft=(()=>{
     const item=art('keepsake-'+id,({block,ball,ring,tube,line,bloom})=>{
       const leaf=(x,y,z,s,c=0x78a962)=>ball(c,x,y,z,.034*s,.075*s,.022*s,.77);
       const stick=()=>tube(honey,0,.072,0,.012,.32,.012,10);
-      if(id==='windmill'||id==='starstick'||id==='rotor'||id==='stem'){
+      if(id==='merry'){
+        tube(honey,0,.043,0,.326,.086,.302,32);
+        tube(cream,0,.101,0,.309,.047);
+        for(const s of [-1,1])for(const j of [-1,1])line(wood,s*.174,.114,.134*j,0,.541,.134*j,.048);
+        for(const j of [-1,1])ball(gold,0,.549,.147*j,.068,.068,.05);
+      }else if(id==='spokes'){
+        ring(honey,0,0,0,.352,.024,40,0);
+        for(let i=0;i<8;i++){
+          const a=tau*i/8,x=.343*sin(a),y=.343*cos(a);
+          line(wood,0,0,0,x,y,0,.018);
+          ball([rose,blue,0x8b89c2,gold][i%4],x,y,0,.061,.066,.054);
+          ball(cream,x,y,.044,.032,.031,.017);
+        }
+        bloom(0,0,.053,.089);
+      }else if(id==='wishlamp'){
+        tube(wood,0,.04,0,.153,.08,.186);
+        tube(blue,0,.105,0,.174,.065,.124);ball(0xffbd61,0,.315,0,.184,.209,.184);
+        for(let j=0;j<6;j++){
+          const a=j*tau/6;
+          tube(wood,.164*sin(a),.309,.164*cos(a),.012,.371,.012,8);
+        }
+        tube(blue,0,.536,0,.196,.142,.048,24);ring(gold,0,.614,0,.067,.017,20,0);
+        bloom(0,.311,.186,.061,cream);
+      }else if(id==='plush'){
+        ball(0x52aaca,0,.122,0,.205,.125,.121);
+        ball(cream,.023,.079,.012,.18,.077,.122);
+        for(const s of [-1,1]){
+          ball(blue,-.18,.163+s*.046,.003,.088,.04,.053,-s*.604);
+          ball(blue,.003,.082,.102*s,.054,.042,.093);
+        }
+        ball(wood,.096,.131,.096,.016,.019,.016);ball(cream,.102,.14,.108,.005,.005,.005);
+        bloom(-.036,.214,.036,.042,rose);
+      }else if(id==='skyband'||id==='petal'){
+        for(let j=-9;j<=9;j++){
+          const a=j*.174;
+          ball(0x489e9b,.254*sin(a),.248*cos(a)-.08,.01,.036,.027,.026);
+        }
+        for(const s of [-1,1]){
+          if(id==='skyband'){
+            ball(s>0?blue:rose,s*.139,.283,0,.083,.107,.083);
+            ring(gold,s*.139,.249,0,.082,.009,18);
+            tube(honey,s*.139,.164,0,.033,.054);
+          }else{
+            bloom(.148*s,.145,.071,.085,rose);
+            bloom(.054*s,.17,.071,.059,cream);
+            bloom(.216*s,.078,.067,.055,0xeaa0b9);
+          }
+        }
+      }else if(id==='windmill'||id==='starstick'||id==='rotor'||id==='stem'){
         const h=id==='rotor'?0:.357;
         if(id!=='rotor'){stick();tube(wood,0,.255,0,.011,.24)}
         if(id==='stem')return;
@@ -132,6 +185,7 @@ const MarketCraft=(()=>{
   }
   function home(id,parent){
     const m=mesh(id);parent.add(m);
+    if(id==='merry')parent.userData.tideWheel=at(parent,mesh('spokes'),0,.55,0);
     // Placed objects and construction ghosts are individually disposable.
     parent.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=o.material.clone()}});
   }

@@ -21,3 +21,6 @@ body.star-riding #hud,body.star-riding #pet-prompt{opacity:1!important}
 body.star-riding #pet-prompt *{pointer-events:auto!important}
 body.star-riding .v41-mini-stack,body.photo-mode #ride-pad,body.star-riding #status-chip{display:none!important}
 @media(max-width:630px){#ride-pad:not([hidden]){flex-direction:column;align-items:flex-start}#ride-pad span{font-size:13px}}
+#family-park{width:100%;margin-top:6px;min-height:37px;touch-action:manipulation;color:#674433;background:#ffe1a0;border:none;border-radius:15px;font-size:14px;font-weight:bold}
+#star-picture:not([hidden]){position:fixed;z-index:18;inset:4% 4.5%;border:2px solid #ffebbb;box-shadow:0 0 0 5px #f6bb6b61,inset 0 0 0 4px #fffadd2e;pointer-events:none;border-radius:42px;display:grid;justify-items:center;align-items:end}
+#star-picture b{font-size:15px;letter-spacing:.145em;background:#fceabd;color:#914630;padding:6px 22px;transform:translateY(43%);border-radius:22px}

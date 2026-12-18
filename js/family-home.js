@@ -821,6 +821,11 @@ const islandFamily=(()=>{
      can.visible=false;hidePrep();family.dad.spoon.visible=family.mom.spoon.visible=false;
      islandFete.pose(t,dt);return;
    }
+   if(!activity&&!VillaLife.serving&&ParkFamily.arrange(family,t,dt,follow)){
+     can.visible=false;hidePrep();family.dad.spoon.visible=family.mom.spoon.visible=false;
+     if(littleGirl)familyMotion.pose(littleGirl,(state.ferrisRiding||state.sittingSpot)?'seat':ParkFamily.posing?'wave':'idle',t,dt);
+     return;
+   }
    if((follow==='dad'||follow==='mom')&&(strolling||!islandPost.met('ramble'))&&!inside&&safe()&&
       !activity&&step>.001&&step<.78&&family[follow].mesh.visible&&family[follow].mesh.position.distanceToSquared(p)<28){
      distance+=step;

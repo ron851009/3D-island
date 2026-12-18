@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.10.55 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.10.56 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
@@ -48,12 +48,12 @@
 <script defer src="./js/family-motion.js?v=19e925388784"></script>
 <script defer src="./js/character.js?v=fc3a8d26f760"></script>
 <script defer src="./js/state.js?v=7147ce8a412f"></script>
-<script defer src="./js/input.js?v=556ab24a8406"></script>
-<script defer src="./js/market-craft.js?v=49efc9e6a3f1"></script>
-<script defer src="./js/journal.js?v=0f16cc0b9a4b"></script>
+<script defer src="./js/input.js?v=fb0d90578978"></script>
+<script defer src="./js/market-craft.js?v=9b3aa9301c98"></script>
+<script defer src="./js/journal.js?v=fb728d7f7a01"></script>
 <script defer src="./js/housing.js?v=eef2064e4884"></script>
 <script defer src="./js/villa.js?v=3143e6d3e62c"></script>
-<script defer src="./js/ui.js?v=d213076804ab"></script>
+<script defer src="./js/ui.js?v=175dabb8402e"></script>
 <script defer src="./js/map.js?v=15cb0f79263e"></script>
 <script defer src="./js/sky.js?v=8afbb02b4fab"></script>
 <script defer src="./js/gardens.js?v=2862093b7bea"></script>
@@ -65,19 +65,19 @@
 <script defer src="./js/animal-rigs.js?v=d48556d882de"></script>
 <script defer src="./js/animals.js?v=479249ce2d08"></script>
 <script defer src="./js/power.js?v=2fc17be522e6"></script>
-<script defer src="./js/loop.js?v=2ef0de89e3f5"></script>
+<script defer src="./js/loop.js?v=e0c439cb38f2"></script>
 <script defer src="./js/physics.js?v=9136a6b9212e"></script>
 <script defer src="./js/camera.js?v=9648d8765cab"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=12fc37d00a26"></script>
+<script defer src="./js/perf.js?v=df99d280907d"></script>
 <script defer src="./js/visibility.js?v=8fe27282d481"></script>
 <script defer src="./js/villa-art.js?v=0524feb7f539"></script>
-<script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=fbb34595916d"></script>
+<script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=7db5697ecebd"></script>
 <script defer src="./js/villa-camera.js?v=5ee66cc30485"></script>
 <script defer src="./js/villa-life.js?v=424e9c0774d1"></script>
 <script defer src="./js/water-motion.js?v=79af236eace3"></script>
-<script defer src="./js/tailoring.js?v=3db158362a77"></script>
-<script defer src="./js/equipment.js?v=211b7b2054ae"></script>
+<script defer src="./js/tailoring.js?v=2be57d7016ee"></script>
+<script defer src="./js/equipment.js?v=d2749cd5e1e6"></script>
 <script defer src="./js/family-rig.js?v=aefa9f36b09b"></script>
 <script defer src="./js/traveller.js?v=d5212be8c7ca"></script>
 <script defer src="./js/daily-life.js?v=a2d2825872f7"></script>
@@ -90,12 +90,13 @@
 <script defer src="./js/post-office.js?v=67e027755de3"></script>
 <script defer src="./js/debug.js?v=161001ebb7f5"></script>
 <script defer src="./js/starlawn.js?v=ca818e63e8b8"></script>
-<script defer src="./js/dream-market.js?v=0458e135523f"></script>
-<script defer src="./js/star-rides.js?v=2577a9df9482"></script>
+<script defer src="./js/dream-market.js?v=04032ffc8b2b"></script>
+<script defer src="./js/star-rides.js?v=bd24b927d6d0"></script>
 <script defer src="./js/petal-cups.js?v=189e97ac32ef"></script>
 <script defer src="./js/lantern-cruise.js?v=bbe01ca4f177"></script>
+<script defer src="./js/park-family.js?v=ebc0461e777b"></script>
 <script defer src="./js/quick-menu.js?v=5729ff1a548a"></script>
-<link rel="stylesheet" href="./bay.css?v=2b3c43b8ecb8">
+<link rel="stylesheet" href="./bay.css?v=33f085540424">
 </head>
 <body>
   <div id="game-container">
@@ -186,6 +187,7 @@
         <button id="fete-family" type="button">家庭邀約</button>
         <button id="fete-photos" type="button">回憶相簿</button>
       </div>
+      <button id="family-park" type="button">星潮遊樂島 · 全家同遊</button>
       <div id="family-note" aria-live="polite"></div>
       <div class="family-row">
         <button id="family-meal" type="button">回家吃飯</button>
@@ -377,6 +379,7 @@
   <div id="flash-overlay"></div>
   <div class="cine-bar top"></div>
   <div class="cine-bar bottom"></div>
+  <div id="star-picture" hidden aria-hidden="true"><b>✦　星潮遊樂島　✦</b></div>
   <button id="exit-photo-btn" aria-label="結束拍照模式">📷 結束拍照</button>
   <button id="photo-filter-btn" aria-label="切換拍照濾鏡" style="position:fixed;bottom:26px;left:50%;transform:translateX(84px);z-index:35;display:none;background:rgba(28,22,42,0.78);color:#ffe8c6;border:1px solid rgba(255,224,178,0.35);border-radius:999px;padding:10px 16px;font-size:13px;font-weight:700;backdrop-filter:blur(10px);cursor:pointer;">🎨 濾鏡：原色</button>
 
