@@ -754,7 +754,7 @@ function startModels(){
 // Persistent terrain, travel targets and gameplay remain independent of scenery.
 const detailZones=[], farGroups=new Map(), gardenStreams=[], islandSectors=[];
 function detailZone(x,z,build,clear=()=>{},publish=null){
-  // Only builders with a publish step may run ahead of the ship. Their
+  // Only builders with a publish step may run ahead of the player. Their
   // groups stay out of the scene, animation lists and hull tests until entry.
   detailZones.push({x,z,build,clear,publish,root:null,stage:null});
 }
@@ -869,7 +869,8 @@ function mountGarden(g){
 function streamScenery(x,z,preload=false){
   const compact=Math.min(innerWidth,innerHeight)<600;
   const radius=(compact?78:105)+(state.balloonRiding?35:0);
-  const look=preload?0:Math.min(state.gliding?2.6:1.6,36/Math.max(1,Math.hypot(state.vel.x,state.vel.z)));
+  const speed=Math.hypot(state.vel.x,state.vel.z);
+  const look=preload?0:Math.min(state.gliding?2.6:1.6,36/Math.max(1,speed));
   const ax=x+look*state.vel.x,az=z+look*state.vel.z;
   // The seated player has zero velocity. Predict along the actual hull
   // heading, including coast-down, without writing into the physics state.
@@ -894,6 +895,11 @@ function streamScenery(x,z,preload=false){
       if(job)requestDistant(candidate=>candidate===job,false);
     }
   }
+  // Give a turn across the edge of a sector some runway too. This margin
+  // applies only to detached generator work, never to visibility, collision
+  // or network demand. A map jump still builds the destination immediately.
+  const margin=preload||!state.started||state.inHouse?0:
+    Math.min(24,1.2*(state.sailing?Math.max(0,boatState.speed):speed));
   let next=null,priority=Infinity;
   for(const zone of detailZones){
     if(near(zone,radius+(zone.root?30:0))){
@@ -904,12 +910,12 @@ function streamScenery(x,z,preload=false){
         releaseDetail(zone.root);
         zone.root=null;
       }
-    }else if(zone.publish && ahead(zone,radius)){
+    }else if(zone.publish && (ahead(zone,radius)||(margin>0&&near(zone,radius+margin)))){
       if(!zone.stage||zone.stage.steps){
         const d=(zone.x-x)**2+(zone.z-z)**2;
         if(d<priority){priority=d;next=zone}
       }
-    }else if(zone.stage && (preload || !state.sailing || !near(zone,radius+38))){
+    }else if(zone.stage && (preload || (!margin&&!state.sailing) || !near(zone,radius+38))){
       // Turning around or abandoning a trip cannot leak a hidden batch.
       releaseDetail(zone.stage.root);
       zone.stage=null;

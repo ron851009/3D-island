@@ -136,8 +136,18 @@ detailZone(wfX,wfZ,function*(root){
         blooms.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(blooms.count*3),3);
         const matrix=new THREE.Matrix4();
         for(const batch of [stems,blooms]){batch.count=0;batch.frustumCulled=false;root.add(batch)}
+        // Centres are <18.7 m from the mill. The original narrow check
+        // reaches another 8 m per axis. Refresh after each yield so that
+        // colliders added or moved during loading still participate.
+        const nearby=[];
         for (let f = 0; f < 160; f++) {
-          if(f && f%16===0)yield;
+          if(f%16===0){
+            if(f)yield;
+            nearby.length=0;
+            for(const c of colliders){
+              if(Math.abs(c.x-wfX)<27 && Math.abs(c.z-wfZ)<27)nearby.push(c);
+            }
+          }
           const ang = (f * 2.39996) % (Math.PI * 2);
           const rad = 4.2 + Math.sqrt(f / 160) * 14.5;
           const fx = wfX + Math.cos(ang) * rad;
@@ -145,7 +155,7 @@ detailZone(wfX,wfZ,function*(root){
           // Reserve the blanket and its alternate positions when furniture blocks the centre.
           if (Math.hypot(Math.max(0,Math.abs(fx-picnicSite.x)-2),Math.max(0,Math.abs(fz-picnicSite.z)-1))<2.2) continue;
           const fy = treeGround(fx, fz);
-          if (fy > 3.5 && !colliders.some(c=>Math.abs(c.x-fx)<8 && Math.abs(c.z-fz)<8 &&
+          if (fy > 3.5 && !nearby.some(c=>Math.abs(c.x-fx)<8 && Math.abs(c.z-fz)<8 &&
              Math.hypot(c.x-fx,c.z-fz)<.38+(c.r||Math.hypot(c.hx,c.hz)))) {
             stems.setMatrixAt(stems.count++,matrix.makeTranslation(fx,fy+.22,fz));
             blooms.setColorAt(blooms.count,flowerColors[f%flowerColors.length]);
