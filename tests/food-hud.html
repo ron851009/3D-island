@@ -22,8 +22,16 @@ const out=document.getElementById('results');
 const sizes=[[320,568,0],[375,667,0],[375,812,44],[390,844,47],[393,852,59],[402,874,62],[430,932,59],[440,956,62],[768,1024,24]];
 const checks=[],errors=[];
 async function setup(){
-  const response=await fetch('../',{cache:'no-store'});
+  // Use the same versioned entry point as the player. The unversioned
+  // root can still be cached during the first minutes of a deployment.
+  const url=new URL('../',location.href);
+  const version=new URLSearchParams(location.search).get('game');
+  url.searchParams.set('v',/^\d+(\.\d+)+$/.test(version)?version:Date.now());
+  const response=await fetch(url,{cache:'no-store'});
   const page=new DOMParser().parseFromString(await response.text(),'text/html');
+  if(!page.querySelector('#wish-stack > #wish-card + #buff-chip')){
+    throw Error(page.title+' 的部署尚未更新，請稍後重新載入。');
+  }
   const css=[...page.querySelectorAll('link[rel=stylesheet]')].map(el=>el.outerHTML).join('');
   const hud=page.getElementById('hud');
   const frame=document.createElement('iframe'),stage=document.querySelector('section');
