@@ -99,6 +99,8 @@ const DreamMarket=window.DreamMarket=(()=>{
   }
   function prompt(){
     if(!root.parent||open||state.buildMode||state.pos.x<92||state.pos.x>126)return;
+    const mine=PlayerStall.prompt();
+    if(mine)return mine;
     for(const s of shops)if(near(s))return {type:'stall',shop:s,valid55:()=>near(s),label:'逛逛 · '+s.name};
   }
   function use(fn){
@@ -120,6 +122,7 @@ const DreamMarket=window.DreamMarket=(()=>{
     panel.replaceChildren();panel.scrollTop=0;preview=chosen=null;
   }
   function close(){
+    PlayerStall.reset();
     serial++;current=preview=chosen=null;open=false;
     overlay.hidden=true;overlay.classList.remove('open');document.body.classList.remove('at-market');
     hideFloatingJoystick();wakeView();
@@ -274,6 +277,7 @@ const DreamMarket=window.DreamMarket=(()=>{
   }
   function bagPage(){
     page('我的遊園袋','買過的手作與點心都在這裡。');
+    button(PlayerStall.near()?'我的攤位':'前往我的攤位',PlayerStall.visit,true);
     button('遊園護照　'+total()+'/5',passport,true);
     button(m.family.go?'全家同遊中 · 合照':'全家同遊與合照',goFamily);
     if(m.stock.parkdress)button('星潮遊園裙 · 試穿',()=>{close();window.islandGear.open(false,'outfitId','parkdress')});
@@ -394,6 +398,7 @@ const DreamMarket=window.DreamMarket=(()=>{
     n.motion.update(n,dist,t,dt);
   }
   function tick(t,dt){
+    PlayerStall.tick(t,dt);
     props(t,dt);
     if(open&&current&&!near(current,4.2))close();
     if(open&&preview&&free55())playerGroup.rotation.y=state.camYaw;
@@ -432,6 +437,6 @@ const DreamMarket=window.DreamMarket=(()=>{
   by('bay-bag').addEventListener('click',bag);
   by('family-park').addEventListener('click',()=>{islandFamily.close();current=null;launch();goFamily()});
   window.addEventListener('keydown',e=>{if(open&&e.key==='Escape')close()});
-  return {portraits,stamp,passport,total,wheelProgress,get wheelNote(){return message},resetWheel(){wheel=0;message=''},tick,visitors,shops,prompt,bring,bag,close,flower,complete,get open(){return open},get fitting(){return !!preview&&free55()},
+  return {sheet:{page,button,launch,close,note,trip,panel},portraits,stamp,passport,total,wheelProgress,get wheelNote(){return message},resetWheel(){wheel=0;message=''},tick,visitors,shops,prompt,bring,bag,close,flower,complete,get open(){return open},get fitting(){return !!preview&&free55()},
     get holding(){return !!handItem?.visible},get receiving(){return take},get eating(){return chew}};
 })();

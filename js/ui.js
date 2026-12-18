@@ -1036,6 +1036,7 @@ petBtn.addEventListener('click', () => {
             if(state.fishingPhase!=='idle')stopFishing(true);
           }
           if(inter.type==='starRide'){StarRides.begin(inter.ride);return}
+          if(inter.type==='myStall'){PlayerStall.enter();return}
           if(inter.type==='stall'){DreamMarket.bring(inter.shop);return}
           if(inter.type==='hideaway'){quietPlaces.visit(inter.place);return}
           if (inter.type === 'npc') {

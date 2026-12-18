@@ -69,6 +69,7 @@ function vistaNearGroup(root,reach){
 }
 function vistaMovingAndRoutes(reach){
  if(state.pos.x>75&&!state.inHouse){
+  vistaNearGroup(StallArt.root,reach+2);
   for(const s of DreamMarket.shops)vistaNearGroup(s.g,reach+2);
   if(state.pos.x>125)StarRides.sightline(reach);
  }

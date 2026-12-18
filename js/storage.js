@@ -127,6 +127,7 @@ function loadJournalProgress() {
           if (typeof d.animalsFed === 'number') state.animalsFed = d.animalsFed;
           if(d.market && typeof d.market==='object'){
             const m=state.market;
+            m.stand=MarketLedger.restore(d.market.stand);
             for(const key of ['stock','work','stamps','family']){
               const obj=d.market[key];
               if(obj&&typeof obj==='object'&&!Array.isArray(obj))m[key]=obj;

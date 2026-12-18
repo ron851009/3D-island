@@ -114,6 +114,7 @@ function reason57(b,skip=null,inside=state.inHouse,loading=false){
         if(![b.x,b.y,b.z,b.rotY??0].every(Number.isFinite)||
           !(inside?INDOOR_BUILD_CATALOG:BUILD_CATALOG).some(o=>o.id===b.type))return '家具或位置無效';
         const a=rect57(b), X=INTERIOR_X,Z=INTERIOR_Z;
+        if(!inside&&overlaps57(a,MarketLedger.zone))return '請留出料理攤與取餐動線';
         if(!loading&&window.islandFamily?.reserved(a,inside))return '這裡要留給家人和熊熊活動';
         if(!inside&&!loading&&window.quietPlaces?.reserved(a))return '請留一點空間給小徑與觀景處';
         if(!inside&&!loading&&a.x>84&&a.z< -19){
