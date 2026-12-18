@@ -164,15 +164,34 @@ const Villa=(()=>{
    return '';
  }
  keep.push(rect(0,0,14.6,11.7),rect(0,7.51,6.55,4.17),rect(0,-13.04,22.4,15.2),rect(-4,-23,15.1,7.99),rect(2,-32,3.5,11.3),rect(0,11.7,2.8,5.2),...beds.map(v=>rect(...v)));
+ // The stones and the narrow furniture clearance follow the same line.
+ // Neither changes the walking surface or adds player/camera collisions.
+ const station=window.__trainStations.find(s=>s.key==='Home');
+ const end=new THREE.Vector2(station.entrance.x-X,station.entrance.z-Z);
+ const approach=new THREE.CubicBezierCurve(new THREE.Vector2(1.32,14.04),
+   new THREE.Vector2(8.8,14.12),new THREE.Vector2(end.x-4.8*station.si,end.y-4.8*station.co),end);
+ const stones=approach.getSpacedPoints(18);
+ for(let i=0;i<stones.length-1;i+=3){
+   const a=stones[i],b=stones[i+3],len=a.distanceTo(b);
+   keep.push({x:X+(a.x+b.x)/2,z:Z+(a.y+b.y)/2,w:len/2,d:.61,c:(b.x-a.x)/len,t:(a.y-b.y)/len});
+ }
+ for(const c of colliders)if(c.tag==='home-lamp'&&c.z>Z+8)
+   keep.push(rect(c.x-X,c.z-Z,.28,.28));
  // Try the closest clear position first. Unplaceable items stay in storage.
- function restore(rec,inside){
+ function restore(rec,inside,originalOnly=false){
    if(inside){
      if(Math.abs(rec.x+255)<12){rec.x+=X+255;rec.z+=Z-185}
      rec.y=abs(rec.y-U)<.07?U:Y;
    }
-   if(!inside&&!(abs(rec.x-X)<17&&rec.z>Z-40&&rec.z<Z+19))return rec;
+   // Include the whole island out to the shore. The new outer trestle
+   // reaches the sloping bank beyond the flat lawn. Keep the pier too.
+   if(!inside){
+     const byHouse=abs(rec.x-X)<17&&rec.z>Z-40&&rec.z<Z+19;
+     if(!byHouse&&hypot(rec.x+88,rec.z-86)>27)return rec;
+   }
    const clear=b=>!reason57(b,null,inside,true);
    if(clear(rec))return rec;
+   if(originalOnly)return null;
    if(inside){
      for(const y of [rec.y,rec.y===Y?U:Y]){
        let best=Infinity,pos=null;
@@ -187,12 +206,13 @@ const Villa=(()=>{
      for(let i=0;i<35;i++)for(let j=0;j<2*i+1;j++){
        const a=2*PI*j/(2*i+1),x=rec.x+.75*i*sin(a),z=rec.z+.75*i*cos(a);
        if(hypot(x+88,z-86)>19.9||treeGround(x,z)<5.96)continue;
-       const b={...rec,x,z,y:6};if(clear(b))return b;
+       // Use save precision here too so the next reload can't round into a post.
+       const b={...rec,x:+x.toFixed(2),z:+z.toFixed(2),y:6};if(clear(b))return b;
      }
    }
    return null;
  }
  window.__homeCottageDoor={x:X,z:Z+5.6,y:Y,exitX:X,exitZ:Z+9.8};
- return {X,Y,Z,U,boxes,partition,beds,sides,aperture,sync,inside,balcony,onStairs,swimming,level,floor,restore,buildCheck,stash:[[],[]]};
+ return {X,Y,Z,U,boxes,partition,beds,sides,aperture,sync,inside,balcony,onStairs,swimming,level,floor,restore,buildCheck,stash:[[],[]],station,stones};
 })();
 window.villaGround=Villa.floor;

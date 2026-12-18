@@ -220,22 +220,26 @@ function ornamentSet(){
           restSpots[restSpots.length-1].label='🪑 坐看嘉年華海景與摩天輪';
         }
 
-        // --- V24-3: Oceanview Home Terrace (-58, 66) — Spacious Open Sunset Lawn for 3D Decorating! ---
+        // Oceanview lawn. Keep the view from the front gate to the porch open.
         {
           const fenceWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf7efe4, roughness: 0.78 });
           const homePosts=ornamentSet(),homeLights=ornamentSet();
           const homeLampMat = new THREE.MeshBasicMaterial({ color: 0xffe8a3 });
+          const shaft=new THREE.CylinderGeometry(.08,.1,1,6),globe=new THREE.SphereGeometry(.13,6,6);
+          const sideAngles=[44,62,122,140];
           for (let i = 0; i < 14; i++) {
-            const a = (i / 14) * Math.PI * 2;
+            const a = (sideAngles[i-2] ?? i*360/14)*Math.PI/180;
             const px = -88 + Math.cos(a) * 20.5;
             const pz = 86 + Math.sin(a) * 20.5;
             if (Math.hypot(px + 70, pz - 71) < 5.5 || (px < -86 && pz < 73)) continue;
-            const py = treeGround(px,pz);
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,1.39,6),fenceWhiteMat);
-            post.position.set(px,py+.555,pz);
-            colliders.push({x:px,z:pz,r:.12,minY:py-.14,maxY:py+1.45,tag:'home-lamp'});
-            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 6), homeLampMat);
-            bulb.position.set(px, py + 1.32, pz);
+            const py=treeGround(px,pz),lightY=py+(i>=1 && i<=6 ? .60 : 1.32);
+            const base=py-.14,cap=lightY-.07;
+            const post = new THREE.Mesh(shaft,fenceWhiteMat);
+            post.scale.y=cap-base;
+            post.position.set(px,(base+cap)/2,pz);
+            colliders.push({x:px,z:pz,r:.12,minY:base,maxY:lightY+.13,tag:'home-lamp'});
+            const bulb = new THREE.Mesh(globe,homeLampMat);
+            bulb.position.set(px,lightY,pz);
             registerVistaOccluder(post,false,.18);
             registerVistaOccluder(bulb,false,.18);
             scene.add(post, bulb);

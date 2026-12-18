@@ -3,7 +3,9 @@
 // The objects that hold physics and seat anchors survive delayed artwork.
 const IslandRail = (() => {
   const names = ['海灣村莊車站','海景私宅庭院站','夕陽嘉年華車站'];
-  const sites = [['Village',.998,4.08],['Home',.820,3.65],['Carnival',.2332,3.78]];
+  // Arc-length fraction: 10 m beyond the old .820 stop on the 639 m loop.
+  const homeT=.83565;
+  const sites = [['Village',.998,4.08],['Home',homeT,3.65],['Carnival',.2332,3.78]];
   const V = THREE.Vector3, front = new V(), rear = new V(), center = new V();
   const start = new V(), end = new V(), axis = new V(), up = new V(0,1,0);
   const wrap = t => t-Math.floor(t);
@@ -259,11 +261,13 @@ const IslandRail = (() => {
     root.position.set(st.x,st.y,st.z);root.rotation.y=st.yaw;
     root.add(frame,proxy);scene.add(root);
     const at=(x,z)=>({x:st.x+st.co*x+st.si*z,z:st.z-st.si*x+st.co*z});
+    st.entrance=at(landing,foot);
     const ground=(x,z)=>{const p=at(x,z);return treeGround(p.x,p.z)-st.y};
     const rise=st.rise=(top-ground(landing,foot-.15))/(steps+1);
     for(const [x,z,w,d] of [[0,0,3.8,1.90],[-5.62,0,1.82,.92],[landing,-3.28,.92,2.36]]){
       reserved.push({...at(x,z),w,d,c:st.co,t:st.si,low:st.y-5,high:st.y+4.5});
     }
+    if(st.key==='Home')reserved.push({...at(0,-2.2),w:3.83,d:.48,c:st.co,t:st.si,low:st.y-5,high:st.y-3});
     const wall=(x,z,w,d,lo,hi,fade=false)=>{
       const box={...at(x,z),type:'box',hx:w/2,hz:d/2,rot:st.yaw,
         minY:st.y+lo,maxY:st.y+hi,tag:'station'};
@@ -393,5 +397,5 @@ const IslandRail = (() => {
     showToast('🚂 抵達'+st.name,1800);
     return true;
   }
-  return {platforms,init,update,move,floor,stand,alight,obstructs};
+  return {homeT,platforms,init,update,move,floor,stand,alight,obstructs};
 })();

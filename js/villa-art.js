@@ -909,6 +909,21 @@ function buildVillaArt(){
    }
    for(let i=0;i<12;i++)clump(-7.87+i*.438,6.087,-10.067-.079*cos(i),.337,i%6);
    for(let i=0;i<9;i++)clump(8.996,6.009,-14.46-i*.52,.354,1+i%4);
+   // Extend the existing garden batch without changing the colour sequence
+   // of the house. The stones sit flush with the path outside the porch.
+   const savedSeed=seed,{stones,station}=Villa;
+   for(let i=1;i<stones.length;i++){
+     const a=stones[i-1],b=stones[i],x=(a.x+b.x)/2,z=(a.y+b.y)/2;
+     const yaw=Math.atan2(a.y-b.y,b.x-a.x)+.17*sin(i*2.3);
+     add(cyl(7+i%3,.94),x,treeGround(X+x,Z+z)-.012,z,.411+.023*sin(i),.076,
+       .474+.028*cos(i*3),[0xdec6a6,0xe8ceab,0xe6c8a0][i%3],0,yaw);
+   }
+   for(let i=0;i<17;i++){
+     const u=(i-8)*.422,v=-2.06-.17*cos(i*1.4);
+     const x=station.x+u*station.co+v*station.si,z=station.z-u*station.si+v*station.co;
+     clump(x-X,treeGround(x,z),z-Z,.34+.078*rand(),[1,4,5,3,1][i%5]);
+   }
+   seed=savedSeed;
  },'garden',false);
  // The stairwell is open through the lower ceiling. Use the same
  // materials and grain as the joinery, with no additional lights.

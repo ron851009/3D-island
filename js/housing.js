@@ -129,12 +129,13 @@ function blocked57(b,skip){
         if(why)showToast('🔨 '+why,2100);
         return !!why;
       }
-function restore57(rec,inside){
+function restore57(rec,inside,deferred=null){
         if(!(inside?INDOOR_BUILD_CATALOG:BUILD_CATALOG).some(o=>o.id===rec.type)||![rec.x,rec.z].every(Number.isFinite))return;
         if(!Number.isFinite(rec.rotY))rec.rotY=0;
         if(!Number.isFinite(rec.y)&&!inside)return;
-        const placed=Villa.restore({...rec},inside);
+        const placed=Villa.restore({...rec},inside,!!deferred);
         if(placed)spawnBuildRecord(placed,false,inside);
+        else if(deferred)deferred.push(rec);
         else Villa.stash[+inside].push(rec);
       }
 function createBuildMesh(type) {

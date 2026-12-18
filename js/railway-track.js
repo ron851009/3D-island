@@ -163,14 +163,17 @@ function buildIslandRailway(curve){
   // Reserve a clear span in front of each platform and around the existing
   // abutments, buoys and gates. Place a bent in the nearest clear bay.
   function bentSite(start){
-    // Transition progressively around the courtyard platform. Its land-side
-    // lamps occupy the last bay before the stairs.
-    const home=Math.floor(.82*sectors);
-    const offset=Math.round(14*Math.max(0,1-Math.abs(start/perSector-home)/4));
+    // Centre the span on the platform. Keep the outlying bents in their
+    // existing bays beside the villa jetty and the navigation buoys.
+    const home=IslandRail.homeT*count,mid=start+perSector/2;
+    const approach=Math.floor(home/perSector)-1;
+    const offset=Math.round(14*Math.max(0,1-Math.abs(start/perSector-approach)/4));
+    const center=Math.abs(mid-home)<perSector
+      ? Math.round(home)+Math.sign(mid-home)*perSector/2 : mid+offset;
     for(let k=0;k<perSector;k++){
-      const i=start+perSector/2+offset+(k%2?(k+1)/2:-k/2);
+      const i=center+(k%2?(k+1)/2:-k/2);
       const f=frames[i%count],t=i/count;
-      if((t>.983||t<.014)||(t>.805&&t<.835)||(t>.218&&t<.249))continue;
+      if((t>.983||t<.014)||Math.abs(t-IslandRail.homeT)<.015||(t>.218&&t<.249))continue;
       const near=colliders.some(c=>{
         const dx=f.p.x-c.x,dz=f.p.z-c.z;
         if(Math.abs(dx)>10||Math.abs(dz)>10)return false;

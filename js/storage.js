@@ -169,11 +169,15 @@ function loadSavedBuilds() {
           if (raw) {
             const arr = JSON.parse(raw);
             if (Array.isArray(arr)) {
+              // Place intact layouts first. A displaced piece must not take
+              // the saved position of a later piece beside the new station.
+              const deferred=[];
               arr.slice(0, 60).forEach((rec) => {
                 if (rec && typeof rec.x === 'number' && typeof rec.z === 'number') {
-                  restore57(rec,false);
+                  restore57(rec,false,deferred);
                 }
               });
+              deferred.forEach(rec=>restore57(rec,false));
             }
           }
         } catch (e) {}
