@@ -277,7 +277,7 @@ function animate(now) {
             hudText(statusChipEl,'🎡 夕陽摩天輪 · 第 ' + (state.ferrisGondolaIdx+1) + ' 車廂');
             statusChipEl.classList.add('show');
           } else if (state.balloonRiding) {
-            hudText(statusChipEl,balloonState.targetY > 30 ? '🎈 熱氣球升空前往雲端浮空島' : '🎈 熱氣球緩緩降落回村莊');
+            hudText(statusChipEl,balloonState.targetY > 30 ? '🎈 熱氣球升空前往雲端浮空島' : '🎈 熱氣球飛往星潮遊樂島');
             statusChipEl.classList.add('show');
           } else if (state.sailing) {
             hudText(statusChipEl,'⛵ 乘風航行中');
@@ -381,7 +381,7 @@ function animate(now) {
             state.inWater = false;
           } else if (state.balloonRiding) {
             const dy = balloonState.targetY - balloonState.y;
-            const step = Math.sign(dy) * Math.min(Math.abs(dy), 11.5 * dt);
+            const step = Math.sign(dy) * Math.min(Math.abs(dy), (SKY_ISLAND_Y-balloonGroundY) / 25 * dt);
             balloonState.y += step;
             positionBalloon(balloonState.y);
             hotAirBalloon.rotation.y = Math.sin(elapsed * 0.45) * 0.1;
@@ -393,7 +393,7 @@ function animate(now) {
             state.grounded = true;
             state.gliding = false;
             state.inWater = false;
-            if (Math.abs(balloonState.targetY - balloonState.y) < 0.15) {
+            if (Math.abs(balloonState.targetY - balloonState.y) < .001) {
               balloonState.y = balloonState.targetY;
               positionBalloon(balloonState.y);
               balloonState.atSky = balloonState.y > 30;
@@ -405,8 +405,8 @@ function animate(now) {
                 unlockAchievement('cloud_walker');
                 showToast('☁️ 抵達「雲端浮空島」！踩踩發光音階石，或從邊緣縱身滑翔！', 3800);
               } else {
-                state.pos.set(balloonBaseX + 2.6, balloonGroundY + 0.35, balloonBaseZ);
-                showToast('🎈 安全降落回海灣村落！', 2200);
+                state.pos.set(balloonBaseX + 3.15, balloonGroundY + 0.04, balloonBaseZ);
+                showToast('🎈 平安回到星潮遊樂島！', 2200);
               }
             }
           } else if (state.sailing) {
@@ -1730,7 +1730,7 @@ function animate(now) {
           }
           if (Math.abs(balloonState.targetY - balloonState.y) > 0.08) {
             const dyB = balloonState.targetY - balloonState.y;
-            balloonState.y += Math.sign(dyB) * Math.min(Math.abs(dyB), 9.5 * dt);
+            balloonState.y += Math.sign(dyB) * Math.min(Math.abs(dyB), (SKY_ISLAND_Y-balloonGroundY)/25*dt);
           } else {
             balloonState.y = balloonState.targetY;
           }
@@ -2165,12 +2165,13 @@ function animate(now) {
           }
         }
 
-        const dBalloon = Math.hypot(balloonBaseX - state.pos.x, balloonBaseZ - state.pos.z);
-        if (!state.balloonRiding && Math.abs(balloonState.y-balloonState.targetY)<.1 && dBalloon < 4.5 && Math.abs(state.pos.y - balloonState.y) < 4.0 && dBalloon < bestInterDist + 1.5 && reach55({x:balloonBaseX,y:balloonState.y,z:balloonBaseZ},4.5,4)) {
+        const basketPos=hotAirBalloon.position;
+        const dBalloon = Math.hypot(basketPos.x - state.pos.x,basketPos.z - state.pos.z);
+        if (!state.balloonRiding && Math.abs(balloonState.y-balloonState.targetY)<.1 && dBalloon < 4.5 && Math.abs(state.pos.y - balloonState.y) < 4.0 && dBalloon < bestInterDist + 1.5 && reach55(basketPos,4.5,4)) {
           bestInterDist = dBalloon;
-          bestInteract = { valid55:()=>reach55({x:balloonBaseX,y:balloonState.y,z:balloonBaseZ},4.5,4),
+          bestInteract = { valid55:()=>reach55(basketPos,4.5,4),
             type: 'balloon',
-            label: balloonState.atSky ? '🎈 搭熱氣球返回地面' : '🎈 搭熱氣球登上雲端浮空島'
+            label: balloonState.atSky ? '🎈 搭熱氣球回星潮遊樂島' : '🎈 搭熱氣球登上雲端浮空島'
           };
         }
 
@@ -2257,7 +2258,8 @@ function animate(now) {
           hudText(petBtn,'🎡 離開摩天輪');
           showPetBtn = true;
         } else if (uiAllowed && state.balloonRiding) {
-          showPetBtn = false;
+          hudText(petBtn,'提前抵達');
+          showPetBtn = true;
         } else if (uiAllowed && (state.sittingSpot || (state.emote==='sit' && !state.sailing))) {
           hudText(petBtn,restText(currentView())[1]);
           showPetBtn = true;

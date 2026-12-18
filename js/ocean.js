@@ -248,18 +248,19 @@ const beachShells = [];
           }
         });
       }
-const balloonBaseX = -38.0, balloonBaseZ = 38.0;
-const balloonGroundY = Math.max(2.0, treeGround(balloonBaseX, balloonBaseZ));
-const balloonState = { y: balloonGroundY, targetY: balloonGroundY, atSky: false };
-const hotAirBalloon = new THREE.Group();
-function positionBalloon(level,hover=0) {
-        const outward = smoothstep(balloonGroundY,23,level);
-        const approach = smoothstep(34,43.9,level);
-        const offset = 12*outward*(1-approach);
-        const altitude = level < 34 ? balloonGroundY + (level-balloonGroundY) *
-          (45.8-balloonGroundY)/(34-balloonGroundY) : 45.8-1.8*smoothstep(39,44,level);
-        hotAirBalloon.position.set(balloonBaseX+offset*.8575,altitude+hover,balloonBaseZ-offset*.5145);
-      }
+const balloonBaseX=146, balloonBaseZ=-75;
+const balloonGroundY=treeGround(balloonBaseX,balloonBaseZ);
+const balloonState={y:balloonGroundY,targetY:balloonGroundY,atSky:false};
+const hotAirBalloon=new THREE.Group();
+// The old vertical progress value is now a reversible parameter, independent of basket altitude.
+const flightDock={x:SKY_ISLAND_X+10,z:SKY_ISLAND_Z-6};
+function positionBalloon(level,hover=0){
+  const u=(level-balloonGroundY)/(SKY_ISLAND_Y-balloonGroundY);
+  const f=smoothstep(.068,.94,u);
+  const alt=balloonGroundY+(46.8-balloonGroundY)*smoothstep(0,.35,u)-2.8*smoothstep(.89,1,u);
+  hotAirBalloon.position.set(balloonBaseX+f*(flightDock.x-balloonBaseX),alt+hover,
+                             balloonBaseZ+f*(flightDock.z-balloonBaseZ));
+}
 const chimeStones = [];
 const jellyfishList = [];
 loadReefArt('star-whale',['Moonwater','Starlight'],(art,parts)=>{

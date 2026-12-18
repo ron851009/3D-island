@@ -36,7 +36,7 @@ function updateCompass() {
             bestDist = d;
             targetPos = { x: s.x, z: s.z };
             targetLabel = aboveSkyIsland(s.x,s.baseY,s.z) && state.pos.y<SKY_ISLAND_Y-4
-              ? '浮空島在上方，可搭熱氣球' : s.name;
+              ? '前往星潮遊樂島搭熱氣球' : s.name;
           }
         });
 

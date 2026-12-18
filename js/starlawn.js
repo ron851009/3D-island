@@ -49,6 +49,11 @@ const StarLawn=(()=>{
   const yaw=-1.12;
   at(root,gate,-14,0,6.7,yaw);
   for(const s of [-1,1])boxWall('park-gate',146+s*2.45*cos(yaw),-60.3-s*2.45*sin(yaw),.19,.19,yaw,5.73,10.6);
+  at(root,art('launch-rosette',({tube,ring,block})=>{
+    tube(0xc78a56,0,0,0,3.34,.08,3.34,40);
+    ring(gold,0,.04,0,3.24,.053,40);
+    for(let i=0;i<32;i++)block(i%2?cream:rose,2.95*sin(tau*i/32),.046,2.95*cos(tau*i/32),.48,.014,.35,0,tau*i/32);
+  }),-14,0,-8);
   return {root};
 })();
 

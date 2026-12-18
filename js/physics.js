@@ -45,11 +45,11 @@ function solve54(pos,vel,inside,near=null){
         for(let pass=0;pass<4;pass++){
           const ox=pos.x,oz=pos.z;
           if(!inside && !near && !state.balloonRiding && Math.abs(pos.y-hotAirBalloon.position.y)<1.55){
-            const dx=pos.x-balloonBaseX, dz=pos.z-balloonBaseZ;
+            const dx=pos.x-hotAirBalloon.position.x, dz=pos.z-hotAirBalloon.position.z;
             const distance=Math.hypot(dx,dz);
             if(distance<2.58 && Math.abs(balloonState.y-balloonState.targetY)<.1){
-              pos.x=balloonBaseX+(distance?dx/distance:1)*2.58;
-              pos.z=balloonBaseZ+(distance?dz/distance:0)*2.58;
+              pos.x=hotAirBalloon.position.x+(distance?dx/distance:1)*2.58;
+              pos.z=hotAirBalloon.position.z+(distance?dz/distance:0)*2.58;
             }
           }
           if(!near)push54(pos,vel,colliders);
@@ -205,7 +205,7 @@ const basket7={type:'circle',r:2.13};
 function collectContacts7(pos,inside,reach) {
   contacts7.length=0;
   if(!inside && !state.balloonRiding && Math.abs(balloonState.y-balloonState.targetY)<.1){
-    basket7.x=balloonBaseX;basket7.z=balloonBaseZ;
+    basket7.x=hotAirBalloon.position.x;basket7.z=hotAirBalloon.position.z;
     basket7.minY=hotAirBalloon.position.y+.1;
     basket7.maxY=hotAirBalloon.position.y+1.55;
     contacts7.push(basket7);

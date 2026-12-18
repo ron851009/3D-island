@@ -966,6 +966,11 @@ fishBtn.addEventListener('click', () => {
       });
 petBtn.addEventListener('click', () => {
         audio.init();
+        if(state.balloonRiding){
+          balloonState.y=balloonState.targetY;positionBalloon(balloonState.y);
+          streamScenery(hotAirBalloon.position.x,hotAirBalloon.position.z,true);
+          return;
+        }
         if (state.ferrisRiding) {
           state.ferrisRiding = false;
           if (typeof playerGroup !== 'undefined') playerGroup.visible = true;
@@ -1277,12 +1282,14 @@ petBtn.addEventListener('click', () => {
           }
           if (inter.type === 'balloon') {
             state.balloonRiding = true;
+            state.camYaw=balloonState.atSky?-1.01:2.13;state.camPitch=.13;
+            state.emote=null;VillaCamera.change();
             state.sailing = false;
             state.sittingSpot = null;
             state.gliding = false;
             balloonState.targetY = balloonState.atSky ? balloonGroundY : SKY_ISLAND_Y;
             audio.playGlideOpen();
-            showToast(balloonState.atSky ? '🎈 熱氣球緩緩降落返回海灣村落…' : '🎈 點燃火焰！熱氣球正帶你飛往「雲端浮空島」…', 3200);
+            showToast(balloonState.atSky ? '🎈 熱氣球正飛回星潮遊樂島…' : '🎈 點燃火焰！熱氣球正帶你飛往「雲端浮空島」…', 3200);
             return;
           }
           if (inter.type === 'lanternSpot') {
