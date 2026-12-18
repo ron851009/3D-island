@@ -2462,7 +2462,7 @@ function animate(now) {
         } else {
           // Smooth cinematic camera pull-back when sitting/riding, or cozy close-up inside house!
           const homeView=VillaCamera.track(state,dt);
-          const desiredCamDist = (ParkFamily.posing?(camera.aspect<1?5.98:4.39):0) || (StarRides.active?.ride.range|| (state.sittingSpot?.star?9:0)) || (DreamMarket.fitting?3.5:0) || VillaLife.range() || homeView.range || (islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2);
+          const desiredCamDist = (ParkFamily.posing?(camera.aspect<1?5.98:4.39):0) || (StarRides.active?.ride.range|| (state.sittingSpot?.star?9:0)) || (DreamMarket.fitting?3.5:PlayerStall.atWork?(camera.aspect<1?6.95:5.95):0) || VillaLife.range() || homeView.range || (islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2);
           if(!state._smoothCamTarget)state.camDist=desiredCamDist;
           else if(homeView.active&&!state.sittingSpot&&!islandFamily.closeView){
             const change=(desiredCamDist-state.camDist)*(1-Math.exp(-3.65*dt));

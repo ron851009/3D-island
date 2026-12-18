@@ -277,7 +277,8 @@ const DreamMarket=window.DreamMarket=(()=>{
   }
   function bagPage(){
     page('我的遊園袋','買過的手作與點心都在這裡。');
-    button(PlayerStall.near()?'我的攤位':'前往我的攤位',PlayerStall.visit,true);
+    const mine=MarketLedger.current();
+    button((PlayerStall.near()?'我的攤位':'前往我的攤位')+(mine.open?' · '+MarketLedger.units(mine)+' 份':''),PlayerStall.visit,true);
     button('遊園護照　'+total()+'/5',passport,true);
     button(m.family.go?'全家同遊中 · 合照':'全家同遊與合照',goFamily);
     if(m.stock.parkdress)button('星潮遊園裙 · 試穿',()=>{close();window.islandGear.open(false,'outfitId','parkdress')});
@@ -398,7 +399,7 @@ const DreamMarket=window.DreamMarket=(()=>{
     n.dodge=Math.max(0,(n.dodge||0)-dt*.48);
     n.offset=(n.offset||0)+(n.dodge-(n.offset||0))*(1-Math.exp(-dt*9));
     n.group.position.set(n.x+cos(n.curYaw)*n.offset,n.baseY,n.z-sin(n.curYaw)*n.offset);
-    n.group.visible=!(open&&dist<3.5);
+    n.group.visible=!!detour||!(open&&dist<3.5);
     n.motion.update(n,dist,t,dt);
   }
   function tick(t,dt){

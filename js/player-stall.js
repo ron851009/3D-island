@@ -3,7 +3,20 @@
 const PlayerStall=(()=>{
   const L=MarketLedger,{spot,current,recipes,held,guide,units,capacity,places}=L;
   const {page,button:makeButton,launch,close,note,trip,panel}=DreamMarket.sheet;
-  let managing=false;
+  let managing=false,atWork=false;
+  const station={x:spot.x-.54,z:spot.z-.37};
+  function serve(){
+    if(atWork){close();return}
+    const {x,z}=station;
+    collectContacts7({x,y:6.2,z},false,2);
+    if(!bodyClear7(x,6.2,z)){note.textContent='攤後還有東西擋著，先從旁邊繞過去吧。';return}
+    close();
+    state.pos.set(x,6.2,z);state.vel.set(0,0,0);
+    state.facing=playerGroup.rotation.y=.17;state.emote=null;
+    state.camYaw=-.15;state.camPitch=.114;state._smoothCamTarget=null;
+    atWork=true;
+    showToast('走動就能離開攤後。點攤位可補貨或回覆出價。',2200);
+  }
   function near(){
     const p=state.pos;
     return free55()&&state.grounded&&!state.inHouse&&!state.inWater&&state.fishingPhase==='idle'&&
@@ -46,16 +59,16 @@ const PlayerStall=(()=>{
       button('管理攤位',()=>home('變更攤位會取消這筆問價。'));
       return;
     }
-    page(L.signs[b.sign]+(b.open?' · 營業中':' · 休息中'),msg||(b.open?'已擺 '+n+'／'+capacity+' 份 · 收攤會退回未售料理。':'把營火或家裡做好的料理，帶來市集賣給旅人。'));
+    page(L.signs[b.sign]+(b.open?' · 營業中':' · 休息中'),msg||(b.open?'攤上 '+n+'／'+capacity+' 份 · '+L.shifts[b.duty]+(b.dog?'，熊熊陪伴':'')+'。'+(n?'關閉面板後開始販售。':'挑幾份料理來賣吧。'):'把營火或家裡做好的料理，帶來市集賣給旅人。'));
     if(!b.open){
-      button('掛牌開攤',()=>act(L.toggle(b.revision,true),'開張了！從料理背包挑幾道菜吧。'),true);
+      button('掛牌開攤',()=>act(L.toggle(b.revision,true),'開張了！從背包挑選料理，賣不完的收攤時退回。'),true);
       button('前往海灣營火',camp);
       return;
     }
     button(n?'商品與價格 · '+n+' 份':'從背包上架',stock,true);
     button('招牌與陳列',decor);
     button('家人幫忙',family);
-    button('繼續顧攤',close);
+    button(atWork?'繼續顧攤':'到攤後顧攤',serve);
     button('營業紀錄',report);
     button(L.order(b)?'熟客訂單 · 有新單':'熟客訂單',orders);
     button('收攤',()=>{
@@ -96,12 +109,12 @@ const PlayerStall=(()=>{
     const b=current(),q=L.order(b);
     const visits=StallGuests.guests.map((a,k)=>a.name+' '+b.regulars[k]+' 次'+(b.regulars[k]>=2?' ♡':'')).join('　');
     if(!q){
-      page('熟客訂單',visits+'。'+(b.filled>=islandDateKey()?'今日已交貨。下次換日再來吧！':'同一人光顧兩次就會成為熟客，偶爾來拿一份預訂料理。'));
+      page('熟客訂單',visits+'。'+(b.filled>=islandDateKey()?'今日已交貨。下次換日再來吧！':'同一人購買兩次就會成為熟客，從此每天有一份預訂。'));
     }else{
       const who=StallGuests.guests[q.guest].name,r=recipes.get(q.id);
       page(who+' 的預訂',r.icon+' '+r.name+' × 1，報酬 '+q.paid+' 幣、聲望 ＋3。只從背包取貨，每個遊戲日限一單。');
       button(held(q.id)?'交貨 · ＋'+q.paid+' 幣':'背包還缺 1 份',()=>{
-        if(q.day!==islandDateKey()){orders();note.textContent='已換日，請重新查看今天的訂單。';return}
+        if(q.day!==islandDateKey()){home('已換日，請重新查看今天的訂單。');return}
         act(L.deliver(q),who+' 收到料理了，入帳 '+q.paid+' 幣。');
       },true,!held(q.id));
       button('前往海灣營火',camp);
@@ -160,23 +173,24 @@ const PlayerStall=(()=>{
   function editor(r){
     const b=current(),old=b.list[r.id],suggest=guide(r),n=old?.qty||0;
     let qty=n||1,price=old?.price||suggest,submit;
-    page(r.name,'背包 '+held(r.id)+' 份 · 攤上 '+n+' 份 · 建議 '+suggest+' 幣。上架的料理會從背包移出。');
+    page(r.name,'背包 '+held(r.id)+' 份 · 攤上 '+n+' 份。每份估計成本 '+L.cost(r)+' 幣，建議售價 '+suggest+' 幣。');
     function refresh(){
       if(!submit)return;
       submit.disabled=qty===n&&old?.price===price;
-      submit.textContent=(price>suggest*1.3?'偏高 · ':price<r.coins+r.snacks*6?'低於成本 · ':'')+(n?'確認調整':'確認上架');
+      submit.textContent=(price>suggest*1.3?'偏高 · ':price<L.cost(r)?'低於成本 · ':'')+(n?'確認調整':'確認上架');
     }
     counter('攤上份數',1,Math.min(n+held(r.id),n+capacity-units(b)),qty,v=>{qty=v;refresh()});
-    counter('每份幣價',1,2*suggest,price,v=>{price=v;refresh()});
-    submit=button('',()=>act(L.setListing(b.revision,r.id,qty,price),r.name+' × '+qty+' · 每份 '+price+' 幣。關閉面板，等客人來逛。'),true);
+    counter('每份售價',1,2*suggest,price,v=>{price=v;refresh()});
+    submit=button('',()=>act(L.setListing(b.revision,r.id,qty,price),r.name+' × '+qty+' · 每份 '+price+' 幣。點「到攤後顧攤」或關閉面板等客人來逛。'),true);
     refresh();
     button('返回',stock);
     if(old)button('全部下架',()=>act(L.setListing(b.revision,r.id,0,old.price),'已退回 '+n+' 份'+r.name+'。'));
   }
   function tick(t,dt){
+    if(atWork&&(!current().open||!near()||(state.pos.x-station.x)**2+(state.pos.z-station.z)**2>.09))atWork=false;
     if(managing&&!near())close();
     StallArt.tick();
     StallGuests.tick(dt);
   }
-  return {prompt,enter,visit,tick,near,reset(){managing=false;panel.classList.remove('stall-panel')}};
+  return {prompt,enter,visit,tick,near,get atWork(){return atWork},reset(){managing=false;panel.classList.remove('stall-panel')}};
 })();

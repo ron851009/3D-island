@@ -852,6 +852,7 @@ const islandFamily=(()=>{
        state.emote||(speed>.16&&step<.9?(speed>3.7?'run':'walk'):'idle');
      
      const staffing=state.market.stand.open&&StallGuests.nearby();
+     if(mode==='idle'&&PlayerStall.atWork&&StallGuests.greeting)mode='wave';
      for(const id of ids){
        const a=family[id];
        if(id===follow)accompany(a,t,dt,inside);

@@ -149,7 +149,7 @@ const StallArt=(()=>{
   let previous=-1;
   function tick(){
     const p=state.pos;
-    if(state.inHouse||state.balloonRiding&&p.y>24||(x-p.x)**2+(z-p.z)**2>104**2){
+    if(state.inHouse||(x-p.x)**2+(z-p.z)**2>104**2){
       if(root.parent)scene.remove(root);return;
     }
     if(!flag)build();
@@ -157,5 +157,10 @@ const StallArt=(()=>{
     const b=MarketLedger.current();
     if(b.revision!==previous){refresh(b);previous=b.revision}
   }
+  // Prepare the small static counter during a quiet frame if available.
+  // It stays detached until the player enters the existing market zone.
+  if(window.requestIdleCallback)window.requestIdleCallback(deadline=>{
+    if(!flag&&deadline.timeRemaining()>14)build();
+  });
   return {root,tick};
 })();

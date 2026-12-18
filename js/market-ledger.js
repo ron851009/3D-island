@@ -11,8 +11,9 @@ const COOK_RECIPES = [
       ];
 // The counter has its own reservations. No inventory is ever inferred from milestones.
 const MarketLedger=(()=>{
-  const spot={x:106,z:-50.6,yaw:0};
-  const zone={x:spot.x,z:spot.z+.52,w:2.04,d:2.13,c:1,t:0};
+  // Leave room for both the planter at (105.5, -51.1) and the owner.
+  const spot={x:106,z:-49.4};
+  const zone={x:spot.x,z:spot.z+.52,w:2.37,d:2.17,c:1,t:0};
   const current=()=>state.market.stand;
   const recipes=new Map(COOK_RECIPES.map(r=>[r.id,r]));
   const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
@@ -20,7 +21,8 @@ const MarketLedger=(()=>{
   const units=b=>Object.values(b.list).reduce((n,row)=>n+row.qty,0);
   const capacity=6,places=3;
   // The supply shop sells five snacks for 30 shells.
-  const guide=r=>r.coins+6*r.snacks+5+(r.snacks===2?2:0);
+  const cost=r=>r.coins+6*r.snacks;
+  const guide=r=>cost(r)+(r.snacks===2?7:5);
   const priceOK=(r,n)=>Number.isSafeInteger(n)&&n>=1&&n<=guide(r)*2;
   const signs=['日光食堂','花見小舖','星夜廚房'];
   const styles=[['海風帆布',0],['花園棚架',35],['星燈夜市',65]];
@@ -55,9 +57,11 @@ const MarketLedger=(()=>{
   // Don't replace state.market, which is also held by the four other shops.
   function change(revision,edit){
     const old=current(),coins=state.shellCoins,bag=state.dishBag;
-    if(old.revision!==revision)return false;
+    if(old.revision!==revision||!Number.isSafeInteger(revision+1))return false;
     const next=JSON.parse(JSON.stringify(old)),draft={coins,bag:{...bag}};
-    if(!edit(next,draft)||!Number.isSafeInteger(draft.coins)||draft.coins<0)return false;
+    if(!edit(next,draft)||!Number.isSafeInteger(draft.coins)||draft.coins<0||
+       ![next.income,next.sold,next.rep,...next.regulars].every(Number.isSafeInteger))return false;
+    for(const id of recipes.keys())if(id in draft.bag&&count(draft.bag[id])!==draft.bag[id])return false;
     next.revision++;
     state.market.stand=next;state.shellCoins=draft.coins;state.dishBag=draft.bag;
     if(!saveJournalProgress()){
@@ -156,6 +160,6 @@ const MarketLedger=(()=>{
       b[key]=value;return true;
     });
   }
-  return {spot,zone,current,restore,toggle,setListing,sell,assign,shifts,decorate,styles,signs,order,deliver,rewards,level,recipes,held,units,capacity,places,guide};
+  return {spot,zone,current,restore,toggle,setListing,sell,assign,shifts,decorate,styles,signs,order,deliver,rewards,level,recipes,held,units,capacity,places,cost,guide};
 })();
 state.market.stand=MarketLedger.restore();

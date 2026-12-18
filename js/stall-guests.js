@@ -17,8 +17,8 @@ const StallGuests=(()=>{
     let best=null,rank=-Infinity;
     for(const [id,row] of Object.entries(b.list)){
       const base=L.guide(recipes.get(id)),favorite=guests[k].likes.includes(id);
-      const limit=Math.floor(base*(1+(favorite?.18:0)+L.level(b)*.025+Math.random()*.12));
-      const score=(row.price<=limit?2:0)+(favorite?.56:0)+Math.random()*.22-row.price/base;
+      const limit=Math.floor(base*(1+(favorite ? .18 : 0)+L.level(b)*.025+Math.random()*.12));
+      const score=(row.price<=limit?2:0)+(favorite ? .56 : 0)+Math.random()*.22-row.price/base;
       if(score>rank){
         rank=score;
         best={id,price:row.price,guest:k,revision:b.revision,favorite,limit};
@@ -26,7 +26,7 @@ const StallGuests=(()=>{
     }
     return best;
   }
-  const lane=[spot.x+.52,spot.z+1.91];
+  const lanes=[[spot.x+.54,spot.z+1.91],[spot.x-.54,spot.z+1.91]];
   let visit=null,delay=1,turn=0;
   function attended(){
     const p=state.pos;
@@ -66,7 +66,13 @@ const StallGuests=(()=>{
   }
   // Only foreground game time counts. The remote path and the pedestrian
   // path are mutually exclusive, both use the same single-use quote.
-  let away=0,awayIncome=0;
+  let away=0,awayIncome=0,checked=null,soldOut=true;
+  // The ledger publishes a fresh snapshot on success. No list allocation
+  // or price scans on intervening frames, including a long trip away.
+  function empty(b){
+    if(checked!==b){checked=b;soldOut=Object.keys(b.list).length===0}
+    return soldOut;
+  }
   function tick(dt){
     const b=current();
     if(!b.open){
@@ -78,7 +84,7 @@ const StallGuests=(()=>{
       showToast('離攤期間家人替妳賣了 '+awayIncome+' 幣，已入帳。',2600);
       awayIncome=0;
     }
-    if(!Object.keys(b.list).length||(!adult&&!self)){
+    if((!adult&&!self)||empty(b)){
       if(visit||delay!==1)release(1);
       away=0;return;
     }
@@ -105,13 +111,14 @@ const StallGuests=(()=>{
       const k=(turn+i)%crowd.length,n=crowd[k];
       if(n.seated||n.wait>0||n.x>118||n.z<spot.z+.98)continue;
       n.wait=n.pause=n.dodge=0;n.bag.visible=false;
-      visit={n,k,revision:b.revision,age:0,arrival:false};
+      const lane=lanes[state.pos.x>spot.x?1:0];
+      visit={n,k,lane,revision:b.revision,age:0,arrival:false};
       turn=1-k;
       return;
     }
     delay=.45;
   }
-  function destination(n){return visit?.n===n?lane:null}
+  function destination(n){return visit?.n===n?visit.lane:null}
   function settle(v){
     const q=v.quote,r=recipes.get(q.id);
     const was=current(),ok=L.sell(q);
@@ -163,5 +170,5 @@ const StallGuests=(()=>{
       if(v.age>16){showToast(guest.name+' 先到別攤逛逛。',1800);release(5)}
     }else if(v.age>=4.05)settle(v);
   }
-  return {tick,place,nearby,helper,destination,atCounter,offer,answer,guests};
+  return {get greeting(){return !!visit?.arrival&&visit.age<1.2},tick,place,nearby,helper,destination,atCounter,offer,answer,guests};
 })();
