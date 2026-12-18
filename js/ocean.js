@@ -283,6 +283,7 @@ loadReefArt('pearl-shell',['Nacre'],(art,[src])=>{
     m.rotation.set(-.48,m.rotation.y,-.34,'YXZ');
   }
   trash.forEach(v=>v.dispose());
+  islandVisibility.shells();
 });
 const jfPalette=[0xff85c0,0x70e4ff,0xc77dff,0x80ffdb];
 const jellyArt=[];

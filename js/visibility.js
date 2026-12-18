@@ -341,23 +341,27 @@ const islandVisibility=(()=>{
   // Small, opaque repeats only. Keep the individual objects in their original
   // hierarchy for sightline queries. A fading light or pennant immediately
   // returns to its own material, without affecting its neighbours.
-  function ornaments(group){
+  function ornaments(group,host,moving=false){
     const {items}=group;
     if(items.length<2)return;
     const first=items[0],parent=first.parent;
-    const batch=group.batch=new THREE.InstancedMesh(first.geometry,first.material.clone(),items.length);
+    const paint=first.material.clone();
+    paint.onBeforeCompile=first.material.onBeforeCompile;
+    const batch=group.batch=new THREE.InstancedMesh(first.geometry,paint,items.length);
+    batch.receiveShadow=first.receiveShadow;
     batch.frustumCulled=false;
     batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     fixedLocal(batch);
     if(!first.geometry.boundingSphere)first.geometry.computeBoundingSphere();
-    const local=items.map(obj=>{
+    const local=moving?null:items.map(obj=>{
       fixedLocal(obj);
       return first.geometry.boundingSphere.clone().applyMatrix4(obj.matrix);
     });
     const world=new THREE.Sphere(),drawn=[];
-    parent.add(batch);
-    tests.push(view=>{
+    (host||parent).add(batch);
+    return view=>{
       if(parent!==scene)parent.updateWorldMatrix(true,false);
+      if(host)batch.matrix.copy(parent.matrix);
       let n=0,dirty=false;
       for(let i=0;i<items.length;i++){
         const obj=items[i];
@@ -366,23 +370,85 @@ const islandVisibility=(()=>{
           continue;
         }
         obj.layers.disable(0);
-        if(!obj.visible || !view.intersectsSphere(world.copy(local[i]).applyMatrix4(parent.matrixWorld)))continue;
-        if(drawn[n]!==obj){
+        if(!obj.visible)continue;
+        if(moving){
+          obj.updateMatrix();
+          world.copy(first.geometry.boundingSphere).applyMatrix4(obj.matrix);
+        }else world.copy(local[i]);
+        world.applyMatrix4(parent.matrixWorld);
+        if(!view.intersectsSphere(world))continue;
+        // At close range use the original CPU model-view transform. r128
+        // rounds instance matrices to float32 before applying the view,
+        // which can move a nearby leaf edge across a pixel boundary.
+        if((host||moving)&&world.center.distanceToSquared(camera.position)<9*9){
+          obj.layers.enable(0);
+          continue;
+        }
+        if(moving||drawn[n]!==obj){
           drawn[n]=obj;
           batch.setMatrixAt(n,obj.matrix);
           dirty=true;
         }
         n++;
       }
-      batch.visible=n>0;
+      if(n===1&&(host||moving)){
+        drawn[0].layers.enable(0);
+        n=0;
+      }
+      batch.visible=n>0&&parent.visible;
       drawn.length=batch.count=n;
       if(dirty)upload(batch.instanceMatrix,n*16);
+    };
+  }
+  // A plot owns one set of draws per growth stage. The original children
+  // keep their order for variants. The sprite and differently sized fruit
+  // keep their own draws. Only these unmodified primitive shapes qualify.
+  function cropDraws(plot){
+    const draws=[],root=plot.cropGroup;
+    let dirty=true;
+    plot.clearDraws=()=>{
+      for(const {batch} of draws){
+        batch.parent.remove(batch);
+        batch.dispose();
+        batch.material.dispose();
+      }
+      draws.length=0;
+      dirty=true;
+    };
+    function build(){
+      dirty=false;
+      const shapes=new Map();
+      for(const obj of root.children){
+        if(!obj.isMesh||obj.material.transparent||obj.castShadow)continue;
+        const g=obj.geometry;
+        const key=g.type+'/'+JSON.stringify(g.parameters)+'/'+obj.material.id;
+        if(!shapes.has(key))shapes.set(key,[]);
+        shapes.get(key).push(obj);
+      }
+      for(const items of shapes.values())if(items.length>1){
+        const group={items};
+        group.update=ornaments(group,root.parent);
+        draws.push(group);
+      }
+    }
+    // Only build the final stage shown by this frame, after all growth,
+    // harvest and variant decisions. Never allocate render batches mid-roll.
+    tests.push(view=>{
+      if(dirty)build();
+      for(const group of draws)group.update(view);
     });
   }
   return {
+    shells(){
+      // Only after all fallback shells have the same loaded geometry and
+      // paint. Rotation, floating, collecting and respawning remain per shell.
+      const items=beachShells.map(sh=>sh.mesh);
+      if(items.length>1)tests.push(ornaments({items},null,true));
+    },
     init(){
       mountains(islandPeaks);
-      for(const group of ornamentBatches)ornaments(group);
+      for(const group of ornamentBatches)if(group.items.length>1)tests.push(ornaments(group));
+      for(const plot of farmPlots)cropDraws(plot);
       sunVisibility();
       doors();
       scene.onBeforeRender=indoor;

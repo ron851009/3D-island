@@ -339,6 +339,7 @@ function rollBloomVariant() {
 function rebuildPlotVisual(plot) {
         // Each stage builds its own geometry, halo material and (optional)
         // variant material. Leave the shared crop paints and glow map alive.
+        plot.clearDraws?.();
         for(const child of plot.cropGroup.children){
           if(child.isMesh)child.geometry.dispose();
           if(child.isSprite)child.material.dispose();
@@ -412,7 +413,7 @@ function rebuildPlotVisual(plot) {
           plot.cropGroup.add(readyHalo);
         }
       }
-// Only the immutable wooden rims share a draw. Each plot retains its own
+// The immutable wooden rims share a draw. Each plot retains its own
 // soil, growth state, crops, colliders and interaction points.
 const farmFrames=new THREE.InstancedMesh(new THREE.BoxGeometry(2.05,.26,1.55),farmWoodMat,6);
 farmFrames.castShadow=farmFrames.receiveShadow=true;
