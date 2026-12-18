@@ -189,5 +189,50 @@ const MarketCraft=(()=>{
     // Placed objects and construction ghosts are individually disposable.
     parent.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=o.material.clone()}});
   }
-  return {menu,mesh,home};
+  function kiosk(k,coat,trim){
+    const counter=art('awning-'+k,({tube,block,bloom,ball,line,ring})=>{
+      block(wood,0,.41,.57,3.3,.82,.65);
+      for(let j=-7;j<=7;j++)block(j%2?0xd6925e:0xd39762,j*.216,.45,.906,.203,.74,.035);
+      block(honey,0,.86,.57,3.47,.14,.79);
+      for(const y of [.123,.752])block(cream,0,y,.94,3.29,.055,.04);
+      block(trim,0,.444,.962,1.25,.51,.056);
+      for(const s of [-1,1]){
+        for(const v of [-.84,.84]){
+          tube(wood,s*1.56,1.36,v,.078,2.72,.078,10);
+          for(const y of [.24,2.08,2.27])tube(gold,s*1.56,y,v,.097,.061,.097,10);
+        }
+        line(honey,s*1.56,1.88,.84,s*1.07,2.45,.84,.089);
+        block(honey,s*1.22,1.065,-.79,.56,.07,.38);
+        for(let j=0;j<3;j++){
+          tube(j===1?trim:cream,s*(1.01+.19*j),1.245,-.79,.084,.28,.076,14);
+          tube(gold,s*(1.01+.19*j),1.4,-.79,.077,.042);
+        }
+        for(let j=0;j<2;j++)bloom(s*(1.4-j*.225),.44,.956,.126,j?cream:coat);
+        line(wood,s*1.51,2.39,.98,s*1.51,2.21,.98,.025);
+        ball(0xffbe68,s*1.51,2.07,.98,.141,.185,.141);
+        for(const y of [1.91,2.23])tube(wood,s*1.51,y,.98,.087,.05);
+      }
+      for(let i=-5;i<=5;i++){
+        const c=i%2?coat:cream;
+        for(const s of [-1,1])block(c,i*.329,2.705,s*.59,.331,.088,1.29,0,0,s*.407);
+        block(c,i*.329,2.36,1.175,.331,.218,.072);
+        ball(c,i*.329,2.25,1.175,.165,.117,.042);
+      }
+      block(trim,0,2.99,0,3.74,.113,.17);
+      for(let j=-4;j<=4;j++)ball(j%2?cream:gold,j*.288,2.19+.013*j*j,1.18,.047,.054,.047);
+      if(!k){
+        tube(0x544039,.27,.95,.487,.228,.044);
+        for(let j=0;j<3;j++)ball(honey,.175+j*.078,.987,.52,.055,.022,.063);
+      }else if(k===1)for(let j=0;j<5;j++)bloom(.15+j*.068,1,.55,.061,j%2?rose:gold);
+      for(const s of [-1,1])bloom(s*.413,.441,1.01,.112,cream);
+    });
+    const tool=art('market-tool-'+k,({block,tube,ball,line,bloom})=>{
+      if(k===0){line(wood,0,0,0,.024,-.06,.172,.033);block(0x839c9c,.024,-.065,.21,.12,.017,.145)}
+      else if(k===1){tube(0x628851,0,.05,0,.011,.3);bloom(0,.19,.01,.069)}
+      else if(k===2){block(honey,0,.078,0,.032,.271,.04);block(wood,0,.195,0,.106,.088,.214)}
+      else {block(cream,0,.054,0,.15,.19,.054,.15);block(rose,0,.054,.024,.035,.192,.012,.15)}
+    });
+    return {counter,tool};
+  }
+  return {menu,mesh,home,kiosk};
 })();

@@ -9,8 +9,11 @@ const TideArt=(()=>{
     parent.add(o);o.position.set(x,y,z);o.rotation.y=rot;return o;
   }
   function group(parent,...pos){return at(parent,new THREE.Group(),...pos)}
+  const staged=new Map();
   function art(name,draw){
-    const mesh=villagePart614(name,(ball,lathe,add)=>{
+    const ready=staged.get(name);
+    if(ready)staged.delete(name);
+    const mesh=ready?new THREE.Mesh(ready,villageCloth614):villagePart614(name,(ball,lathe,add)=>{
       const block=(c,...a)=>add(box,c,...a);
       const tube=(c,x,y,z,r,h,top=r,n=20,...angles)=>
         add(shape('t'+[n,top/r],()=>new THREE.CylinderGeometry(top/r,1,1,n)),c,x,y,z,r,h,r,...angles);
@@ -27,7 +30,7 @@ const TideArt=(()=>{
       };
       draw({ball,block,tube,ring,line,bloom,add,lathe});
     });
-    mesh.name='star-tide-'+name;mesh.receiveShadow=true;mesh.geometry.computeBoundingSphere();return mesh;
+    mesh.name='star-tide-'+name;mesh.receiveShadow=true;if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere();return mesh;
   }
   function fence(parent,b){
     const deck=art('promenade',({block,line,ball,tube})=>{
@@ -73,5 +76,5 @@ const TideArt=(()=>{
     p.block(c,(x+X)*.5,0,(z+Z)*.5,width,.036,d+.13,0,ang);
     for(const s of [-1,1])p.block(0xffdfac,(x+X)*.5+s*width*.5*cos(ang),.006,(z+Z)*.5-s*width*.5*sin(ang),.145,.05,d+.08,0,ang);
   }
-  return {tau,sin,cos,wood,cream,gold,honey,rose,blue,at,group,art,fence,boxWall,path};
+  return {staged,tau,sin,cos,wood,cream,gold,honey,rose,blue,at,group,art,fence,boxWall,path};
 })();

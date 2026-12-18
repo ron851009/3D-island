@@ -65,6 +65,8 @@ function refreshBuildGhost() {
 function getCurrentIslandName() {
         if (state.inHouse) return '海景別墅' + (Villa.level()===Villa.U?'・二樓':'・一樓');
         if (typeof ISLAND_STAMPS === 'undefined') return '海灣開放島嶼';
+        if(state.sittingSpot?.star||Math.hypot(state.pos.x-160,state.pos.z+67)<28.3)return '星潮遊樂島';
+        if(state.pos.x>=120&&state.pos.x<143&&Math.abs(state.pos.z+48+(state.pos.x-120)*11/23)<2.2)return '星光海橋';
         let bestName = '夕陽群島戶外空地';
         let bestD = Infinity;
         for (let i = 0; i < ISLAND_STAMPS.length; i++) {
@@ -114,6 +116,16 @@ function reason57(b,skip=null,inside=state.inHouse,loading=false){
         const a=rect57(b), X=INTERIOR_X,Z=INTERIOR_Z;
         if(!loading&&window.islandFamily?.reserved(a,inside))return '這裡要留給家人和熊熊活動';
         if(!inside&&!loading&&window.quietPlaces?.reserved(a))return '請留一點空間給小徑與觀景處';
+        if(!inside&&!loading&&a.x>84&&a.z< -19){
+          if(DreamMarket.shops.some(s=>overlaps57(a,{x:s.x+Math.sin(s.yaw),z:s.z+Math.cos(s.yaw),w:1.91,d:2.41,c:Math.cos(s.yaw),t:Math.sin(s.yaw)})))return '請留出攤位和客人排隊的空間';
+          const r=Math.hypot(a.w,a.d);
+          if((a.x>=119-r&&a.x<=144+r&&Math.abs(a.z+48+(a.x-120)*11/23)<2.42+r)||
+             (Math.abs(a.x-170)<1.83+r&&a.z>=-53-r&&a.z<=-36+r)||
+             Math.hypot(a.x-160,a.z+65.5)<5.95+r||
+             Math.hypot(a.x-146,a.z+75)<4.45+r||
+             (Math.abs(a.x-163)<10+r&&Math.abs(a.z+80.5)<6+r)||
+             StarRides.rides.some(v=>v.radius&&Math.hypot(a.x-v.x,a.z-v.z)<v.radius+1.38+r))return '請讓出遊樂設施、海橋與合照草坪';
+        }
         const conflict=Villa.buildCheck(a,b.y,inside);
         if(conflict)return conflict;
         if(!inside&&b.y<WATER_LEVEL+.15)return '請放在陸地上';

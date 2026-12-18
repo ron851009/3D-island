@@ -178,11 +178,50 @@ function drawMinimap() {
         mapCtx.arc(lhX, lhY, 34 + pulse * 12, 0, Math.PI * 2);
         mapCtx.fill();
 
+        // Twin destinations use the same pin coordinates as touch and navigation.
         mapCtx.save();
-        mapCtx.translate(w*.854,h*.245);
-        mapCtx.beginPath();mapCtx.ellipse(0,0,w*.058,h*.052,-.15,0,2*Math.PI);
-        mapCtx.fillStyle='#94c477';mapCtx.fill();mapCtx.lineWidth=4;mapCtx.strokeStyle='#ffe2a3';mapCtx.stroke();
-        mapCtx.textAlign='center';mapCtx.font='29px sans-serif';mapCtx.fillText('🎡',0,9);
+        mapCtx.scale(w/880,h/880);
+        const ink='#65442e',sand='#ffe4a1',coral='#df7051',jade='#419495';
+        function disk(x,y,rx,ry,color,line=ink,width=2){
+          mapCtx.beginPath();mapCtx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+          mapCtx.fillStyle=color;mapCtx.fill();
+          if(line){mapCtx.strokeStyle=line;mapCtx.lineWidth=width;mapCtx.stroke()}
+        }
+        function beam(x,y,X,Y,color,width){
+          mapCtx.beginPath();mapCtx.moveTo(x,y);mapCtx.lineTo(X,Y);
+          mapCtx.strokeStyle=color;mapCtx.lineWidth=width;mapCtx.stroke();
+        }
+        // A light dotted route bends west of the shipwreck's hit area.
+        for(let i=0;i<18;i++){
+          const u=i/18;
+          disk(660+83*u-19*Math.sin(Math.PI*u),471-231*u,2.6,2.6,sand,null);
+        }
+        disk(749,226,65,32,'#87c4b5','#fff2c9',2);
+        disk(750,223,56,30,'#b98655');disk(750,216,57,26,'#acd074');
+        disk(747,218,42,16,'#f5cf81','#739959');
+        disk(739,199,27,27,'#c9e3d4',ink,4);
+        for(let j=0;j<10;j++){
+          const a=j*Math.PI/5,x=739+26*Math.sin(a),y=199+26*Math.cos(a);
+          beam(739,199,x,y,ink,1.55);disk(x,y+2,4.3,5.1,j%2?coral:sand,ink,1.5);
+        }
+        for(const s of [-1,1])beam(739,199,739+s*16,232,ink,4);
+        disk(739,199,6,6,sand);disk(779,189,14,18,coral);
+        disk(779,189,6,18,sand,ink,1.3);
+        for(const s of [-1,1])beam(779+s*5,205,779+s*4,214,ink,1.8);
+        disk(779,215,6,5,'#b07243');
+        // Shop badge fills the former amusement landmark on the illustrated chart.
+        disk(651,503,49,51,'#326e70',sand,4);
+        disk(651,504,44,46,'#ffdf9d',ink,2);
+        for(const s of [-1,1])beam(651+s*31,493,651+s*31,530,ink,5);
+        for(let i=-3;i<4;i++){
+          const x=651+i*10.3,c=i%2?coral:'#fff5d0';
+          beam(651+i*7.9,477,x,492,c,11);
+          disk(x,494,5.4,6.8,c,ink,1);
+          disk(x,517,5.5,6,i%2?'#78ad59':coral,ink,1);
+        }
+        beam(622,476,680,476,ink,3);
+        beam(615,525,687,525,ink,6);
+        beam(621,532,681,532,'#b76e3d',11);
         mapCtx.restore();
         // 3. Crisp Region Labels with Dark Outline
         mapCtx.save();

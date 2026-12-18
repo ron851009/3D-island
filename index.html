@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.10.56 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.10.57 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
@@ -25,36 +25,37 @@
 <script defer src="./js/storage.js?v=726997e154e9"></script>
 <script defer src="./js/soundscape.js?v=757af87873aa"></script>
 <script defer src="./js/audio.js?v=732720e74089"></script>
-<script defer src="./js/terrain.js?v=fc249b8ae7bf"></script>
+<script defer src="./js/bay-steps.js?v=a4728c4e6251"></script>
+<script defer src="./js/terrain.js?v=abe305ed8436"></script>
 <script defer src="./js/water.js?v=86dfe0924dc6"></script>
 <script defer src="./js/scene.js?v=44e037b1f84d"></script>
 <script defer src="./js/creature-joints.js?v=4103ce0b7d4e"></script>
-<script defer src="./js/keeper-motion.js?v=09e7b9449c5d"></script>
+<script defer src="./js/keeper-motion.js?v=6d03c0c8b2dd"></script>
 <script defer src="./js/village-trio.js?v=9c3050fe8f52"></script>
 <script defer src="./js/village-evening.js?v=fdc8e9ce6c0f"></script>
 <script defer src="./js/village-parts.js?v=5f0df77514c2"></script>
 <script defer src="./js/village.js?v=1ed9304aeb79"></script>
 <script defer src="./js/forest.js?v=4635ceb7127d"></script>
 <script defer src="./js/coast.js?v=b2aa28a6dac5"></script>
-<script defer src="./js/effects.js?v=48aecfdc79e7"></script>
+<script defer src="./js/effects.js?v=668e3b08cff8"></script>
 <script defer src="./js/islands.js?v=4cc4ea7adb32"></script>
 <script defer src="./js/regions.js?v=e4e3c4cba5ae"></script>
 <script defer src="./js/ocean.js?v=5db57b196562"></script>
 <script defer src="./js/railway-track.js?v=e783b69a119c"></script>
 <script defer src="./js/railway.js?v=555934594708"></script>
-<script defer src="./js/tide-art.js?v=2241778e387b"></script>
+<script defer src="./js/tide-art.js?v=851166611255"></script>
 <script defer src="./js/rides.js?v=0c6a3e34a577"></script>
 <script defer src="./js/family-art.js?v=5151d0ada04d"></script>
 <script defer src="./js/family-motion.js?v=19e925388784"></script>
 <script defer src="./js/character.js?v=fc3a8d26f760"></script>
-<script defer src="./js/state.js?v=7147ce8a412f"></script>
-<script defer src="./js/input.js?v=fb0d90578978"></script>
-<script defer src="./js/market-craft.js?v=9b3aa9301c98"></script>
+<script defer src="./js/state.js?v=35ecc35c7a37"></script>
+<script defer src="./js/input.js?v=cdf21d5872ec"></script>
+<script defer src="./js/market-craft.js?v=88d6547e0c37"></script>
 <script defer src="./js/journal.js?v=fb728d7f7a01"></script>
-<script defer src="./js/housing.js?v=eef2064e4884"></script>
+<script defer src="./js/housing.js?v=53e2203826bd"></script>
 <script defer src="./js/villa.js?v=3143e6d3e62c"></script>
-<script defer src="./js/ui.js?v=175dabb8402e"></script>
-<script defer src="./js/map.js?v=15cb0f79263e"></script>
+<script defer src="./js/ui.js?v=eb0310e2acfa"></script>
+<script defer src="./js/map.js?v=b73e1bc58ee0"></script>
 <script defer src="./js/sky.js?v=8afbb02b4fab"></script>
 <script defer src="./js/gardens.js?v=2862093b7bea"></script>
 <script defer src="./js/deer.js?v=86ecbf6d11db"></script>
@@ -65,11 +66,11 @@
 <script defer src="./js/animal-rigs.js?v=d48556d882de"></script>
 <script defer src="./js/animals.js?v=479249ce2d08"></script>
 <script defer src="./js/power.js?v=2fc17be522e6"></script>
-<script defer src="./js/loop.js?v=e0c439cb38f2"></script>
+<script defer src="./js/loop.js?v=e1fbaad703c6"></script>
 <script defer src="./js/physics.js?v=9136a6b9212e"></script>
 <script defer src="./js/camera.js?v=9648d8765cab"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=df99d280907d"></script>
+<script defer src="./js/perf.js?v=63396c24ce68"></script>
 <script defer src="./js/visibility.js?v=8fe27282d481"></script>
 <script defer src="./js/villa-art.js?v=0524feb7f539"></script>
 <script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=7db5697ecebd"></script>
@@ -88,15 +89,16 @@
 <script defer src="./js/fete-art.js?v=017bc5c30a28"></script>
 <script defer src="./js/fete.js?v=a66bb17d7604"></script>
 <script defer src="./js/post-office.js?v=67e027755de3"></script>
-<script defer src="./js/debug.js?v=161001ebb7f5"></script>
-<script defer src="./js/starlawn.js?v=ca818e63e8b8"></script>
-<script defer src="./js/dream-market.js?v=04032ffc8b2b"></script>
-<script defer src="./js/star-rides.js?v=bd24b927d6d0"></script>
+<script defer src="./js/starlawn.js?v=2fd6d3b72482"></script>
+<script defer src="./js/dream-market.js?v=4d9210f2d35b"></script>
+<script defer src="./js/star-rides.js?v=8b046181adbf"></script>
 <script defer src="./js/petal-cups.js?v=189e97ac32ef"></script>
-<script defer src="./js/lantern-cruise.js?v=bbe01ca4f177"></script>
+<script defer src="./js/lantern-cruise.js?v=571f4371ee0c"></script>
 <script defer src="./js/park-family.js?v=ebc0461e777b"></script>
+<script defer data-worker="./js/bay-mesh-worker.js?v=493447f095ae" src="./js/bay-workshop.js?v=0b8644120bb7"></script>
 <script defer src="./js/quick-menu.js?v=5729ff1a548a"></script>
 <link rel="stylesheet" href="./bay.css?v=33f085540424">
+<script defer src="./js/debug.js?v=161001ebb7f5"></script>
 </head>
 <body>
   <div id="game-container">

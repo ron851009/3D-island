@@ -664,7 +664,6 @@ function teleportToSpot(name, x, z, fixedY, stampId) {
         if (state.ferrisRiding) state.ferrisRiding = false;
         if (state.trainRiding) state.trainRiding = false;
         if (state.balloonRiding) state.balloonRiding = false;
-        if(window.DreamMarket?.open)DreamMarket.close();
         if (state.sittingSpot) state.sittingSpot = null;
         if (state.sailing) state.sailing = false;
         if (state.fishingPhase !== 'idle') stopFishing(true);

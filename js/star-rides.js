@@ -2,7 +2,8 @@
 // Fixed world orbit lets children control a ride without spinning the camera.
 const StarRides=(()=>{
   const {at,group,art,wood,honey,cream,gold,blue,rose,sin,cos,tau}=TideArt;
-  const rides=[],h=document.getElementById('ride-pad'),pad=document.getElementById('ride-go'),status=document.getElementById('ride-score');
+  const by=id=>typeof document!=='undefined'&&document.getElementById(id);
+  const rides=[],h=by('ride-pad'),pad=by('ride-go'),status=by('ride-score');
   const cap=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
   const seat=new THREE.Vector3(),look=new THREE.Vector3();
   const palette=[0x429bc6,0xf29c92,0x52b4a7,0xa788c7,0xf2bd62,0x6881c5];
@@ -37,7 +38,7 @@ const StarRides=(()=>{
         continue;
       }
       if(!r.model){
-        if(built&&d>24*24)continue;
+        if(built||!BayWorkshop.ready(r.id))continue;
         load(r);built=true;
       }
       if(!r.root.parent)scene.add(r.root);
@@ -58,7 +59,7 @@ const StarRides=(()=>{
       state.inWater=state.gliding=false;state.grounded=true;state.vel.set(0,0,0);
       hudText(status,Math.ceil(r.duration-run.t)+' 秒　'+run.hint);
       hudText(pad,run.action);
-      if(run.t>=r.duration)leave(true);
+      if(run.t>=r.duration-1e-6)leave(true);
     }
   }
   function begin(r){
@@ -98,26 +99,29 @@ const StarRides=(()=>{
     if(!active||held)return;
     held=true;pad.classList.add('pressed');active.ride.model.tap?.(active);
   }
-  pad.addEventListener('pointerdown',e=>{
-    if(pointer!==null)return;
-    e.preventDefault();px=e.clientX;pointer=e.pointerId;pad.setPointerCapture?.(pointer);down();
-  });
-  pad.addEventListener('pointermove',e=>{
-    if(active&&pointer===e.pointerId){
-      active.ride.model.drag?.(active,e.clientX-px);
-      px=e.clientX;
-    }
-  });
-  for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,e=>{if(e.pointerId===pointer)release()});
-  pad.addEventListener('contextmenu',e=>e.preventDefault());
-  window.addEventListener('blur',release);
-  document.addEventListener('visibilitychange',release);
-  window.addEventListener('keydown',e=>{
-    if(!active||e.repeat)return;
-    if(e.code==='KeyE'){e.preventDefault();down()}
-    if(e.code==='ArrowLeft'||e.code==='ArrowRight')active.ride.model.drag?.(active,e.code==='ArrowRight'?38:-38);
-  });
-  window.addEventListener('keyup',e=>{if(e.code==='KeyE')release()});
+  if(pad){
+    pad.addEventListener('pointerdown',e=>{
+      if(pointer!==null)return;
+      e.preventDefault();px=e.clientX;pointer=e.pointerId;pad.setPointerCapture?.(pointer);down();
+    });
+    pad.addEventListener('pointermove',e=>{
+      if(active&&pointer===e.pointerId){
+        active.ride.model.drag?.(active,e.clientX-px);
+        px=e.clientX;
+      }
+    });
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,e=>{if(e.pointerId===pointer)release()});
+    pad.addEventListener('contextmenu',e=>e.preventDefault());
+    window.addEventListener('blur',release);
+    window.addEventListener('orientationchange',release);
+    document.addEventListener('visibilitychange',release);
+    window.addEventListener('keydown',e=>{
+      if(!active||e.repeat)return;
+      if(e.code==='KeyE'){e.preventDefault();down()}
+      if(e.code==='ArrowLeft'||e.code==='ArrowRight')active.ride.model.drag?.(active,e.code==='ArrowRight'?38:-38);
+    });
+    window.addEventListener('keyup',e=>{if(e.code==='KeyE')release()});
+  }
   function star(p,x,y,z,s,color=gold){
     for(let i=0;i<5;i++){
       const a=i*tau/5;
@@ -237,5 +241,22 @@ const StarRides=(()=>{
     return {pose,seats,start};
   }
   add({id:'whale',name:'飛鯨逐浪',label:'🐳 搭乘飛鯨逐浪',action:'按住升高',x:175,z:-66,gx:167.85,gz:-65.5,reach:3.95,radius:5.94,top:11.98,yaw:-1.23,pitch:.41,duration:30,build:whales});
-  return {add,step,prompt,begin,leave,deck,star,palette,cap,rides,get active(){return active}};
+  function sightline(reach){
+    for(const r of rides){
+      const root=r.root;
+      if(!root?.parent||Math.hypot(state.pos.x-r.x,state.pos.z-r.z)>reach+(r.radius||25))continue;
+      root.updateWorldMatrix(true,true);
+      if(!r.shields){
+        r.shields=[];
+        root.traverse(o=>{
+          if(o.isMesh&&/wave-platform|rose-garden|petal-cup-|little-whale-|starlit-arch|star-lantern-pier/.test(o.name))r.shields.push(o);
+        });
+      }
+      for(const o of r.shields){
+        if(active?.ride===r&&o.parent===r.model.seats[0].parent)continue;
+        vistaPart(o);
+      }
+    }
+  }
+  return {sightline,add,step,prompt,begin,leave,deck,star,palette,cap,rides,get active(){return active}};
 })();

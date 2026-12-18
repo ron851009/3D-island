@@ -271,7 +271,7 @@ window.addEventListener('touchstart', () => {
 window.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 window.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
 window.addEventListener('keydown', (e) => {
-        if (!state.started) return;
+        if (!state.started||window.DreamMarket?.open) return;
         const k = e.code;
         if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(k)) {
           document.body.classList.add('using-keyboard');

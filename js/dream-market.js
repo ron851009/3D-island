@@ -10,7 +10,8 @@ const DreamMarket=window.DreamMarket=(()=>{
   ];
   const calendar=['週日合攤','玻璃','布藝','星光','玻璃','布藝','星光'];
   let shift=calendar[new Date().getDay()],checkTime=-1;
-  const visitors=[];
+  const visitors=[],looks=[['guest',0xe89e52,0xa54d45,0x804332],['cap',0x587f99,cream,0x482929]];
+  const portraits=[...stalls.map(s=>s.slice(4,8)),...looks];
   const items=new Map(MarketCraft.menu.map(([id,shop,name,price,kind,desc,theme])=>[id,{id,shop,name,price,kind,desc,theme}]));
   const m=state.market, root=new THREE.Group();
   root.name='夢想市集商家';
@@ -45,12 +46,13 @@ const DreamMarket=window.DreamMarket=(()=>{
   at(root,decor,108,6.224,-42);
   const shops=[],clock=()=>new Date(),by=id=>document.getElementById(id);
   const overlay=by('bay-sheet'),panel=by('bay-content'),title=by('bay-title'),note=by('bay-note'),coins=by('bay-coins');
-  let current=null,open=false,preview=null,day='',serial=0,chosen=null;
-  let headItem,handItem,visibleHand='',visibleHair='',take=0,chew=0,delay=0,elapsed=0;
+  let current=null,open=false,preview=null,serial=0,chosen=null;
+  let headItem,handItem,visibleHand='',visibleHair='',take=0,chew=0;
   function actor(parent,x,z,yaw,style,coat,trim,hair,worker=true){
     const stand=group(parent,x,treeGround(x,z),z,yaw);
     const male=style==='craft'||style==='cap';
-    const motion=islandPortrait616(male?'captain':'painter',{style,coat,trim,hair});
+    const prepared=BayWorkshop.take(style);
+    const motion=prepared?rigIslandVillager(null,'market',prepared):islandPortrait616(male?'captain':'painter',{style,coat,trim,hair});
     stand.add(motion.mesh);
     const n={group:stand,homeX:x,x,z,homeZ:z,baseY:stand.position.y,yaw,curYaw:yaw,motion,duty:worker?style:null};
     motion.update(n,20,0,.016);
@@ -60,51 +62,10 @@ const DreamMarket=window.DreamMarket=(()=>{
     const [x,z,yaw,name,style,coat,trim,hair]=stalls[k];
     const g=group(root,x,6.2,z,yaw);
     const seller=actor(root,x-.28*sin(yaw),z-.28*cos(yaw),yaw,style,coat,trim,hair);
-    const counter=art('awning-'+k,({tube,block,bloom,ball,line,ring})=>{
-      block(wood,0,.41,.57,3.3,.82,.65);
-      for(let j=-7;j<=7;j++)block(j%2?0xd6925e:0xd39762,j*.216,.45,.906,.203,.74,.035);
-      block(honey,0,.86,.57,3.47,.14,.79);
-      for(const y of [.123,.752])block(cream,0,y,.94,3.29,.055,.04);
-      block(trim,0,.444,.962,1.25,.51,.056);
-      for(const s of [-1,1]){
-        for(const v of [-.84,.84]){
-          tube(wood,s*1.56,1.36,v,.078,2.72,.078,10);
-          for(const y of [.24,2.08,2.27])tube(gold,s*1.56,y,v,.097,.061,.097,10);
-        }
-        line(honey,s*1.56,1.88,.84,s*1.07,2.45,.84,.089);
-        block(honey,s*1.22,1.065,-.79,.56,.07,.38);
-        for(let j=0;j<3;j++){
-          tube(j===1?trim:cream,s*(1.01+.19*j),1.245,-.79,.084,.28,.076,14);
-          tube(gold,s*(1.01+.19*j),1.4,-.79,.077,.042);
-        }
-        for(let j=0;j<2;j++)bloom(s*(1.4-j*.225),.44,.956,.126,j?cream:coat);
-        line(wood,s*1.51,2.39,.98,s*1.51,2.21,.98,.025);
-        ball(0xffbe68,s*1.51,2.07,.98,.141,.185,.141);
-        for(const y of [1.91,2.23])tube(wood,s*1.51,y,.98,.087,.05);
-      }
-      for(let i=-5;i<=5;i++){
-        const c=i%2?coat:cream;
-        for(const s of [-1,1])block(c,i*.329,2.705,s*.59,.331,.088,1.29,0,0,s*.407);
-        block(c,i*.329,2.36,1.175,.331,.218,.072);
-        ball(c,i*.329,2.25,1.175,.165,.117,.042);
-      }
-      block(trim,0,2.99,0,3.74,.113,.17);
-      for(let j=-4;j<=4;j++)ball(j%2?cream:gold,j*.288,2.19+.013*j*j,1.18,.047,.054,.047);
-      if(!k){
-        tube(0x544039,.27,.95,.487,.228,.044);
-        for(let j=0;j<3;j++)ball(honey,.175+j*.078,.987,.52,.055,.022,.063);
-      }else if(k===1)for(let j=0;j<5;j++)bloom(.15+j*.068,1,.55,.061,j%2?rose:gold);
-      for(const s of [-1,1])bloom(s*.413,.441,1.01,.112,cream);
-    });
+    const {counter,tool}=MarketCraft.kiosk(k,coat,trim);
     g.add(counter);
     const samples=group(g,0,0,0);
     stockTable(samples,k);
-    const tool=art('market-tool-'+k,({block,tube,ball,line,bloom})=>{
-      if(k===0){line(wood,0,0,0,.024,-.06,.172,.033);block(0x839c9c,.024,-.065,.21,.12,.017,.145)}
-      else if(k===1){tube(0x628851,0,.05,0,.011,.3);bloom(0,.19,.01,.069)}
-      else if(k===2){block(honey,0,.078,0,.032,.271,.04);block(wood,0,.195,0,.106,.088,.214)}
-      else {block(cream,0,.054,0,.15,.19,.054,.15);block(rose,0,.054,.024,.035,.192,.012,.15)}
-    });
     seller.motion.joints.hand1.add(tool);
     shops[k]={g,k,x,z,yaw,seller,name,tool,samples};
   }
@@ -115,7 +76,7 @@ const DreamMarket=window.DreamMarket=(()=>{
       const x=[-1.12,1.1,-.56,.616][i];
       const o=MarketCraft.mesh(it.id);
       const s=it.kind==='home'?.68:it.id==='daisy'?.85:1.12;
-      o.scale.setScalar(s);o.geometry.computeBoundingBox();
+      o.scale.setScalar(s);if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
       const pos=o.geometry.boundingBox.getCenter(new THREE.Vector3());
       at(samples,o,x-pos.x*s,.935-o.geometry.boundingBox.min.y*s,.673-pos.z*s);
     });
@@ -156,7 +117,7 @@ const DreamMarket=window.DreamMarket=(()=>{
   }
   function page(heading,text){
     serial++;title.textContent=heading;note.textContent=text;coins.textContent=Math.floor(state.shellCoins||0)+' 貝殼幣';
-    panel.replaceChildren();preview=chosen=null;
+    panel.replaceChildren();panel.scrollTop=0;preview=chosen=null;
   }
   function close(){
     serial++;current=preview=chosen=null;open=false;
@@ -165,11 +126,12 @@ const DreamMarket=window.DreamMarket=(()=>{
   }
   function bring(s){
     if(!s||!near(s))return;
+    refreshDay();
     current=s;s.seller.motion.react('talk');launch();greet();
   }
   function launch(){
     open=true;overlay.hidden=false;overlay.classList.add('open');document.body.classList.add('at-market');
-    hideFloatingJoystick();input.jumpHeld=false;input.joyX=input.joyY=0;
+    cancelIslandTouches();input.jumpHeld=false;input.joyX=input.joyY=0;
     closeMenuDropdown();
   }
   function greet(){
@@ -320,7 +282,7 @@ const DreamMarket=window.DreamMarket=(()=>{
       n++;
       button(it.name+(m.hand===it.id||m.hair===it.id?' · 使用中':!isOne(it)?' × '+m.stock[it.id]:''),()=>detail(it));
     }
-    if(!n)note.textContent='夢想市集在主島東邊。搭上環島小火車，或從地圖傳送過去吧。';
+    if(!n&&!total())note.textContent='夢想市集在主島東邊。搭上環島小火車，或從地圖傳送過去吧。';
     button('前往夢想市集',()=>trip(102,-38,'carnival'));
     button('前往星潮遊樂島',()=>trip(154,-62));
   }
@@ -344,7 +306,7 @@ const DreamMarket=window.DreamMarket=(()=>{
     if(hair!==visibleHair){
       if(headItem)headItem.parent?.remove(headItem);
       headItem=hair?MarketCraft.mesh(hair):null;
-      if(headItem)at(glbProtagonist.bones.head,headItem,0,.325,0);
+      if(headItem)at(glbProtagonist.bones.head,headItem,0,hair==='clip'||hair==='daisy'?.325:.371,0);
       visibleHair=hair;hatSlot.visible=!hair;
     }
     if(hand!==visibleHand){
@@ -371,7 +333,7 @@ const DreamMarket=window.DreamMarket=(()=>{
   ];
   function arrive(k){
     const [x,z]=routes[k][0];
-    const n=actor(root,x,z,Math.PI,k?'cap':'guest',k?0x587f99:0xe89e52,k?cream:0xa54d45,k?0x482929:0x804332,false);
+    const n=actor(root,x,z,Math.PI,...looks[k],false);
     n.route=routes[k];n.step=0;n.t=-1;n.wait=0;n.speed=k?.982:1.11;
     const bag=art('paper-bag',({block,ring,bloom})=>{
       ring(wood,0,-.07,0,.077,.012,14,0);
@@ -393,7 +355,8 @@ const DreamMarket=window.DreamMarket=(()=>{
   boxWall('shopper-seat',113.25,-32.72,.82,.255,0,6.2,7.2);
   function browseWalk(n,t){
     const dist=Math.hypot(n.x-state.pos.x,n.z-state.pos.z);
-    if(dist>62||t-n.t<(dist>25?.16:.024))return;
+    if(dist>64){n.group.visible=false;return}
+    if(t-n.t<(dist>25?.16:.024))return;
     const dt=Math.min(.19,t-n.t);n.t=t;
     const [x,z,wait,action]=n.route[n.step];
     let dx=x-n.x,dz=z-n.z,d=Math.hypot(dx,dz),target=n.curYaw;
@@ -425,12 +388,13 @@ const DreamMarket=window.DreamMarket=(()=>{
     n.group.rotation.y=n.curYaw;
     n.baseY=getWalkableHeight(n.x,n.z,n.baseY,true,.21);
     n.dodge=Math.max(0,(n.dodge||0)-dt*.48);
-    n.group.position.set(n.x+cos(n.curYaw)*n.dodge,n.baseY,n.z-sin(n.curYaw)*n.dodge);
+    n.offset=(n.offset||0)+(n.dodge-(n.offset||0))*(1-Math.exp(-dt*9));
+    n.group.position.set(n.x+cos(n.curYaw)*n.offset,n.baseY,n.z-sin(n.curYaw)*n.offset);
     n.group.visible=!(open&&dist<3.5);
     n.motion.update(n,dist,t,dt);
   }
   function tick(t,dt){
-    elapsed=t;props(t,dt);
+    props(t,dt);
     if(open&&current&&!near(current,4.2))close();
     if(open&&preview&&free55())playerGroup.rotation.y=state.camYaw;
     const d=(state.pos.x-108)**2+(state.pos.z+42)**2;
@@ -441,12 +405,15 @@ const DreamMarket=window.DreamMarket=(()=>{
       if(state.pos.x>124&&state.pos.x<140&&Math.abs(state.pos.z+48+(state.pos.x-120)*11/23)<1.95)m.work.bridge=1;
       if(m.work.bridge&&state.pos.x>144&&state.pos.z<-49)use(()=>complete('wind'));
     }
-    if(shops.length<stalls.length)booth(shops.length);
-    else if(visitors.length<2&&d<42*42)arrive(visitors.length);
+    if(shops.length<stalls.length){
+      if(BayWorkshop.ready(shops.length))booth(shops.length);
+    }else if(visitors.length<2&&d<42*42&&BayWorkshop.ready(visitors.length+4))arrive(visitors.length);
     for(const v of visitors)browseWalk(v,t);
 
     for(const s of shops){
       const n=s.seller,dist=Math.hypot(n.x-state.pos.x,n.z-state.pos.z);
+      if(dist>64){n.group.visible=false;continue}
+      n.group.visible=true;
       if(dist>25&&t-(s.t||0)<.2)continue;
       const step=Math.min(.2,t-(s.t||0));s.t=t;
       n.motion.update(n,dist,t,step);
@@ -461,6 +428,6 @@ const DreamMarket=window.DreamMarket=(()=>{
   by('bay-bag').addEventListener('click',bag);
   by('family-park').addEventListener('click',()=>{islandFamily.close();current=null;launch();goFamily()});
   window.addEventListener('keydown',e=>{if(open&&e.key==='Escape')close()});
-  return {stamp,passport,total,wheelProgress,get wheelNote(){return message},resetWheel(){wheel=0;message=''},tick,visitors,shops,prompt,bring,bag,close,flower,complete,get open(){return open},get fitting(){return !!preview&&free55()},
+  return {portraits,stamp,passport,total,wheelProgress,get wheelNote(){return message},resetWheel(){wheel=0;message=''},tick,visitors,shops,prompt,bring,bag,close,flower,complete,get open(){return open},get fitting(){return !!preview&&free55()},
     get holding(){return !!handItem?.visible},get receiving(){return take},get eating(){return chew}};
 })();

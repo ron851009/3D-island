@@ -1,6 +1,6 @@
 'use strict';
 const StarLawn=(()=>{
-  const {at,art,path,cream,wood,gold,rose,blue,sin,cos,tau,boxWall}=TideArt;
+  const {at,art,path,cream,wood,honey,gold,rose,blue,sin,cos,tau,boxWall}=TideArt;
   const root=TideArt.group(scene,160,5.8,-67);
   root.name='星潮遊樂島';
   at(root,art('avenue',p=>{
@@ -54,6 +54,37 @@ const StarLawn=(()=>{
     ring(gold,0,.04,0,3.24,.053,40);
     for(let i=0;i<32;i++)block(i%2?cream:rose,2.95*sin(tau*i/32),.046,2.95*cos(tau*i/32),.48,.014,.35,0,tau*i/32);
   }),-14,0,-8);
+  // Short flower banks leave a clear axis from the photo lawn to the wheel.
+  function bank(root){
+    const garden=art('parade',p=>{
+      const {tube,block,line,bloom,ball,ring}=p;
+      for(const [x,z,rot,c] of [[-11,-13,.76,rose],[12,-11,-.85,blue],[15,8,-1.6,rose],[-14,11,2,blue],[-5,-7,.23,blue],[6,-7,-.24,rose]]){
+        const s=sin(rot),v=cos(rot),large=Math.abs(x)>9;
+        for(let j=-3;j<=3;j++){
+          const u=.427*j,w=.098*Math.abs(j),X=x+u*v+w*s,Z=z-u*s+w*v;
+          ball(j%2?0x8aaf60:0x729e5a,X,.212,Z,.414,.283+.097*cos(j),.445);
+          if(j%2)continue;
+          for(let k=0;k<3;k++){
+            const a=j+k*2.086;
+            bloom(X+.191*sin(a),.44+.075*cos(j),Z+.182*cos(a),.123,k?cream:c);
+          }
+        }
+        if(!large)continue;
+        tube(wood,x,1.46,z,.069,2.92,.058,10);tube(gold,x,2.68,z,.101,.091);
+        ball(gold,x,2.94,z,.121,.152,.121);
+        line(blue,x-.569*v,2.61,z+.569*s,x+.569*v,2.61,z-.569*s,.084);
+        for(const side of [-1,1]){
+          const u=x+.411*v*side,w=z-.411*s*side;
+          tube(honey,u,2.44,w,.022,.312);
+          ball(cream,u,2.16,w,.182,.246,.181);
+          for(const y of [1.946,2.363])tube(c,u,y,w,.133,.066,.12,12);
+        }
+      }
+    });
+    at(root,garden,0,0,0);
+  }
+  bank(root);
+  for(const [x,z] of [[149,-80],[172,-78],[175,-59],[146,-56]])boxWall('star-post',x,z,.109,.109,0,5.8,8.96);
   return {root};
 })();
 

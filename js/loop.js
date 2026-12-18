@@ -64,7 +64,7 @@ function updateView(){
           hudText(flightLabel,balloonState.targetY>30?'🎈 升空中':'🎈 降落中');
         }
         const now=performance.now();
-        if(state.fishingPhase!=='idle'||(mode==='boat' && (input.joyX||input.joyY))||joyTouchId!==null||mouseDragging||camTouchId!==null||
+        if(state.sittingSpot?.star||state.ferrisRiding&&DreamMarket.wheelNote||state.fishingPhase!=='idle'||(mode==='boat' && (input.joyX||input.joyY))||joyTouchId!==null||mouseDragging||camTouchId!==null||
            classes.contains('photo-mode')||document.querySelector('.open:not(#wish-card)')){
           lastViewInput=now;
         }
@@ -2264,7 +2264,7 @@ function animate(now) {
           hudText(petBtn,'🚂 下車');
           showPetBtn = true;
         } else if (uiAllowed && state.ferrisRiding) {
-          hudText(petBtn,'🎡 離開摩天輪');
+          hudText(petBtn,DreamMarket.wheelNote?'🎡 已轉一圈 · 下車':'🎡 離開摩天輪');
           showPetBtn = true;
         } else if (uiAllowed && state.balloonRiding) {
           hudText(petBtn,'提前抵達');

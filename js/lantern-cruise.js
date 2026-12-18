@@ -3,7 +3,6 @@
   const {at,group,art,wood,honey,cream,gold,blue,rose,sin,cos,tau,boxWall}=TideArt;
   const {star,cap}=StarRides;
   const V=THREE.Vector3,duration=38;
-  const origin={x:170,z:-35,yaw:0};
   const points=[[0,0],[9,-2],[17,-7],[21,-3],[18,5],[8,10],[-3,12],[-12,7],[-12,2],[-7,.03]];
   const route=new THREE.CatmullRomCurve3(points.map(([x,z])=>new V(x,0,z)),true);
   const post=(dx,dz,r,y)=>{colliders.push({x:170+dx,z:-35+dz,r,minY:-1.7,maxY:y,tag:'cruise-post',solidCam:false});marineWalls.push({x:170+dx,z:-35+dz,r})};

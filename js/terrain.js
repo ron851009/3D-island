@@ -278,9 +278,6 @@ function underCrossing(x,z){
   }
   return false;
 }
-function baySteps(z){
-        return 5.89-.235*Math.max(0,Math.min(22,Math.floor((z+46.26)/.335)+1));
-      }
 function getWalkableHeight(x, z, curY = 0, walking54=false, stepUp=.48) {
 
         let h = treeGround(x, z);
@@ -452,7 +449,7 @@ function fitShoreTriangles(geo,n){
         slopeSplits=new Uint8Array(p.count);
         for(let j=0;j<n;j++)for(let i=0;i<n;i++){
           const k=j*w+i,x=p.getX(k),z=p.getZ(k);
-          if(!(Math.abs(x+88)<32&&Math.abs(z-86)<32 || Math.abs(x-108)<26&&Math.abs(z+42)<26 ||
+          if(!(Math.abs(x+88)<32&&Math.abs(z-86)<32 || Math.abs(x-160)<31&&Math.abs(z+67)<31 || Math.abs(x-108)<26&&Math.abs(z+42)<26 ||
              Math.abs(x+76)<23&&Math.abs(z-12)<23 || Math.abs(x+148)<28&&Math.abs(z-138)<28 || Math.abs(x-146)<25&&Math.abs(z+138)<25))continue;
           const short=Math.abs(p.getY(k)-p.getY(k+w+1)),long=Math.abs(p.getY(k+1)-p.getY(k+w));
           if(long-short<.35)continue;

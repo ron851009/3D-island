@@ -1,6 +1,6 @@
 'use strict';
 // The keeper's root stays on the patrol path. All offsets below are visual.
-function rigIslandVillager(parts,role='grandpa'){
+function rigIslandVillager(parts,role='grandpa',prepared=null){
   const keeper=role==='grandpa',artist=role==='painter';
   let easelYaw,traySide=0,trayTurn=0;
   const {sin,cos,abs,hypot,PI,min,max}=Math;
@@ -69,45 +69,47 @@ function rigIslandVillager(parts,role='grandpa'){
   const profession=keeper?null:trioPose616(role,byName);
   // Bind the character sections in one draw. Interpolate through the knit
   // and trousers, but leave boots, eyes, hands and lantern rigid.
-  const geometry=new THREE.BufferGeometry();
-  const indices=[],skin=[],weights=[],positions=[],normals=[],colors=[];
-  for(const {mesh:section,ranges} of parts){
-    const geo=section.geometry,base=positions.length/3;
-    const {position,normal,color}=geo.attributes;
-    // Only the portrait was modeled in head-local coordinates.
-    if(section.name==='villager-portrait') geo.translate(0,1.5,0);
-    for(const i of geo.index.array) indices.push(i+base);
-    for(let i=0,r=0;i<position.count;i++){
-      if(r+1<ranges.length&&i===ranges[r+1][0])r++;
-      const key=ranges[r][1],y=position.getY(i);
-      let a=ids[key],b=0,w=0;
-      if(key==='cloth'){
-        // Bind hem to both upper legs, with more influence from the nearer one.
-        const t=ss(position.getX(i),-.26,.26),drape=(1-ss(y,.30,.76))*.37;
-        const waist=ss(y,.675,.81);
-        skin.push(ids.hips,ids['leg-1'],ids.leg1,ids.chest);
-        weights.push((1-drape)*(1-waist),drape*(1-t),drape*t,(1-drape)*waist);
-      }else if(key.startsWith('leg')){
-        if(y>.53){b=ids.hips;w=ss(y,.53,.708);}
-        else if(y<.27){a=ids['shin'+key.slice(3)];b=ids['boot'+key.slice(3)];w=1-ss(y,.175,.242);}
-        else {b=ids['shin'+key.slice(3)];w=1-ss(y,.31,.464);}
-      }else if(key.startsWith('sleeve')){
-        b=ids['elbow'+key.slice(6)];w=1-ss(y,.806,1.018);
+  const geometry=prepared||new THREE.BufferGeometry();
+  if(!prepared){
+    const indices=[],skin=[],weights=[],positions=[],normals=[],colors=[];
+    for(const {mesh:section,ranges} of parts){
+      const geo=section.geometry,base=positions.length/3;
+      const {position,normal,color}=geo.attributes;
+      // Only the portrait was modeled in head-local coordinates.
+      if(section.name==='villager-portrait') geo.translate(0,1.5,0);
+      for(const i of geo.index.array) indices.push(i+base);
+      for(let i=0,r=0;i<position.count;i++){
+        if(r+1<ranges.length&&i===ranges[r+1][0])r++;
+        const key=ranges[r][1],y=position.getY(i);
+        let a=ids[key],b=0,w=0;
+        if(key==='cloth'){
+          // Bind hem to both upper legs, with more influence from the nearer one.
+          const t=ss(position.getX(i),-.26,.26),drape=(1-ss(y,.30,.76))*.37;
+          const waist=ss(y,.675,.81);
+          skin.push(ids.hips,ids['leg-1'],ids.leg1,ids.chest);
+          weights.push((1-drape)*(1-waist),drape*(1-t),drape*t,(1-drape)*waist);
+        }else if(key.startsWith('leg')){
+          if(y>.53){b=ids.hips;w=ss(y,.53,.708);}
+          else if(y<.27){a=ids['shin'+key.slice(3)];b=ids['boot'+key.slice(3)];w=1-ss(y,.175,.242);}
+          else {b=ids['shin'+key.slice(3)];w=1-ss(y,.31,.464);}
+        }else if(key.startsWith('sleeve')){
+          b=ids['elbow'+key.slice(6)];w=1-ss(y,.806,1.018);
+        }
+        if(key!=='cloth'){skin.push(a,b,0,0);weights.push(1-w,w,0,0);}
+        positions.push(position.getX(i),y,position.getZ(i));
+        normals.push(normal.getX(i),normal.getY(i),normal.getZ(i));
+        colors.push(color.getX(i),color.getY(i),color.getZ(i));
       }
-      if(key!=='cloth'){skin.push(a,b,0,0);weights.push(1-w,w,0,0);}
-      positions.push(position.getX(i),y,position.getZ(i));
-      normals.push(normal.getX(i),normal.getY(i),normal.getZ(i));
-      colors.push(color.getX(i),color.getY(i),color.getZ(i));
+      geo.dispose();
     }
-    geo.dispose();
+    geometry.setIndex(indices);
+    for(const [name,data] of [['position',positions],['normal',normals],['color',colors]])
+      geometry.setAttribute(name,new THREE.Float32BufferAttribute(data,3));
+    geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(skin,4));
+    geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
   }
-  geometry.setIndex(indices);
-  for(const [name,data] of [['position',positions],['normal',normals],['color',colors]])
-    geometry.setAttribute(name,new THREE.Float32BufferAttribute(data,3));
-  geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(skin,4));
-  geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
   geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.94,0),keeper?1.31:1.52);
-  const material=parts[0].mesh.material.clone();
+  const material=(prepared?villageCloth614:parts[0].mesh.material).clone();
   material.skinning=true;
   const mesh=new THREE.SkinnedMesh(geometry,material);
   mesh.name=keeper?'lighthouse-keeper':'villager-'+role;
