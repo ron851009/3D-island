@@ -487,11 +487,26 @@ function featureMesh(src,name,height){
   mesh.position.set(0,-b.min.y*mesh.scale.y,0);
   return mesh;
 }
+// Placed furniture owns its materials and procedural geometry. The bench
+// and sakura borrow GLB vertex buffers from the island; their maps, like
+// the wood and stone textures, also outlive individual placements.
+const borrowedBuildGeometry=new WeakSet();
+function clearBuildParts(group){
+  const owned=new Set();
+  group.traverse(obj=>{
+    if(!obj.isMesh)return;
+    if(!borrowedBuildGeometry.has(obj.geometry))owned.add(obj.geometry);
+    owned.add(obj.material);
+  });
+  group.clear();
+  for(const resource of owned)resource.dispose();
+}
 function fitBuildSakura(group){
   if(!sakuraSource)return;
   const tree=featureMesh(sakuraSource,'sakura-a',4.12);
   tree.scale.x*=.86;
-  group.clear();
+  borrowedBuildGeometry.add(tree.geometry);
+  clearBuildParts(group);
   group.add(tree);
 }
 function mountIslandTrees(kind,src){
@@ -573,10 +588,11 @@ function fitBuildBench(group){
   model.scale.set(2.15/2.25,1,.78/.93);
   model.traverse(m=>{
     if(!m.isMesh)return;
+    borrowedBuildGeometry.add(m.geometry);
     m.material=m.material.clone();
     m.material.onBeforeCompile=woodTone;
   });
-  group.clear();
+  clearBuildParts(group);
   group.add(model);
 }
 function villageFixture(kind,parent,options={}){

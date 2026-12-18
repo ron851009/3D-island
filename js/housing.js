@@ -44,20 +44,17 @@ let buildBeamMat = null;
         scene.add(buildPreviewGroup);
       }
 function refreshBuildGhost() {
-        while (buildGhostHolder.children.length > 0) {
-          buildGhostHolder.remove(buildGhostHolder.children[0]);
-        }
+        clearBuildParts(buildGhostHolder);
         const ghost = createBuildMesh(state.selectedBuildId);
+        // One tint per preview. The original paints have never been rendered.
+        const tint = new THREE.MeshBasicMaterial({
+          color: 0x8dffb0, transparent: true, opacity: 0.46, wireframe: false
+        });
         ghost.traverse((obj) => {
           if (obj.isMesh) {
             obj.castShadow = false;
             obj.receiveShadow = false;
-            obj.material = new THREE.MeshBasicMaterial({
-              color: 0x8dffb0,
-              transparent: true,
-              opacity: 0.46,
-              wireframe: false
-            });
+            obj.material = tint;
           }
         });
         buildGhostHolder.add(ghost);buildGhostHolder.userData.invalid=null;
@@ -669,6 +666,7 @@ function setBuildMode(active) {
           const area = getCurrentIslandName();
           showToast(`🔨 已開啟「${area}」佈置！直接點擊地板／草地放置，點已放家具可移動或刪除`, 3600);
         } else {
+          clearBuildParts(buildGhostHolder);
           clearBuildSelection();
         }
       }
@@ -772,13 +770,11 @@ function restoreFromStorage57(){
         const stored=Villa.stash[+state.inHouse];
         if(stored.length)restore57(stored.shift(),state.inHouse);
       }
-function deleteBuildEntry(entry) {
-        const targetArr = state.inHouse ? indoorBuilds : placedBuilds;
-        const idx = targetArr.indexOf(entry);
-        if (idx < 0) return;
-        if(state.inHouse&&Math.abs(entry.y-Villa.level())>.1)return;
-        const [rem] = targetArr.splice(idx, 1);
+function removeBuildRecord(targetArr,idx) {
+        const [rem] = targetArr.splice(idx,1);
         scene.remove(rem.mesh);
+        clearBuildParts(rem.mesh);
+        if(selectedBuildEntry===rem)clearBuildSelection();
         if (rem.restRef) {
           const ri = restSpots.indexOf(rem.restRef);
           if (ri >= 0) restSpots.splice(ri, 1);
@@ -792,10 +788,17 @@ function deleteBuildEntry(entry) {
         updateVillaCount();
         if (state.inHouse) saveIndoorBuilds();
         else saveBuilds();
+        return rem;
+      }
+function deleteBuildEntry(entry) {
+        const targetArr = state.inHouse ? indoorBuilds : placedBuilds;
+        const idx = targetArr.indexOf(entry);
+        if (idx < 0) return;
+        if(state.inHouse&&Math.abs(entry.y-Villa.level())>.1)return;
+        const rem=removeBuildRecord(targetArr,idx);
         spawnBurst(new THREE.Vector3(rem.x, rem.y + 0.6, rem.z), 0xffd166, 12, 3.2);
         audio.playAnimalSound('farm');
         showToast(`🗑️ 已刪除「${getBuildItemName(rem.type)}」`, 2000);
-        clearBuildSelection();
         updateWishTracker();
       }
 function moveBuildEntryTo(entry, nx, ny, nz) {
@@ -1020,21 +1023,7 @@ if (bldDelBtn) {
             showToast('🗑️ 請走近要移除的家具（9 公尺內）再點移除！', 2200);
             return;
           }
-          const [rem] = targetArr.splice(bestIdx, 1);
-          scene.remove(rem.mesh);
-          if (rem.restRef) {
-            const ri = restSpots.indexOf(rem.restRef);
-            if (ri >= 0) restSpots.splice(ri, 1);
-          }
-          if (rem.chimeRef) {
-            const ci = chimeStones.indexOf(rem.chimeRef);
-            if (ci >= 0) chimeStones.splice(ci, 1);
-          }
-          restoreFromStorage57();
-          state.placedCount = placedBuilds.length + indoorBuilds.length;
-          updateVillaCount();
-          if (state.inHouse) saveIndoorBuilds();
-          else saveBuilds();
+          const rem=removeBuildRecord(targetArr,bestIdx);
           spawnBurst(new THREE.Vector3(rem.x, rem.y + 0.6, rem.z), 0xffd166, 10, 3.0);
           showToast('🗑️ 已收回最近的佈置家具', 1800);
           updateWishTracker();

@@ -1446,8 +1446,7 @@ function animate(now) {
           const r = fxRings[i];
           r.life -= dt;
           if (r.life <= 0) {
-            scene.remove(r.mesh);
-            r.mesh.material.dispose();
+            retireRing(r.mesh);
             fxRings.splice(i, 1);
             continue;
           }

@@ -433,19 +433,27 @@ updraftSpecs.forEach((u) => {
       });
 const fxParticles = [];
 const fxRings = [];
+// Splashes, fishing and pickups use the same additive paint. Keep only
+// a small idle reserve; never share live opacity or reuse scene node IDs.
+const spareRingPaint=[];
+function retireRing(mesh){
+        scene.remove(mesh);
+        if(spareRingPaint.length<8)spareRingPaint.push(mesh.material);
+        else mesh.material.dispose();
+      }
 const fxSpriteGeo = new THREE.PlaneGeometry(0.55, 0.55);
 const fxRingGeo = new THREE.RingGeometry(0.45, 0.72, 20);
 fxRingGeo.rotateX(-Math.PI / 2);
 function spawnExpandingRing(pos, colorHex, startScale, endScale, life) {
         if (fxRings.length > 24) return;
-        const mat = new THREE.MeshBasicMaterial({
-          color: colorHex,
+        const mat = spareRingPaint.pop() || new THREE.MeshBasicMaterial({
           transparent: true,
-          opacity: 0.72,
           side: THREE.DoubleSide,
           depthWrite: false,
           blending: THREE.AdditiveBlending
         });
+        mat.color.set(colorHex);
+        mat.opacity=0.72;
         const mesh = new THREE.Mesh(fxRingGeo, mat);
         mesh.position.copy(pos);
         mesh.scale.setScalar(startScale);
