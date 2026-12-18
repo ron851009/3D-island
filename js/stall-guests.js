@@ -32,19 +32,70 @@ const StallGuests=(()=>{
     const p=state.pos;
     return !state.inHouse&&Math.abs(p.y-6.2)<2.1&&(p.x-spot.x)**2+(p.z-spot.z)**2<49;
   }
+  const distance2=()=> (state.pos.x-spot.x)**2+(state.pos.z-spot.z)**2;
+  function nearby(){
+    return !state.inHouse&&!state.balloonRiding&&Math.abs(state.pos.y-6.2)<7&&distance2()<22*22;
+  }
+  function helper(b,follow){
+    if(b.duty==='self'||!b.open)return '';
+    if(b.duty==='relay'){
+      const preferred=b.rotation<2?'dad':'mom';
+      return preferred===follow?(follow==='dad'?'mom':'dad'):preferred;
+    }
+    return b.duty===follow?'':b.duty;
+  }
+  // The household owns all three rigs. Meals, travelling, photos and explicit
+  // companions take priority; never clone an actor or overwrite follow.
+  function place(a,t,dt,follow){
+    const b=current(),dog=a.id==='pup';
+    if(dog?!b.dog:a.id!==helper(b,follow))return false;
+    const m=a.mesh,dx=dog?-1.94:.48,dz=dog?.78:-.25;
+    m.visible=true;m.position.set(spot.x+dx,6.2,spot.z+dz);
+    m.rotation.y=dog?.48:Math.sin(t*.83)*.09;
+    a.trip='stall';a.path=null;a.stuck=0;
+    a.mode=dog?(t%11<2?'sniff':'sit'):visit?.arrival?(visit.age<1.2?'wave':'work'):'idle';
+    familyMotion.pose(a,a.mode,t+a.offset,dt,0,Math.sin(t)*.1);
+    return true;
+  }
   function paused(){
-    return document.hidden||!state.started||DreamMarket.open||isVistaBarBlockedByUI()||!free55();
+    return document.hidden||!state.started||DreamMarket.open||isVistaBarBlockedByUI()||!free55()||islandFete.active||islandFamily.busy||VillaLife.serving||ParkFamily.posing;
   }
   function release(wait){
     if(visit)visit.n.wait=0;
     visit=null;delay=wait;
   }
+  // Only foreground game time counts. The remote path and the pedestrian
+  // path are mutually exclusive, both use the same single-use quote.
+  let away=0,awayIncome=0;
   function tick(dt){
     const b=current();
-    if(!b.open||!attended()||!Object.keys(b.list).length){
+    if(!b.open){
+      if(visit)release(1);
+      away=awayIncome=0;delay=1;return;
+    }
+    const local=nearby(),self=attended(),adult=helper(b,islandFamily.companion);
+    if(self&&awayIncome&&!paused()){
+      showToast('離攤期間家人替妳賣了 '+awayIncome+' 幣，已入帳。',2600);
+      awayIncome=0;
+    }
+    if(!Object.keys(b.list).length||(!adult&&!self)){
       if(visit||delay!==1)release(1);
+      away=0;return;
+    }
+    if(!local){
+      if(visit)release(1);
+      if(!adult||paused()||state.inHouse||state.market.family.go&&state.pos.x>138||
+        (state.pos.x+91)**2+(state.pos.z-83)**2<43**2)return;
+      away+=Math.min(.05,dt);
+      if(away>=30){
+        away=0;
+        const q=choose(b,turn);
+        turn=1-turn;
+        if(q&&q.price<=q.limit&&L.sell(q))awayIncome+=q.price;
+      }
       return;
     }
+    away=0;
     if(visit&&visit.revision!==b.revision)release(.65);
     if(visit||paused())return;
     delay-=dt;
@@ -85,7 +136,7 @@ const StallGuests=(()=>{
     const v=visit;
     if(!v||n!==v.n||paused())return;
     const b=current(),guest=guests[v.k];
-    if(!attended()||!b.open||v.revision!==b.revision){release(1);return}
+    if((!attended()&&!helper(b,islandFamily.companion))||!b.open||v.revision!==b.revision){release(1);return}
     v.age+=dt;
     if(!v.arrival){
       v.arrival=true;n.motion.react('talk');
@@ -98,7 +149,7 @@ const StallGuests=(()=>{
       n.motion.react('talk');
       const dish=recipes.get(q.id).name;
       if(q.price>q.limit){
-        if(q.price>q.limit*1.34){
+        if(!attended()||q.price>q.limit*1.34){
           showToast(guest.name+'「'+pick(guest.no)+'」',2200);
           release(5);return;
         }
@@ -112,5 +163,5 @@ const StallGuests=(()=>{
       if(v.age>16){showToast(guest.name+' 先到別攤逛逛。',1800);release(5)}
     }else if(v.age>=4.05)settle(v);
   }
-  return {tick,destination,atCounter,offer,answer,guests};
+  return {tick,place,nearby,helper,destination,atCounter,offer,answer,guests};
 })();

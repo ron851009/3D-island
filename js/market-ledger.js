@@ -24,12 +24,15 @@ const MarketLedger=(()=>{
   const priceOK=(r,n)=>Number.isSafeInteger(n)&&n>=1&&n<=guide(r)*2;
   const signs=['日光食堂','花見小舖','星夜廚房'];
   const styles=[['海風帆布',0],['花園棚架',35],['星燈夜市',65]];
+  const shifts={self:'自己顧攤',dad:'爸爸顧攤',mom:'媽媽顧攤',relay:'爸媽輪班'};
   const rewards=['初次開張','街坊好味','海灣名店','星潮招牌'];
   const level=b=>b.rep>=20?3:b.rep>=9?2:b.rep>=3?1:0;
   const isDay=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
   function restore(raw){
     const v=raw||{};
     const b={open:v.open===true,revision:count(v.revision),list:{},sold:count(v.sold),income:count(v.income)};
+    b.duty=b.open&&typeof v.duty==='string'&&Object.hasOwn(shifts,v.duty)?v.duty:'self';
+    b.dog=b.open&&v.dog===true;b.rotation=count(v.rotation)%4;
     b.rep=count(v.rep);b.regulars=[count(v.regulars?.[0]),count(v.regulars?.[1])];
     b.filled=isDay(v.filled)?v.filled:'';
     b.history=Array.isArray(v.history)?v.history.filter(t=>t&&recipes.has(t.id)&&
@@ -69,7 +72,7 @@ const MarketLedger=(()=>{
       if(typeof on!=='boolean'||on===b.open)return false;
       if(!on){
         for(const [id,row] of Object.entries(b.list))draft.bag[id]=held(id)+row.qty;
-        b.list={};
+        b.list={};b.duty='self';b.dog=false;b.rotation=0;
       }
       b.open=on;return true;
     });
@@ -103,6 +106,7 @@ const MarketLedger=(()=>{
   }
   function record(b,draft,id,guest,paid,special){
     draft.coins+=paid;b.sold++;b.income+=paid;
+    if(b.duty==='relay'&&!special)b.rotation=(b.rotation+1)%4;
     b.rep+=special?3:1;b.regulars[guest]++;
     b.history.unshift({day:islandDateKey(),id,guest,paid,special});
     if(b.history.length>6)b.history.length=6;
@@ -131,6 +135,15 @@ const MarketLedger=(()=>{
       return true;
     });
   }
+  function assign(rev,duty,dog){
+    return change(rev,b=>{
+      if(!b.open||typeof duty!=='string'||!Object.hasOwn(shifts,duty)||typeof dog!=='boolean'||
+         (b.duty===duty&&b.dog===dog))return false;
+      if(b.duty!==duty)b.rotation=0;
+      b.duty=duty;b.dog=dog;
+      return true;
+    });
+  }
   function decorate(rev,key,value){
     return change(rev,(b,draft)=>{
       if(key==='style'&&Number.isInteger(value)&&styles[value]){
@@ -143,6 +156,6 @@ const MarketLedger=(()=>{
       b[key]=value;return true;
     });
   }
-  return {spot,zone,current,restore,toggle,setListing,sell,decorate,styles,signs,order,deliver,rewards,level,recipes,held,units,capacity,places,guide};
+  return {spot,zone,current,restore,toggle,setListing,sell,assign,shifts,decorate,styles,signs,order,deliver,rewards,level,recipes,held,units,capacity,places,guide};
 })();
 state.market.stand=MarketLedger.restore();

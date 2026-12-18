@@ -851,9 +851,11 @@ const islandFamily=(()=>{
        state.inWater?'swim':state.gliding?'glide':!state.grounded?'jump':state.fishingPhase!=='idle'?'fish':
        state.emote||(speed>.16&&step<.9?(speed>3.7?'run':'walk'):'idle');
      
+     const staffing=state.market.stand.open&&StallGuests.nearby();
      for(const id of ids){
        const a=family[id];
        if(id===follow)accompany(a,t,dt,inside);
+       else if(staffing&&StallGuests.place(a,t,dt,follow))continue;
        else if(inside||near&&yard)chores(a,t,dt,inside);
        else{a.mesh.visible=false;a.trip=''}
        if(a.mesh.visible&&mode==='idle'){
@@ -865,7 +867,7 @@ const islandFamily=(()=>{
        }
      }
    }
-   if(!activity&&(inside||near||follow))avoid(inside);
+   if(!activity&&(inside||near||follow||state.market.stand.open&&StallGuests.nearby()))avoid(inside);
    family.dad.spoon.visible=family.mom.spoon.visible=focus;
    wasInside=inside;can.visible=!activity&&family.mom.mode==='water'&&family.mom.mesh.visible;
    if(inside||near||sprig?.visible||kitchen?.visible||greens?.visible||drops?.visible)dailyProps(t,dt);
@@ -934,7 +936,7 @@ const islandFamily=(()=>{
  function hidePrep(){
    if(kitchen)kitchen.visible=spoon.visible=greens.visible=false
  }
- return {actors,alignProps,hidePrep,close,stroll,get remark(){return remark},get thrownBall(){return activity==='ball'?ball:null},get busy(){return !!activity},feed,nodes,adj,clearLine,update,reserved,route,plan,choose,gather,get hasPhoto(){return meals>0},get layers(){return {room,yard,portrait}},banquet(done){
+ return {actors,alignProps,hidePrep,close,stroll,get remark(){return remark},get thrownBall(){return activity==='ball'?ball:null},get companion(){return follow},get busy(){return !!activity},feed,nodes,adj,clearLine,update,reserved,route,plan,choose,gather,get hasPhoto(){return meals>0},get layers(){return {room,yard,portrait}},banquet(done){
     if(done){meals++;remember();callAt=clock+480}
     for(const a of Object.values(family)){a.trip='';a.path=null;a.wait=0;if(a.spoon)a.spoon.visible=false}
  },get closeView(){return focus},get members(){return family},get status(){return {follow,activity,meals,games,table,bed,clock}}};

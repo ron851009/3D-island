@@ -433,7 +433,7 @@ const familyRig=(()=>{
       // overflight should not start three portraits. Invited riders still load.
       if(!boarding&&!state.inHouse&&(state.balloonRiding||aboveSkyIsland(p.x,p.y,p.z)||
         (p.x-INTERIOR_X)**2+(p.z-INTERIOR_Z)**2>77*77)&&!actors.some(a=>a.mesh.visible))return;
-      visit(actors,f.status.follow,boarding)
+      visit(actors,f.status.follow,boarding||actors.some(a=>a.trip==='stall'))
     }
     for(const a of actors)if(a.mesh.visible&&a.portrait)a.portrait.tick(t+a.offset,dt);
     if(f.members.dad.mesh.visible||f.members.mom.mesh.visible)f.alignProps(t);

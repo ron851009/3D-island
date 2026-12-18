@@ -54,6 +54,7 @@ const PlayerStall=(()=>{
     }
     button(n?'商品與價格 · '+n+' 份':'從背包上架',stock,true);
     button('招牌與陳列',decor);
+    button('家人幫忙',family);
     button('繼續顧攤',close);
     button('營業紀錄',report);
     button(L.order(b)?'熟客訂單 · 有新單':'熟客訂單',orders);
@@ -62,6 +63,22 @@ const PlayerStall=(()=>{
       button('確認收攤',()=>act(L.toggle(b.revision,false),'已收攤，退回 '+n+' 份料理。'),true);
       button('繼續營業',home);
     });
+  }
+  function family(){
+    const b=current();
+    const change=(id,dog)=>{
+      if(!L.assign(b.revision,id,dog)){home('沒有更改顧攤安排。');return}
+      family();
+    };
+    const busy=b.duty!=='self'&&!StallGuests.helper(b,islandFamily.companion);
+    page('家人幫忙',busy?'顧攤的人正在跟隨妳。先取消同行，或改請爸媽輪班。':
+      '自己顧攤請留在 7 公尺內。爸媽可代售，輪班每賣 2 份換手。跟隨、返家與同遊優先，背景和離線暫停。');
+    for(const [id,name] of Object.entries(L.shifts)){
+      const active=b.duty===id;
+      button(name+(active?' ✓':''),()=>change(id,b.dog),active,active);
+    }
+    button(b.dog?'讓熊熊休息':'熊熊來陪我',()=>change(b.duty,!b.dog));
+    button('回到攤位',home);
   }
   function report(){
     const b=current(),guests=StallGuests.guests;
