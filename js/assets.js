@@ -279,13 +279,48 @@ function treasureModel(id,host,old,{scale=1,pivot=null,beacon=null}={}){
 // Static trees keep their original groups, yaw, collisions and petal emitters.
 const islandTrees=[];
 let sakuraSource=null;
+// These four permanent routes use the same base-colour JPEG and the default
+// glTF sampler. Share the decode (also for concurrent requests), never the
+// materials. Streamed / disposable decorations do not participate.
+let routeTimber;
+function timberTexture(parser){
+  return {name:'island-route-timber',loadTexture(index){
+    const {images,textures,materials,extensionsUsed}=parser.json;
+    const image=images?.[0],tex=textures?.[index];
+    if(index!==0 || !window.crypto?.subtle || extensionsUsed?.length ||
+       tex?.source!==0 || tex.sampler!=null || tex.name || textures.length!==1 ||
+       image?.mimeType!=='image/jpeg' || image.bufferView==null ||
+       !materials?.every(m=>{
+         const p=m.pbrMetallicRoughness,base=p?.baseColorTexture;
+         return base?.index===0 && !base.texCoord && !base.extensions &&
+           !p.metallicRoughnessTexture && !m.normalTexture && !m.occlusionTexture && !m.emissiveTexture;
+       }))return null;
+    return parser.getDependency('bufferView',image.bufferView).then(async bytes=>{
+      // A replaced GLB or a browser without digest support uses its own map.
+      let key;
+      try{
+        const hash=await crypto.subtle.digest('SHA-256',bytes);
+        key=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
+      }catch(_){return parser.loadTexture(index)}
+      if(key!=='0d83c02b25a0f482a9ef2b67cc9305ea482b08f7ae0a7821c832fce0fa80912a')return parser.loadTexture(index);
+      if(!routeTimber){
+        routeTimber=parser.loadTexture(index).catch(err=>{routeTimber=null;throw err});
+      }
+      const texture=await routeTimber;
+      parser.associations.set(texture,{type:'textures',index});
+      return texture;
+    });
+  }};
+}
 // A failed download must leave the traversable, lightweight scenery intact.
 // Only the proxy meshes belong to these holders. The transform, wave phase,
 // movement and collisions stay on the persistent game objects.
 function loadRoute(file,holders) {
   modelFiles.add(file);
   const fallback=()=>console.warn('Using local route scenery',file);
-  loadGlbSmart(new THREE.GLTFLoader(),file,asset=>{
+  const loader=new THREE.GLTFLoader();
+  if(file!=='buoy.glb')loader.register(timberTexture);
+  loadGlbSmart(loader,file,asset=>{
     let count=0,valid=true;
     asset.scene.traverse(o=>{
       if(!o.isMesh)return;
