@@ -1135,13 +1135,32 @@ const DAILY_CHEST_SPOTS = [
         { name: '星光水晶洞窟島', x: 148, z: -136 },
         { name: '漂浮燈籠水上茶屋', x: -14, z: 168 }
       ];
-const todayKeyStr = new Date().toISOString().slice(0, 10);
-const dailySeedNum = todayKeyStr.split('-').reduce((a, b) => a * 31 + parseInt(b, 10), 7);
-const dailySpot = DAILY_CHEST_SPOTS[Math.abs(dailySeedNum) % DAILY_CHEST_SPOTS.length];
+// The journal already uses UTC dates. Keep the same reset boundary.
+const islandDateKey=()=>new Date().toISOString().slice(0,10);
+let todayKeyStr=islandDateKey();
+function dailyLocation(day){
+  const seed=day.split('-').reduce((a,b)=>a*31+parseInt(b,10),7);
+  return DAILY_CHEST_SPOTS[Math.abs(seed)%DAILY_CHEST_SPOTS.length];
+}
+const dailySpot={...dailyLocation(todayKeyStr)},dailyBase={};
+function moveDailyChest(day){
+  const dc=window.__dailyChest;
+  if(day===dc.todayKey)return;
+  const next=dailyLocation(day);
+  if(next.x!==dc.x||next.z!==dc.z){
+    dc.y=chestSite(dc.group,next.x,next.z,0,1.1,dailyBase);
+    dc.x=next.x;dc.z=next.z;
+    Object.assign(dailySpot,next);
+  }
+  todayKeyStr=dc.todayKey=day;
+  dc.spotName=next.name;
+  dc.group.visible=state.dailyChestDate!==day;
+  if(state.nearestInteract?.type==='dailyChest')state.nearestInteract=null;
+}
 {
         const dcx = dailySpot.x, dcz = dailySpot.z;
         const cg = new THREE.Group();
-        const dcy=chestSite(cg,dcx,dcz,0,1.1);
+        const dcy=chestSite(cg,dcx,dcz,0,1.1,dailyBase);
         const cWood = new THREE.MeshStandardMaterial({ color: 0x7c4a2d, map: woodGrainTex, roughness: 0.78 });
         const cGold = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffa62b, emissiveIntensity: 0.65, metalness: 0.45, roughness: 0.3 });
         const base = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.62, 0.88), cWood);

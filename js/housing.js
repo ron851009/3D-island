@@ -1036,8 +1036,14 @@ const DAILY_WISHES = [
         ['skyshow','🏮 放飛天燈或施放煙火']
       ].map(([id,label])=>({id,label,check:()=>state.wishes.done.includes(id)}));
 function currentWishes() {
-        const day=new Date().toISOString().slice(0,10);
+        const day=islandDateKey();
         if (state.wishes.day!==day) state.wishes={day,built:0,done:[]};
+        if (todayKeyStr!==day){
+          moveDailyChest(day);
+          if(merchantModal?.classList.contains('open'))renderMerchantModal();
+          window.islandPost?.sync();
+          if(mapModal?.classList.contains('open'))refreshMapGuide(mapPreview);
+        }
         return state.wishes;
       }
 function recordWish(id) {

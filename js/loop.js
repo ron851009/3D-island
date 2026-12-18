@@ -2032,7 +2032,7 @@ function animate(now) {
           const dDc = Math.hypot(dc.x - state.pos.x, dc.z - state.pos.z);
           if (dDc < 3.5 && dDc < bestInterDist && reach55(dc,3.5)) {
             bestInterDist = dDc;
-            bestInteract = { valid55:()=>reach55(dc,3.5), type: 'dailyChest', label: '🎁 開啟今日黃金貝殼寶箱' };
+            bestInteract = { day:dc.todayKey, valid55:()=>dc.group.visible&&reach55(dc,3.5), type: 'dailyChest', label: '🎁 開啟今日黃金貝殼寶箱' };
           }
         }
         const activeBuildList = state.inHouse ? indoorBuilds : placedBuilds;

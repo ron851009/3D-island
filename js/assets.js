@@ -184,7 +184,7 @@ function nearMarineWall(x,z,yaw){
 
 // Support a level chest on sloping beaches, as well as on the tea deck.
 // Sample the actual terrain triangles so the downhill corners do not float.
-function chestSite(group,x,z,yaw,scale){
+function chestSite(group,x,z,yaw,scale,base={}){
   const c=Math.cos(yaw),s=Math.sin(yaw),r=.68*scale,d=.48*scale;
   const deck=Math.abs(x-teaDeck.x)<teaDeck.half && Math.abs(z-teaDeck.z)<teaDeck.half;
   let lo=Infinity,hi=-Infinity;
@@ -194,6 +194,15 @@ function chestSite(group,x,z,yaw,scale){
   }
   group.position.set(x,hi,z);
   group.rotation.y=yaw;
+  group.updateMatrix();
+  // Relocation keeps the loaded artwork and one contact, even after
+  // several days in a suspended phone tab.
+  if(base.slab){
+    group.remove(base.slab);
+    base.slab.geometry.dispose();
+    base.slab.material.dispose();
+    base.slab=null;
+  }
   if(hi-lo>.055){
     const h=hi-lo+.11;
     const slab=new THREE.Mesh(new THREE.CylinderGeometry(1,1.13,h,9),
@@ -202,8 +211,13 @@ function chestSite(group,x,z,yaw,scale){
     slab.position.y=-h/2;
     slab.receiveShadow=true;
     group.add(slab);
+    base.slab=slab;
   }
-  colliders.push({type:'box',tag:'treasure',gate:group,x,z,rot:yaw,hx:r,hz:d,minY:lo-.13,maxY:hi+1.01*scale});
+  if(!base.contact){
+    base.contact={type:'box',tag:'treasure',gate:group};
+    colliders.push(base.contact);
+  }
+  Object.assign(base.contact,{x,z,rot:yaw,hx:r,hz:d,minY:lo-.13,maxY:hi+1.01*scale});
   return hi;
 }
 

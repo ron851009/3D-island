@@ -482,6 +482,7 @@ function renderMerchantModal() {
         chestInfo.innerHTML = `<div class="j-item-title">🎁 今日黃金貝殼寶箱線索</div><div class="j-item-sub">${gotToday ? '✅ 今天的黃金寶箱（+120 🪙）已經領取完畢，明天再來尋寶！' : `船長密報：今天「${window.__dailyChest ? window.__dailyChest.spotName : '秘境離島'}」出現了發光黃金寶箱，打開可拿 +120 🪙 貝殼幣！`}</div>`;
         merchantBodyEl.appendChild(chestInfo);
 
+        const day=todayKeyStr;
         const rotated = todayOnMerchantShip();
         const grid = document.createElement('div');
         grid.className = 'shop-grid';
@@ -505,6 +506,10 @@ function renderMerchantModal() {
           btn.textContent = owned ? '✓ 已珍藏' : (canAfford ? '商船購買' : '貝殼幣不足');
           btn.addEventListener('click', () => {
             audio.init();
+            if(currentWishes().day!==day){
+              showToast('商船已換新貨，請重新選擇。',2200);
+              return;
+            }
             if (!it.consumable && state.ownedShopItems[it.id]) return;
             if ((state.shellCoins || 0) < it.price) {
               showToast(`🪙 還差 ${it.price - (state.shellCoins || 0)} 貝殼幣！`, 2400);
@@ -542,6 +547,7 @@ function renderMerchantModal() {
       }
 function openMerchantModal() {
         if (!merchantModal) return;
+        currentWishes();
         audio.init();
         mapModal.classList.remove('open');
         journalModal.classList.remove('open');
@@ -730,6 +736,10 @@ function populateMapTeleports() {
 loadSavedBuilds();
 renderBuildCatalog();
 updateWishTracker();
+window.addEventListener('pageshow',updateWishTracker);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)updateWishTracker();
+});
 const footprintPool = [];
 let footprintCursor = 0;
 {
@@ -1206,7 +1216,8 @@ petBtn.addEventListener('click', () => {
           }
           if (inter.type === 'dailyChest' && window.__dailyChest) {
             const dc = window.__dailyChest;
-            if(!dc.group.visible || state.dailyChestDate===dc.todayKey)return;
+            if(currentWishes().day!==inter.day || !dc.group.visible ||
+               state.dailyChestDate===dc.todayKey || !inter.valid55())return;
             state.dailyChestDate = dc.todayKey;
             dc.group.visible = false;
             awardShellCoins(120);

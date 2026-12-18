@@ -396,10 +396,11 @@ function runMapAnimLoop(now) {
         mapAnimRaf = requestAnimationFrame(runMapAnimLoop);
       }
 // A preview from another letter must never switch the player's pinned task.
-let mapGuide=null;
+let mapGuide=null,mapPreview=null;
 const mapCaption=document.getElementById('map-destination');
 const guideButton=document.getElementById('map-guidance');
 function refreshMapGuide(preview){
+        mapPreview=preview||null;
         const P=window.islandPost,q=preview||P?.pin();
         const tracked=!preview&&q&&P.status(q)==='active';
         const possible=tracked||preview?P.destination(q):null;
