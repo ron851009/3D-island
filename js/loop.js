@@ -78,6 +78,7 @@ function hudText(element,value){
 const scarfAnchor30=new THREE.Vector3(),scarfStep30=new THREE.Vector3();
 // Scratch vectors have a single owner during animate. Nothing stored on
 // a rider, vehicle or active particle refers back to them.
+const particlePoint=new THREE.Vector3(),particleVelocity=new THREE.Vector3();
 const travelDirection=new THREE.Vector3(),travelPoint=new THREE.Vector3();
 const orbitEye=new THREE.Vector3(),bannerPoint=new THREE.Vector3();
 const cloudNight=new THREE.Color(0x52608a),cloudGlow=new THREE.Color(0x28355c);
@@ -180,8 +181,8 @@ function animate(now) {
           campfireHalo.material.opacity = 0.52 + Math.sin(elapsed * 8) * 0.14;
           if (Math.random() < dt * 3.5) {
             spawnParticle(
-              new THREE.Vector3(19 + (Math.random() - 0.5) * 0.45, getTerrainHeight(19, 57) + 0.65, 57 + (Math.random() - 0.5) * 0.45),
-              new THREE.Vector3((Math.random() - 0.5) * 0.5, 1.5 + Math.random() * 0.9, (Math.random() - 0.5) * 0.5),
+              particlePoint.set(19 + (Math.random() - 0.5) * 0.45, getTerrainHeight(19, 57) + 0.65, 57 + (Math.random() - 0.5) * 0.45),
+              particleVelocity.set((Math.random() - 0.5) * 0.5, 1.5 + Math.random() * 0.9, (Math.random() - 0.5) * 0.5),
               0xffb84d, 0.35, 0.9
             );
           }
@@ -993,8 +994,8 @@ function animate(now) {
           }
           if (state.weatherMode === 'firefly' && Math.random() < dt * 7.5) {
             spawnParticle(
-              new THREE.Vector3(state.pos.x + (Math.random() - 0.5) * 18, state.pos.y + 0.6 + Math.random() * 3.5, state.pos.z + (Math.random() - 0.5) * 18),
-              new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.35 + Math.random() * 0.4, (Math.random() - 0.5) * 0.4),
+              particlePoint.set(state.pos.x + (Math.random() - 0.5) * 18, state.pos.y + 0.6 + Math.random() * 3.5, state.pos.z + (Math.random() - 0.5) * 18),
+              particleVelocity.set((Math.random() - 0.5) * 0.4, 0.35 + Math.random() * 0.4, (Math.random() - 0.5) * 0.4),
               0xfff08a, 0.35, 2.2
             );
           }
@@ -1133,14 +1134,14 @@ function animate(now) {
             state.dustTimer -= dt;
             if (state.dustTimer <= 0) {
               spawnParticle(
-                new THREE.Vector3(state.pos.x, state.pos.y + 0.16, state.pos.z),
-                new THREE.Vector3((Math.random() - 0.5) * 1.2, 0.9 + Math.random() * 0.7, (Math.random() - 0.5) * 1.2),
+                particlePoint.set(state.pos.x, state.pos.y + 0.16, state.pos.z),
+                particleVelocity.set((Math.random() - 0.5) * 1.2, 0.9 + Math.random() * 0.7, (Math.random() - 0.5) * 1.2),
                 0xebd3ac, 0.48, 0.45
               );
               // Crisp white sprint wind-streak trailing behind
               spawnParticle(
-                new THREE.Vector3(state.pos.x - Math.sin(state.facing) * 0.6 + (Math.random() - 0.5) * 0.7, state.pos.y + 0.9 + Math.random() * 0.4, state.pos.z - Math.cos(state.facing) * 0.6),
-                new THREE.Vector3(-Math.sin(state.facing) * 2.5, 0.1, -Math.cos(state.facing) * 2.5),
+                particlePoint.set(state.pos.x - Math.sin(state.facing) * 0.6 + (Math.random() - 0.5) * 0.7, state.pos.y + 0.9 + Math.random() * 0.4, state.pos.z - Math.cos(state.facing) * 0.6),
+                particleVelocity.set(-Math.sin(state.facing) * 2.5, 0.1, -Math.cos(state.facing) * 2.5),
                 0xfff8eb, 0.36, 0.32
               );
               state.dustTimer = 0.08;
@@ -1153,17 +1154,17 @@ function animate(now) {
               const rx = Math.cos(state.facing) * 1.45;
               const rz = -Math.sin(state.facing) * 1.45;
               spawnParticle(
-                new THREE.Vector3(state.pos.x - rx, state.pos.y + 2.1, state.pos.z - rz),
-                new THREE.Vector3(0, -0.2, 0), 0xfff3d6, 0.34, 0.55
+                particlePoint.set(state.pos.x - rx, state.pos.y + 2.1, state.pos.z - rz),
+                particleVelocity.set(0, -0.2, 0), 0xfff3d6, 0.34, 0.55
               );
               spawnParticle(
-                new THREE.Vector3(state.pos.x + rx, state.pos.y + 2.1, state.pos.z + rz),
-                new THREE.Vector3(0, -0.2, 0), 0xfff3d6, 0.34, 0.55
+                particlePoint.set(state.pos.x + rx, state.pos.y + 2.1, state.pos.z + rz),
+                particleVelocity.set(0, -0.2, 0), 0xfff3d6, 0.34, 0.55
               );
               if (windCharmActive()) {
                 spawnParticle(
-                  new THREE.Vector3(state.pos.x + (Math.random() - 0.5) * 1.6, state.pos.y + 1.85, state.pos.z + (Math.random() - 0.5) * 1.6),
-                  new THREE.Vector3(0, -0.35, 0), 0xffd166, 0.44, 0.72
+                  particlePoint.set(state.pos.x + (Math.random() - 0.5) * 1.6, state.pos.y + 1.85, state.pos.z + (Math.random() - 0.5) * 1.6),
+                  particleVelocity.set(0, -0.35, 0), 0xffd166, 0.44, 0.72
                 );
               }
               state.trailTimer = windCharmActive() ? 0.045 : 0.06;
@@ -1872,8 +1873,8 @@ function animate(now) {
         hotSpringSteamTimer -= dt;
         if (hotSpringSteamTimer <= 0 && Math.hypot(state.pos.x + 148, state.pos.z - 138) < 95) {
           spawnParticle(
-            new THREE.Vector3(-148 + (Math.random() - 0.5) * 6.5, 8.75, 138 + (Math.random() - 0.5) * 6.5),
-            new THREE.Vector3((Math.random() - 0.5) * 0.35, 1.35 + Math.random() * 0.65, (Math.random() - 0.5) * 0.35),
+            particlePoint.set(-148 + (Math.random() - 0.5) * 6.5, 8.75, 138 + (Math.random() - 0.5) * 6.5),
+            particleVelocity.set((Math.random() - 0.5) * 0.35, 1.35 + Math.random() * 0.65, (Math.random() - 0.5) * 0.35),
             0xf7fbff, 1.15, 2.2
           );
           hotSpringSteamTimer = 0.22;

@@ -337,9 +337,15 @@ function rollBloomVariant() {
         return r < 0.14 ? 'golden' : (r < 0.28 ? 'sakura' : 'starlight');
       }
 function rebuildPlotVisual(plot) {
-        while (plot.cropGroup.children.length > 0) {
-          plot.cropGroup.remove(plot.cropGroup.children[0]);
+        // Each stage builds its own geometry, halo material and (optional)
+        // variant material. Leave the shared crop paints and glow map alive.
+        for(const child of plot.cropGroup.children){
+          if(child.isMesh)child.geometry.dispose();
+          if(child.isSprite)child.material.dispose();
         }
+        plot.cropGroup.clear();
+        plot.variantMaterial?.dispose();
+        plot.variantMaterial=null;
         plot.soilMesh.material = plot.stage >= 2 ? wetSoilMat : drySoilMat;
         if (plot.stage === 1) {
           [[-0.45, -0.3], [0.45, -0.3], [-0.45, 0.3], [0.45, 0.3]].forEach(([ox, oz]) => {
@@ -392,6 +398,7 @@ function rebuildPlotVisual(plot) {
           const vCfg = VARIANT_COLORS[plot.variant];
           if (vCfg) {
             const vMat = new THREE.MeshStandardMaterial({ color: vCfg.col, emissive: vCfg.em, emissiveIntensity: 0.48, roughness: 0.42 });
+            plot.variantMaterial=vMat;
             plot.cropGroup.children.forEach((ch, idx) => {
               if (ch.isMesh && idx % 2 === 1) ch.material = vMat;
             });

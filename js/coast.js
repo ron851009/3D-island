@@ -452,12 +452,14 @@ function spawnExpandingRing(pos, colorHex, startScale, endScale, life) {
         scene.add(mesh);
         fxRings.push({ mesh, startScale, endScale, life, maxLife: life });
       }
+// spawnParticle copies the velocity into its own record synchronously.
+const burstVelocity=new THREE.Vector3();
 function spawnBurst(center, colorHex, count, speed) {
         for (let i = 0; i < count; i++) {
           const theta = Math.random() * Math.PI * 2;
           const phi = Math.random() * Math.PI;
           const spd = speed * (0.45 + Math.random() * 0.75);
-          const v = new THREE.Vector3(
+          const v = burstVelocity.set(
             Math.sin(phi) * Math.cos(theta) * spd,
             Math.abs(Math.cos(phi)) * spd + 1.5,
             Math.sin(phi) * Math.sin(theta) * spd

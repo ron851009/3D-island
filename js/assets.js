@@ -693,6 +693,7 @@ function loadGlbSmart(loader,filename,onLoad,onProgress,onError){
   if(modelsReady && filename.startsWith('family-'))modelQueue.unshift(job);
   else modelQueue.push(job);
   if(modelsReady)pumpModels();
+  return job;
 }
 const familyRevisions={'family-dad.glb': '254cfb83f83f', 'family-mom.glb': '657e25aff507', 'family-pup.glb': 'e6aedf762097'};
 function pumpModels(){
@@ -804,11 +805,27 @@ function releaseDetail(root, textures=false){
   owned.forEach(m=>m.dispose?.());
 }
 function streamGarden(kind,sites,build){
-  gardenStreams.push({kind,sites,build,active:null,pending:false,retry:0});
+  // A conservative disk rejects whole beds without testing every plant.
+  const bounds=new THREE.Box3();
+  for(const p of sites)bounds.expandByPoint(p);
+  const center=bounds.getCenter(new THREE.Vector3());
+  const radius=center.distanceTo(bounds.max)+.01;
+  gardenStreams.push({kind,sites,center,radius,build,active:null,pending:false,ready:null,job:null,retry:0});
+}
+function gardenFailed(g){
+  g.pending=false;g.job=null;g.retry=performance.now()+15000;
+  console.warn('Plant unavailable',g.kind);
 }
 function gardenDemand(g,wanted){
   g.wanted=wanted;
   if(!wanted){
+    // Cancel only work that has not started. In-flight requests can still
+    // serve an immediate return, or dispose their own resources on arrival.
+    if(g.job){
+      const at=modelQueue.indexOf(g.job);
+      if(at>=0){modelQueue.splice(at,1);g.pending=false;g.job=null}
+    }
+    if(g.ready){releaseDetail(g.ready.scene,true);g.ready=null}
     if(g.active){
       gardens69.splice(gardens69.indexOf(g.active),1);
       releaseDetail(g.active.mesh,true);
@@ -816,20 +833,38 @@ function gardenDemand(g,wanted){
     }
     return;
   }
-  if(g.active||g.pending||performance.now()<g.retry)return;
+  if(g.active||g.pending||g.ready||performance.now()<g.retry)return;
   g.pending=true;
-  const fail=()=>{g.pending=false;g.retry=performance.now()+15000;console.warn('Plant unavailable',g.kind)};
-  loadGlbSmart(new THREE.GLTFLoader(),'plant-'+g.kind+'.glb',asset=>{
-    g.pending=false;
+  g.job=loadGlbSmart(new THREE.GLTFLoader(),'plant-'+g.kind+'.glb',asset=>{
+    g.pending=false;g.job=null;
     if(!g.wanted){releaseDetail(asset.scene,true);return}
-    const record=g.build(asset);
-    if(!record){releaseDetail(asset.scene,true);fail();return}
-    // The cloned material retains the loaded maps until the last site leaves.
-    releaseDetail(asset.scene);
-    g.active=record;
-    gardens69.push(record);
-    scene.add(record.mesh);
-  },undefined,fail);
+    g.ready=asset;
+  },undefined,()=>gardenFailed(g));
+}
+// At most one prefetched bed per frame. A teleport or fast approach may
+// need several visible beds now: finish them all before selection and draw.
+function mountGardens(x,z){
+  let next=null,best=Infinity,mounted=false;
+  for(const g of gardenStreams){
+    if(!g.ready)continue;
+    let d=Infinity;
+    for(const p of g.sites)d=Math.min(d,(p.x-x)**2+(p.z-z)**2);
+    // Maximum draw radius is 39 m. Keep a margin for the selection step.
+    if(d<43*43){mountGarden(g);mounted=true}
+    else if(d<best){next=g;best=d}
+  }
+  if(!mounted && next)mountGarden(next);
+}
+function mountGarden(g){
+  const asset=g.ready;
+  g.ready=null;
+  const record=g.build(asset);
+  if(!record){releaseDetail(asset.scene,true);gardenFailed(g);return}
+  // The cloned material retains the loaded maps until the last site leaves.
+  releaseDetail(asset.scene);
+  g.active=record;
+  gardens69.push(record);
+  scene.add(record.mesh);
 }
 function streamScenery(x,z,preload=false){
   const compact=Math.min(innerWidth,innerHeight)<600;
@@ -883,9 +918,13 @@ function streamScenery(x,z,preload=false){
   if(next)prepareDetail(next,false);
   for(const g of gardenStreams){
     // Even at full quality the flower and foliage draw radii are 26/39.
-    const range=g.active||g.pending ? 93 : state.started||preload ? 61 :
+    const range=g.active||g.pending||g.ready ? 93 : state.started||preload ? 61 :
       'cde'.includes(g.kind) ? 32 : 45;
-    if(g.sites.some(p=>near(p,range)||ahead(p,range)))gardenDemand(g,true);
+    let wanted=false;
+    if(near(g.center,range+g.radius)||ahead(g.center,range+g.radius)){
+      for(const p of g.sites)if(near(p,range)||ahead(p,range)){wanted=true;break}
+    }
+    if(wanted)gardenDemand(g,true);
     else if(!preload)gardenDemand(g,false);
   }
 }

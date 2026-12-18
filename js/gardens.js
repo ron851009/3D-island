@@ -197,6 +197,7 @@ function seedGardens69(){
  }
 }
 function updateGardens69(x,z,high,indoors){
+ mountGardens(x,z);
  for(const g of gardens69){
   const mesh=g.mesh;
   if(indoors){mesh.visible=false;continue}
