@@ -407,7 +407,11 @@ const DreamMarket=window.DreamMarket=(()=>{
     }
     if(shops.length<stalls.length){
       if(BayWorkshop.ready(shops.length))booth(shops.length);
-    }else if(visitors.length<2&&d<42*42&&BayWorkshop.ready(visitors.length+4))arrive(visitors.length);
+    }else if(visitors.length<2&&d<42*42&&BayWorkshop.ready(visitors.length+4)){
+      // Keep live shoppers and worker-built models. On a browser without
+      // workers, don't synchronously sculpt two new visitors on a flyover.
+      if(!state.balloonRiding||TideArt.staged.has(looks[visitors.length][0]))arrive(visitors.length);
+    }
     for(const v of visitors)browseWalk(v,t);
 
     for(const s of shops){

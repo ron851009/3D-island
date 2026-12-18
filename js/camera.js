@@ -97,7 +97,11 @@ function clampCameraAgainstObstacles(origin,camPos,dt=1/30,onDeck=false) {
   // Solve only for elevation, independently of touch input. Use a soft
   // clearance for normal motion and a hard minimum if a ridge approaches.
   let lift=-Infinity,guard=-Infinity;
-  const samples=Math.ceil(length/.27);
+  // Above every terrain vertex, even the lowest allowed orbit (-.18)
+  // clears the whole fan. Keep obstacle, bridge and wall checks active.
+  const clearSky=state.balloonRiding && origin.y-terrainCeiling>1+length*.19 &&
+    Math.max(Math.abs(origin.x),Math.abs(origin.z))+1.1*length<terrainSize*.5;
+  const samples=clearSky?0:Math.ceil(length/.27);
   for(let i=1;i<=samples;i++){
     const t=i/samples;
     const h=cameraFloor(origin.x+ux*length*t,origin.z+uz*length*t)-origin.y;
@@ -106,7 +110,7 @@ function clampCameraAgainstObstacles(origin,camPos,dt=1/30,onDeck=false) {
   }
   // Sample the edges of a narrow fan as well. A sideways pan across a
   // cliff should lift the view before the middle of the lens hits it.
-  for(let i=1;i<=12;i++){
+  for(let i=1;!clearSky&&i<=12;i++){
     const t=i/12, d=t*length;
     const x=origin.x+ux*d,z=origin.z+uz*d;
     const side=d*.38;

@@ -406,7 +406,7 @@ const familyRig=(()=>{
   const paths={dad:'family-dad.glb',mom:'family-mom.glb',pup:'family-pup.glb'};
   for(const f of Object.values(paths))modelFiles.add(f);
   let started=false;
-  function visit(actors,preferred){
+  function visit(actors,preferred,stagger){
     started=true;
     const next=actors.slice();
     if(preferred)next.sort((a,b)=>(a.id===preferred?-1:0)-(b.id===preferred?-1:0));
@@ -416,7 +416,10 @@ const familyRig=(()=>{
       loadGlbSmart(new THREE.GLTFLoader(),paths[a.id],asset=>{
         try{a.portrait=prepare(a,asset)}
         catch(err){console.warn('Retaining family portrait',a.id,err)}
-        load()
+        // A memory-cached response can finish in the same frame. Leave
+        // a frame boundary between portrait builds on the way to the dock.
+        if(stagger&&next.length)requestAnimationFrame(load);
+        else load()
       },undefined,load)
     }
     load()
@@ -425,8 +428,12 @@ const familyRig=(()=>{
     const f=islandFamily,actors=f.actors;
     if(!started){
       const p=state.pos;
-      if(!state.inHouse&&(p.x-INTERIOR_X)**2+(p.z-INTERIOR_Z)**2>77*77&&!actors.some(a=>a.mesh.visible))return;
-      visit(actors,f.status.follow)
+      const boarding=state.market.family.go&&p.distanceToSquared(hotAirBalloon.position)<24*24;
+      // The sky dock overlaps the home's preload circle on the map. A solo
+      // overflight should not start three portraits. Invited riders still load.
+      if(!boarding&&!state.inHouse&&(state.balloonRiding||aboveSkyIsland(p.x,p.y,p.z)||
+        (p.x-INTERIOR_X)**2+(p.z-INTERIOR_Z)**2>77*77)&&!actors.some(a=>a.mesh.visible))return;
+      visit(actors,f.status.follow,boarding)
     }
     for(const a of actors)if(a.mesh.visible&&a.portrait)a.portrait.tick(t+a.offset,dt);
     if(f.members.dad.mesh.visible||f.members.mom.mesh.visible)f.alignProps(t);

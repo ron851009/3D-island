@@ -455,11 +455,12 @@ loadReefArt('jellyfish',['Bell','Heart','Veil'],(art,parts)=>{
 
 detailZone(SKY_ISLAND_X,SKY_ISLAND_Z,root=>{
 root.position.copy(skyG.position);const cloud=skyCloudMat.clone();
-        // Fluffy glowing clouds hugging the floating island
+        // One unit mesh per visit. Keep each cloud's exact radius and shape.
+        const puff = new THREE.DodecahedronGeometry(1,1);
         for (let c = 0; c < 10; c++) {
           const a = (c / 10) * Math.PI * 2;
-          const cl = new THREE.Mesh(new THREE.DodecahedronGeometry(2.6 + (c % 3) * 0.65, 1), cloud);
-          cl.scale.set(1.35, 0.55, 1.2);
+          const cl = new THREE.Mesh(puff, cloud);
+          cl.scale.set(1.35, 0.55, 1.2).multiplyScalar(2.6 + (c % 3) * 0.65);
           cl.position.set(Math.cos(a) * 14.2, -1.8 + (c % 2) * 0.9, Math.sin(a) * 14.2);
           root.add(cl);
         }

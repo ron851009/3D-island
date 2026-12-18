@@ -1286,7 +1286,11 @@ petBtn.addEventListener('click', () => {
           }
           if (inter.type === 'balloon') {
             state.balloonRiding = true;
-            state.camYaw=balloonState.atSky?-1.01:2.13;state.camPitch=.13;
+            // Start broadside to the coast. Reset the orbit under the existing
+            // boarding transition, then leave yaw and zoom to the player.
+            state.camYaw=balloonState.atSky?-2.50:.60;state.camPitch=.13;
+            state._smoothCamTarget=null;
+            state.vel.set(0,0,0);
             state.emote=null;VillaCamera.change();
             state.sailing = false;
             state.sittingSpot = null;

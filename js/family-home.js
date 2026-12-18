@@ -815,7 +815,12 @@ const islandFamily=(()=>{
    }
    clock+=dt;hud();
    const p=state.pos,inside=state.inHouse,near=!inside&&hypot(p.x+91,p.z-83)<43;
-   const step=hypot(prev.x-p.x,prev.z-p.z),speed=step/max(.001,dt);
+   // The basket moves in world space even when both feet stay planted.
+   // Track its position through touchdown so the first real step is local.
+   const step=state.balloonRiding?0:hypot(prev.x-p.x,prev.z-p.z),speed=step/max(.001,dt);
+   if(state.balloonRiding&&littleGirl?.pace){
+     littleGirl.pace=littleGirl.mix.walk=littleGirl.mix.run=0;
+   }
    prev.copy(p);room.visible=inside;if(yard)yard.visible=near;
    if(islandFete.active){
      can.visible=false;hidePrep();family.dad.spoon.visible=family.mom.spoon.visible=false;

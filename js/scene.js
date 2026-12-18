@@ -506,6 +506,7 @@ const terrainSegs = 208;
 const terrainGeo = new THREE.PlaneGeometry(terrainSize, terrainSize, terrainSegs, terrainSegs);
 terrainGeo.rotateX(-Math.PI / 2);
 const posAttr = terrainGeo.attributes.position;
+let terrainCeiling=WATER_LEVEL;
 const seaDepths = new Uint8Array(posAttr.count);
 const colors = [];
 const cWetSand = new THREE.Color(0xb68d5e);
@@ -532,6 +533,7 @@ for (let i = 0; i < posAttr.count; i++) {
         if(x>=-102&&x<=-94&&z>=57&&z<=74.2)bedY=Math.min(4.32,bedY);
         if(x>=-94.4&&x<=-87&&z>=53&&z<=65)bedY=Math.min(bedY,5.67+(z-65)*.51);
         posAttr.setY(i,bedY);
+        if(bedY>terrainCeiling)terrainCeiling=bedY;
 
         const hx = getTerrainHeight(x + 0.8, z);
         const hz = getTerrainHeight(x, z + 0.8);
