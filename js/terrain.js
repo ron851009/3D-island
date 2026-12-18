@@ -278,9 +278,16 @@ function underCrossing(x,z){
   }
   return false;
 }
+function baySteps(z){
+        return 5.89-.235*Math.max(0,Math.min(22,Math.floor((z+46.26)/.335)+1));
+      }
 function getWalkableHeight(x, z, curY = 0, walking54=false, stepUp=.48) {
 
         let h = treeGround(x, z);
+        if(Math.abs(x-170)<1.5&&z>=-50.26&&z<=-36.73){
+          const dock=baySteps(z);
+          if(!walking54||curY>=dock-stepUp)h=Math.max(dock,h);
+        }
         if(Math.abs(x+76)<11.6 && Math.abs(z-12)<11.6){
           const r=Math.hypot(x+76,z-12);
           if(r<11.6)h=Math.max(h,r<2.2?10.63:r<7.2?10.35:10.26);

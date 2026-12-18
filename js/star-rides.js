@@ -12,7 +12,9 @@ const StarRides=(()=>{
     if(config.radius)colliders.push({x:config.x,z:config.z,r:config.radius,minY:5.5,maxY:config.top,tag:config.id+'-deck',solidCam:false});
   }
   function available(r){
-    return state.grounded&&free55()&&!state.inHouse&&!state.inWater&&Math.abs(state.pos.y-5.8)<1.4&&
+    if(!state.grounded||!free55()||state.inHouse||state.inWater)return false;
+    if(r.id==='cruise'&&Math.abs(state.pos.x-170)<1.4&&state.pos.z>=-48&&state.pos.z< -36.71&&Math.abs(state.pos.y-baySteps(state.pos.z))<.48)return true;
+    return Math.abs(state.pos.y-5.8)<1.4&&
       Math.hypot(state.pos.x-r.gx,state.pos.z-r.gz)<r.reach;
   }
   function prompt(){
