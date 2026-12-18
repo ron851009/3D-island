@@ -6,11 +6,13 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.10.66 — 3D 島嶼探索遊戲</title>
+  <title>夢之島 V6.10.67 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
-  <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
-<link rel="manifest" href="./island.webmanifest?v=622">
+  <meta name="apple-mobile-web-app-title" content="夢之島" />
+  <meta name="application-name" content="夢之島" />
+  <meta property="og:title" content="夢之島" />
+<link rel="manifest" href="./island.webmanifest?v=8bef064ebfbd">
 <script defer src="./js/cache.js?v=8fe3ee5d59fa"></script>
 <link rel="stylesheet" href="./island.css?v=eb70b44fbe37">
 <link rel="stylesheet" href="./perf.css?v=8f45f0a7dfeb">
@@ -28,7 +30,7 @@
 <script defer src="./js/bay-steps.js?v=a4728c4e6251"></script>
 <script defer src="./js/terrain.js?v=abe305ed8436"></script>
 <script defer src="./js/water.js?v=86dfe0924dc6"></script>
-<script defer src="./js/scene.js?v=ddfe7341c3fe"></script>
+<script defer src="./js/scene.js?v=b756ac7c6c11"></script>
 <script defer src="./js/creature-joints.js?v=4103ce0b7d4e"></script>
 <script defer src="./js/keeper-motion.js?v=6d03c0c8b2dd"></script>
 <script defer src="./js/village-trio.js?v=9c3050fe8f52"></script>
@@ -49,13 +51,13 @@
 <script defer src="./js/family-motion.js?v=19e925388784"></script>
 <script defer src="./js/character.js?v=fc3a8d26f760"></script>
 <script defer src="./js/state.js?v=35ecc35c7a37"></script>
-<script defer src="./js/input.js?v=cdf21d5872ec"></script>
+<script defer src="./js/input.js?v=893cf6e48722"></script>
 <script defer src="./js/market-craft.js?v=88d6547e0c37"></script>
-<script defer src="./js/market-ledger.js?v=45704a5d6860"></script>
+<script defer src="./js/market-ledger.js?v=15eb73e55c42"></script>
 <script defer src="./js/journal.js?v=fb728d7f7a01"></script>
-<script defer src="./js/housing.js?v=b2c3426ba083"></script>
+<script defer src="./js/housing.js?v=b27e2d0405a1"></script>
 <script defer src="./js/villa.js?v=3143e6d3e62c"></script>
-<script defer src="./js/ui.js?v=ac269afb19d1"></script>
+<script defer src="./js/ui.js?v=08c93b141285"></script>
 <script defer src="./js/map.js?v=b73e1bc58ee0"></script>
 <script defer src="./js/sky.js?v=8afbb02b4fab"></script>
 <script defer src="./js/gardens.js?v=2862093b7bea"></script>
@@ -71,7 +73,7 @@
 <script defer src="./js/physics.js?v=9136a6b9212e"></script>
 <script defer src="./js/camera.js?v=0aca398e4edb"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=b4985748ea5c"></script>
+<script defer src="./js/perf.js?v=a86aa292c517"></script>
 <script defer src="./js/visibility.js?v=8fe27282d481"></script>
 <script defer src="./js/villa-art.js?v=0524feb7f539"></script>
 <script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=9877009a0681"></script>
@@ -115,7 +117,7 @@
     <div class="overlay-card">
       <h2 id="graphics-title">暫時無法開啟 3D 畫面</h2>
       <p id="graphics-help">瀏覽器無法啟動 WebGL。請關閉其他遊戲分頁後再試一次，或用支援 WebGL 的瀏覽器開啟。</p>
-      <button id="graphics-retry" type="button" class="primary-btn">重新載入小島</button>
+      <button id="graphics-retry" type="button" class="primary-btn">重新載入夢之島</button>
     </div>
   </div>
 
@@ -125,8 +127,8 @@
   <div id="start-screen" class="overlay-screen">
     <div class="overlay-card">
       <div id="welcome-copy">
-      <div class="badge">夕陽群島・雙倍本島寬闊大世界</div>
-      <h1>夕陽燈塔島 <span id="gameVersion" style="display:inline-block;vertical-align:middle;font-size:14px;line-height:1.5;padding:0 7px;border:1px solid #ffd78680;border-radius:12px;-webkit-text-fill-color:#ffda90"></span></h1>
+      <div class="badge">海島探索・全家同遊</div>
+      <h1>夢之島 <span id="gameVersion" style="display:inline-block;vertical-align:middle;font-size:14px;line-height:1.5;padding:0 7px;border:1px solid #ffd78680;border-radius:12px;-webkit-text-fill-color:#ffda90"></span></h1>
       <script>
         (()=>{
           const badge=document.getElementById('gameVersion');
@@ -150,7 +152,7 @@
       </div>
       </div>
       <div style="flex:none;text-align:center;font-size:13px;line-height:1.4;color:#ffe4ab;margin:4px 0 8px">建議橫向遊玩 · 雙指開合縮放視角</div>
-      <button id="start-btn" disabled class="primary-btn">開始探索小島</button>
+      <button id="start-btn" disabled class="primary-btn">開始探索夢之島</button>
     </div>
   </div>
 
@@ -158,7 +160,7 @@
   <div id="victory-screen" class="overlay-screen">
     <div class="overlay-card">
       <div class="badge">燈塔已重燃</div>
-      <h1>海島重現光明</h1>
+      <h1>夢之島重現光明</h1>
       <p>20 塊太陽碎片的能量匯聚於塔頂，金色的燈塔光束劃破星空海面。感謝你的探索，現在依然可以自由在夜空下奔跑與滑翔！</p>
       <button id="continue-btn" class="primary-btn">繼續自由探索</button>
       <button id="restart-btn" class="secondary-btn">重新開始冒險</button>
@@ -175,7 +177,7 @@
       </div>
     </div>
   </section>
-  <section id="fete-stage" role="dialog" aria-label="小島聚會" aria-modal="true" hidden>
+  <section id="fete-stage" role="dialog" aria-label="夢之島聚會" aria-modal="true" hidden>
     <div class="ft-rail"><strong id="fete-title"></strong><button id="fete-exit" type="button">離開</button></div>
     <div class="ft-strip"><div id="fete-say" role="status"></div><div id="fete-acts"></div></div>
   </section>
@@ -213,7 +215,7 @@
           <span class="pill-sep"></span>
           <span id="friend-count" title="已結交的島嶼動物夥伴">🐾 0/6</span>
           <span class="pill-sep"></span>
-          <span id="coin-count" class="coin-pill-text" title="夕陽貝殼幣">🪙 50</span>
+          <span id="coin-count" class="coin-pill-text" title="夢之島貝殼幣">🪙 50</span>
         </div>
 
         <div class="menu-dropdown-wrap" id="menu-dropdown-wrap">
@@ -221,7 +223,7 @@
             <span class="menu-bars">☰</span><span class="menu-caret">▾</span>
           </button>
 
-          <div class="menu-dropdown" id="menu-dropdown" role="region" aria-label="小島選單">
+          <div class="menu-dropdown" id="menu-dropdown" role="region" aria-label="夢之島選單">
             <div id="menu-tabs" role="tablist" aria-label="功能分類">
               <button type="button" role="tab" id="tab-play" aria-controls="menu-play" aria-selected="true" tabindex="0">探索</button>
               <button type="button" role="tab" id="tab-life" aria-controls="menu-life" aria-selected="false" tabindex="-1">生活</button>
@@ -265,7 +267,7 @@
           </div>
 
           <div class="compass-wrap" id="compass-wrap">
-            <button id="map-btn" class="compass-dial" type="button" title="點擊開啟小島地圖" aria-label="點擊圓盤羅盤開啟小島地圖">
+            <button id="map-btn" class="compass-dial" type="button" title="點擊開啟夢之島地圖" aria-label="點擊圓盤羅盤開啟夢之島地圖">
               <div id="compass-ticks" class="compass-ring">
                 <span class="c-dir c-n">N</span>
                 <span class="c-dir c-e">E</span>
@@ -424,7 +426,7 @@
     <section id="post-sheet" role="dialog" aria-label="海灣郵局" aria-modal="true" hidden>
       <header class="po-top">
         <button type="button" id="post-book" aria-label="回到旅人手冊" title="旅人手冊">☷ <span>手冊</span></button>
-        <nav id="post-nav" aria-label="小島旅記"></nav>
+        <nav id="post-nav" aria-label="夢之島旅記"></nav>
         <button type="button" id="post-close" aria-label="關閉委託板">×</button>
       </header>
       <div id="post-tools"></div>
@@ -436,7 +438,7 @@
     </section>
     <div class="journal-card">
       <div class="journal-header">
-        <span class="journal-title">📖 夕陽群島・旅人手冊</span>
+        <span class="journal-title">📖 夢之島・旅人手冊</span>
         <button id="close-journal-btn" class="icon-btn" style="width:34px;height:34px;font-size:15px;">✕</button>
       </div>
       <div class="journal-tabs" id="journal-tabs">
@@ -526,7 +528,7 @@
           <svg class="map-title-orn" viewBox="0 0 28 20" fill="none" aria-hidden="true">
             <path d="M25 14C19 14 14 11 9 6C12 11 16 14 22 15.5M23 16.5C17 16.5 12 14.5 7 11.5M18 4L19.2 6.8L22 8L19.2 9.2L18 12L16.8 9.2L14 8L16.8 6.8L18 4Z" stroke="#f4d189" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="#ffe7ad" fill-opacity="0.75"/>
           </svg>
-          夕陽島地圖
+          夢之島地圖
           <svg class="map-title-orn" style="transform:scaleX(-1);" viewBox="0 0 28 20" fill="none" aria-hidden="true">
             <path d="M25 14C19 14 14 11 9 6C12 11 16 14 22 15.5M23 16.5C17 16.5 12 14.5 7 11.5M18 4L19.2 6.8L22 8L19.2 9.2L18 12L16.8 9.2L14 8L16.8 6.8L18 4Z" stroke="#f4d189" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="#ffe7ad" fill-opacity="0.75"/>
           </svg>

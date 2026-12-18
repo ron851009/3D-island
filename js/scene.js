@@ -29,7 +29,7 @@ if(renderer){
     cancelIslandTouches();
     input.keys={};input.jumpHeld=false;
     document.getElementById('graphics-title').textContent='3D 畫面暫時中斷';
-    document.getElementById('graphics-help').textContent='遊戲已暫停，畫面恢復後會自動繼續。若等候後仍無畫面，可以重新載入小島。';
+    document.getElementById('graphics-help').textContent='遊戲已暫停，畫面恢復後會自動繼續。若等候後仍無畫面，可以重新載入夢之島。';
     graphicsNotice.hidden=false;
     graphicsRetry.focus();
   });

@@ -67,7 +67,7 @@ function getCurrentIslandName() {
         if (typeof ISLAND_STAMPS === 'undefined') return '海灣開放島嶼';
         if(state.sittingSpot?.star||Math.hypot(state.pos.x-160,state.pos.z+67)<28.3)return '星潮遊樂島';
         if(state.pos.x>=120&&state.pos.x<143&&Math.abs(state.pos.z+48+(state.pos.x-120)*11/23)<2.2)return '星光海橋';
-        let bestName = '夕陽群島戶外空地';
+        let bestName = '夢之島戶外空地';
         let bestD = Infinity;
         for (let i = 0; i < ISLAND_STAMPS.length; i++) {
           const st = ISLAND_STAMPS[i];

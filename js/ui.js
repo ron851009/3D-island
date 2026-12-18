@@ -453,7 +453,7 @@ const MERCHANT_POOL = [
         { id: 'furn_carousel', icon: '🎠', name: '星光音樂木馬', price: 135, buildId: 'carousel', desc: '商船限定的旋轉星光小木馬，會緩緩旋轉點亮夕陽夜晚。' },
         { id: 'outfit_sunsetsilk', icon: '🌅', name: '晚霞流金長袍', price: 95, outfitId: 'sunsetsilk', desc: '星光商船帶來的限量晚霞配色旅人裝束。' },
         { id: 'hat_starcrown', icon: '👑', name: '群星黃金王冠', price: 120, hatId: 'starcrown', desc: '閃耀金色微光的五芒星王冠頭飾。' },
-        { id: 'merch_feast', icon: '🍱', name: '星光野餐補給組', price: 45, consumable: true, desc: '一次獲得 +4 份點心與 1 份「夕陽群島野餐便當」！' }
+        { id: 'merch_feast', icon: '🍱', name: '星光野餐補給組', price: 45, consumable: true, desc: '一次獲得 +4 份點心與 1 份「夢之島野餐便當」！' }
       ];
 function todayOnMerchantShip() {
         const seed = window.__dailyChest ? window.__dailyChest.todayKey.split('-').reduce((a, b) => a + parseInt(b, 10), 0) : 1;
@@ -527,7 +527,7 @@ function renderMerchantModal() {
               cropSnacks += 4;
               state.dishBag['bento'] = (state.dishBag['bento'] || 0) + 1;
               saveFarmProgress();
-              showToast('🍱 獲得 4 份點心與 1 份夕陽群島野餐便當！', 3000);
+              showToast('🍱 獲得 4 份點心與 1 份夢之島野餐便當！', 3000);
             }
             saveJournalProgress();
             renderMerchantModal();
@@ -597,7 +597,7 @@ const NPC_QUESTS = [
         {
           npcId: 'painter', npcName: '寫生旅人少女', icon: '🎨', title: '海島家園的靈感', reward: 85,
           desc: '親手佈置 2 件家具，或開啟拍照模式留影 1 次。',
-          askLine: '「我正在收集夕陽島的風景靈感！如果你親手佈置 2 件家具，或用相機拍下 1 張風景照，我送你 85 貝殼幣喔！」',
+          askLine: '「我正在收集夢之島的風景靈感！如果你親手佈置 2 件家具，或用相機拍下 1 張風景照，我送你 85 貝殼幣喔！」',
           doneLine: '「太棒了，你的佈置跟構圖讓整座島更有故事感了！這 85 貝殼幣是我的小謝禮！」',
           progress: () => ({ cur: Math.min(2, state.personalBuilds + (state.photosTaken || 0) * 2), goal: 2 })
         },
@@ -853,7 +853,7 @@ const BOTTLE_STORIES = [
       ];
 const ISLAND_STAMPS = [
         { id: 'village', name: '海灣小村落', icon: '🏡', x: 0, z: 22, r: 24, poem: '炊煙與海風交織的溫暖起點。' },
-        { id: 'lighthouse', name: '山頂燈塔岬', icon: '🗼', x: 22, z: -44, r: 18, poem: '守望整片夕陽群島的金色高塔。' },
+        { id: 'lighthouse', name: '山頂燈塔岬', icon: '🗼', x: 22, z: -44, r: 18, poem: '守望整座夢之島的金色高塔。' },
         { id: 'coral', name: '南海珊瑚離島', icon: '🏝️', x: 24, z: 68, r: 24, poem: '吊橋彼端的白沙營火與大海龜。' },
         { id: 'waterfall', name: '北峰飛瀑懸崖', icon: '🌊', x: -8, z: -72, r: 24, poem: '雲霧與飛瀑之間最高的滑翔起飛台。' },
         { id: 'ruins', name: '西岸櫻花遺跡', icon: '🌸', x: -76, z: 12, r: 26, poem: '花瓣紛飛的古老日晷與親人花貓。' },

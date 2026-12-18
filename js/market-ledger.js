@@ -6,7 +6,7 @@ const COOK_RECIPES = [
         { id: 'sundae', icon: '🍨', name: '海島草莓聖代', snacks: 1, coins: 15, buffType: 'speed', buffSec: 120, buffLabel: '🏃 輕盈疾走（跑速+25%）', desc: '冰涼酸甜的草莓聖代，最適合在海島跑跳探險！' },
         { id: 'grilledshell', icon: '🐚', name: '星光奶油烤扇貝', snacks: 0, coins: 20, buffType: 'glide', buffSec: 120, buffLabel: '🪂 順風長翔（滑翔+25%）', desc: '奶油焦香融合海潮氣息，御風滑翔充滿力量。' },
         { id: 'honeybread', icon: '🥐', name: '蜂蜜海鹽可頌', snacks: 1, coins: 12, buffType: 'charm', buffSec: 120, buffLabel: '🐾 動物親和（動物主動靠近）', desc: '剛出爐的酥脆可頌，連小鹿都會聞香跑來撒嬌。' },
-        { id: 'bento', icon: '🍱', name: '夕陽群島野餐便當', snacks: 2, coins: 20, buffType: 'all', buffSec: 150, buffLabel: '✨ 全能海風祝福（跑速＆滑翔+22%）', desc: '集結海陸美味的豪華便當，是島民們最愛的伴手禮。' },
+        { id: 'bento', icon: '🍱', name: '夢之島野餐便當', snacks: 2, coins: 20, buffType: 'all', buffSec: 150, buffLabel: '✨ 全能海風祝福（跑速＆滑翔+22%）', desc: '集結海陸美味的豪華便當，是島民們最愛的伴手禮。' },
         { id: 'fondue', icon: '🫕', name: '極光星夜暖心鍋', snacks: 2, coins: 30, buffType: 'all', buffSec: 180, buffLabel: '✨ 全能海風祝福（跑速＆滑翔+22%）', desc: '適合在星空下享用的暖胃鍋物，全屬性祝福持續 3 分鐘！' }
       ];
 // The counter has its own reservations. No inventory is ever inferred from milestones.

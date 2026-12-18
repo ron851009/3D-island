@@ -365,13 +365,13 @@ document.getElementById('start-btn').addEventListener('click', () => {
           window.addEventListener('pagehide', window.__ecoTouchTs);
           if (elapsedSec >= 20) {
             if (bloomedCount > 0) {
-              showToast(`🌸 歡迎回來！你不在時，魔法花圃有 ${bloomedCount} 株花悄悄綻放了${rareCount > 0 ? '（含稀有發光變異花！）' : ''}`, 3000);
+              showToast(`🌸 歡迎回到夢之島！你不在時，魔法花圃有 ${bloomedCount} 株花悄悄綻放了${rareCount > 0 ? '（含稀有發光變異花！）' : ''}`, 3000);
             } else {
-              showToast('🌅 歡迎回到夕陽燈塔島！海風替你送來了新的岸邊驚喜', 2800);
+              showToast('🌅 歡迎回到夢之島！海風替你送來了新的岸邊驚喜', 2800);
             }
             showToast('🦊 小狐狸在海灣星光生態池旁留下了回歸小禮物，去看看吧！', 3000);
           } else {
-            showToast(state.lighthouseLit ? '燈塔已點亮，歡迎回到小島！' :
+            showToast(state.lighthouseLit ? '燈塔已點亮，歡迎回到夢之島！' :
               state.shardsCollected===TOTAL_SHARDS ? '太陽碎片已集齊，前往山頂點亮燈塔吧！' :
               state.shardsCollected ? `已找回 ${state.shardsCollected}/${TOTAL_SHARDS} 塊太陽碎片，繼續探索吧！` :
               `收集 ${TOTAL_SHARDS} 塊太陽碎片，點亮山頂燈塔`, 2800);
