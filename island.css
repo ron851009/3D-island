@@ -1081,13 +1081,53 @@
     }
 
     /* V23: Island Decorating Mode + Daily Cozy Wish Tracker + Quick Island Teleport */
-    #wish-card {
+    /* Align the wishes and the food timer as a single column. Only the
+       wishes accept touches. Short screens scroll the list, not the timer. */
+    #wish-stack {
+      --wish-top: max(58px, calc(var(--island-top,env(safe-area-inset-top)) + 50px));
       position: fixed;
-      top: max(64px, calc(var(--island-top,env(safe-area-inset-top)) + 60px));
-      left: max(12px, var(--island-left,env(safe-area-inset-left)));
-      z-index: 22;
-      width: 214px;
-      max-width: calc(100vw - 24px);
+      top: var(--wish-top);
+      left: max(20px, calc(var(--island-left,env(safe-area-inset-left)) + 10px));
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      pointer-events: none;
+    }
+    @media (max-height: 520px) {
+      #wish-stack {
+        --wish-top: max(54px, calc(var(--island-top,env(safe-area-inset-top)) + 48px));
+        left: max(44px, calc(var(--island-left,env(safe-area-inset-left)) + 24px));
+        /* Leave room above the joystick, centred at 76% of screen height. */
+        max-height: calc(76vh - var(--wish-top) - 64px);
+        max-height: calc(76dvh - var(--wish-top) - 64px);
+      }
+    }
+    @media (min-width: 768px) and (min-height: 540px) {
+      #wish-stack {
+        --wish-top: max(66px, calc(var(--island-top,env(safe-area-inset-top)) + 56px));
+        left: max(26px, calc(var(--island-left,env(safe-area-inset-left)) + 14px));
+      }
+    }
+    @media (max-width: 480px) {
+      #wish-stack {
+        --wish-top: max(54px, calc(var(--island-top,env(safe-area-inset-top)) + 48px));
+        left: max(12px, calc(var(--island-left,env(safe-area-inset-left)) + 8px));
+      }
+    }
+    @media (orientation: portrait) {
+      #wish-stack {
+        max-height: calc(40vh - var(--wish-top));
+        max-height: calc(40dvh - var(--wish-top));
+      }
+    }
+    #wish-card {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      width: var(--wish-flush-w, clamp(150px, 44vw, 204px));
+      max-width: calc(100vw - 172px);
       background: rgba(24, 18, 36, 0.72);
       border: 1px solid rgba(255, 222, 168, 0.3);
       border-radius: 16px;
@@ -1100,7 +1140,30 @@
       transition: width 0.2s ease, opacity 0.2s ease;
     }
     #wish-card.collapsed { width: auto; }
+    #wish-details {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+    }
+    #wish-card.collapsed #wish-details { display: none; }
+    #buff-chip {
+      display: none;
+      flex: none;
+      padding: 4px 9px;
+      border: 1px solid rgba(255, 222, 168, 0.3);
+      border-radius: 999px;
+      background: rgba(24, 18, 36, 0.72);
+      color: #ffe7a8;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 14px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    #buff-chip.show { display: block; }
     #wish-toggle {
+      flex: none;
       width: 100%;
       display: flex;
       align-items: center;
@@ -1130,7 +1193,6 @@
       font-size: 11.5px;
       line-height: 1.35;
     }
-    #wish-card.collapsed #wish-list { display: none; }
     .wish-row {
       display: flex;
       align-items: center;
@@ -1344,30 +1406,6 @@
       box-shadow: 0 8px 22px rgba(255, 117, 143, 0.35);
       cursor: pointer;
     }
-    #buff-chip {
-      position: fixed;
-      left: 50%;
-      bottom: max(58px, calc(var(--island-bottom,env(safe-area-inset-bottom)) + 52px));
-      transform: translateX(-50%);
-      z-index: 23;
-      display: none;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: rgba(28, 22, 42, 0.78);
-      border: 1px solid rgba(255, 214, 130, 0.45);
-      color: #ffe7a8;
-      font-size: 12px;
-      font-weight: 800;
-      backdrop-filter: blur(8px);
-      pointer-events: none;
-      white-space: nowrap;
-    }
-    #buff-chip.show { display: inline-flex; }
-    body.photo-mode #buff-chip,
-    body.cinematic #buff-chip,
-    body.build-mode #buff-chip { display: none !important; }
     /* V31: On-Screen Sunset Grand Piano + Daily Starlight Merchant Ship */
     #piano-modal, #merchant-modal {
       position: fixed;
@@ -1438,9 +1476,9 @@
       opacity: 0.68;
     }
 
-    body.photo-mode #wish-card,
-    body.cinematic #wish-card,
-    body.build-mode #wish-card,
+    body.photo-mode #wish-stack,
+    body.cinematic #wish-stack,
+    body.build-mode #wish-stack,
     body.photo-mode #build-bar,
     body.cinematic #build-bar {
       display: none !important;
@@ -1479,9 +1517,6 @@
         top: max(106px, calc(var(--island-top,env(safe-area-inset-top)) + 100px));
         padding: 9px 11px;
         gap: 6px;
-      }
-      #wish-card {
-        top: max(62px, calc(var(--island-top,env(safe-area-inset-top)) + 56px));
       }
     }
     .bld-header {
@@ -1723,10 +1758,6 @@
 
     @media (min-width: 768px) and (min-height: 540px) {
       .hud-row { padding-left: 0; }
-      #wish-card {
-        top: max(68px, calc(var(--island-top,env(safe-area-inset-top)) + 62px));
-        left: max(20px, var(--island-left,env(safe-area-inset-left)));
-      }
     }
 
     /* Phone Portrait (<= 680px wide) */
@@ -1767,24 +1798,11 @@
       }
       .compass-bar { height: 26px; }
       .compass-dist { font-size: 10.5px; }
-      #wish-card {
-        top: max(130px, calc(var(--island-top,env(safe-area-inset-top)) + 124px)) !important;
-        left: max(10px, var(--island-left,env(safe-area-inset-left)));
-        max-width: calc(100vw - 20px);
-        max-height: calc(100dvh - 290px);
-        overflow-y: auto;
-      }
       #build-bar {
         top: max(126px, calc(var(--island-top,env(safe-area-inset-top)) + 120px)) !important;
         bottom: auto !important;
         padding: 8px 10px;
         gap: 5px;
-      }
-      #buff-chip {
-        top: max(130px, calc(var(--island-top,env(safe-area-inset-top)) + 124px));
-        right: max(10px, var(--island-right,env(safe-area-inset-right)));
-        font-size: 11px;
-        padding: 4px 9px;
       }
       #toast { top: max(172px, calc(var(--island-top,env(safe-area-inset-top)) + 166px)); font-size: 12px; }
       .journal-card, .shop-card, .piano-card { max-height: 86dvh; }
@@ -1829,24 +1847,11 @@
       }
       .compass-bar { height: 24px; }
       .compass-dist { font-size: 10px; }
-      #wish-card {
-        top: max(48px, calc(var(--island-top,env(safe-area-inset-top)) + 44px)) !important;
-        left: max(12px, var(--island-left,env(safe-area-inset-left)));
-        width: 196px;
-        max-height: calc(100dvh - 172px);
-        overflow-y: auto;
-      }
-      #wish-card.collapsed { width: auto; }
       #build-bar {
         top: auto !important;
         bottom: max(10px, var(--island-bottom,env(safe-area-inset-bottom))) !important;
         padding: 7px 11px;
         gap: 5px;
-      }
-      #buff-chip {
-        top: max(48px, calc(var(--island-top,env(safe-area-inset-top)) + 44px));
-        right: max(12px, var(--island-right,env(safe-area-inset-right)));
-        font-size: 11px;
       }
       #toast { top: 82px; font-size: 12px; padding: 6px 14px; }
       .touch-controls {
@@ -2007,16 +2012,6 @@
       white-space: nowrap;
     }
 
-    /* Daily Wish Card tucked cleanly right below top-left status pill across ALL screen sizes */
-    #wish-card {
-      top: max(50px, calc(var(--island-top,env(safe-area-inset-top)) + 46px)) !important;
-      left: max(12px, var(--island-left,env(safe-area-inset-left))) !important;
-      z-index: 30;
-    }
-    #buff-chip {
-      top: max(126px, calc(var(--island-top,env(safe-area-inset-top)) + 122px)) !important;
-      right: max(12px, var(--island-right,env(safe-area-inset-right))) !important;
-    }
     /* V34: Frameless Poetic Whisper (囈語) Style for #toast, positioned cleanly below top HUD & circular compass */
     #toast {
       top: max(134px, calc(var(--island-top,env(safe-area-inset-top)) + 128px)) !important;
@@ -2059,21 +2054,9 @@
       }
       #menu-toggle-btn { width: 60px; height: 38px; font-size: 15px; }
       .compass-dial { width: 58px; height: 58px; }
-      #wish-card {
-        top: max(60px, calc(var(--island-top,env(safe-area-inset-top)) + 54px)) !important;
-        left: max(18px, var(--island-left,env(safe-area-inset-left))) !important;
-      }
-      #buff-chip {
-        top: max(136px, calc(var(--island-top,env(safe-area-inset-top)) + 130px)) !important;
-        right: max(18px, var(--island-right,env(safe-area-inset-right))) !important;
-      }
     }
 
     @media (max-height: 520px) {
-      #wish-card {
-        top: max(46px, calc(var(--island-top,env(safe-area-inset-top)) + 42px)) !important;
-        max-height: calc(100dvh - 166px);
-      }
       .compass-dial { width: 50px; height: 50px; }
       #menu-toggle-btn { width: 52px; height: 32px; }
       #toast {
@@ -2291,14 +2274,6 @@
       left: max(20px, calc(var(--island-left,env(safe-area-inset-left)) + 10px)) !important;
       right: max(20px, calc(var(--island-right,env(safe-area-inset-right)) + 10px)) !important;
     }
-    #wish-card {
-      top: max(58px, calc(var(--island-top,env(safe-area-inset-top)) + 50px)) !important;
-      left: max(20px, calc(var(--island-left,env(safe-area-inset-left)) + 10px)) !important;
-    }
-    #buff-chip {
-      top: max(136px, calc(var(--island-top,env(safe-area-inset-top)) + 128px)) !important;
-      right: max(20px, calc(var(--island-right,env(safe-area-inset-right)) + 10px)) !important;
-    }
     #toast {
       top: max(144px, calc(var(--island-top,env(safe-area-inset-top)) + 136px)) !important;
     }
@@ -2312,14 +2287,6 @@
       .hud-top {
         top: max(16px, calc(var(--island-top,env(safe-area-inset-top)) + 10px)) !important;
         left: max(44px, calc(var(--island-left,env(safe-area-inset-left)) + 24px)) !important;
-        right: max(44px, calc(var(--island-right,env(safe-area-inset-right)) + 24px)) !important;
-      }
-      #wish-card {
-        top: max(54px, calc(var(--island-top,env(safe-area-inset-top)) + 48px)) !important;
-        left: max(44px, calc(var(--island-left,env(safe-area-inset-left)) + 24px)) !important;
-      }
-      #buff-chip {
-        top: max(128px, calc(var(--island-top,env(safe-area-inset-top)) + 122px)) !important;
         right: max(44px, calc(var(--island-right,env(safe-area-inset-right)) + 24px)) !important;
       }
       #toast {
@@ -2336,14 +2303,6 @@
       .hud-top {
         top: max(20px, calc(var(--island-top,env(safe-area-inset-top)) + 10px)) !important;
         left: max(26px, calc(var(--island-left,env(safe-area-inset-left)) + 14px)) !important;
-        right: max(26px, calc(var(--island-right,env(safe-area-inset-right)) + 14px)) !important;
-      }
-      #wish-card {
-        top: max(66px, calc(var(--island-top,env(safe-area-inset-top)) + 56px)) !important;
-        left: max(26px, calc(var(--island-left,env(safe-area-inset-left)) + 14px)) !important;
-      }
-      #buff-chip {
-        top: max(144px, calc(var(--island-top,env(safe-area-inset-top)) + 136px)) !important;
         right: max(26px, calc(var(--island-right,env(safe-area-inset-right)) + 14px)) !important;
       }
       .touch-controls {
@@ -2465,10 +2424,6 @@
         left: max(12px, calc(var(--island-left,env(safe-area-inset-left)) + 8px)) !important;
         right: max(12px, calc(var(--island-right,env(safe-area-inset-right)) + 8px)) !important;
       }
-      #wish-card {
-        left: max(12px, calc(var(--island-left,env(safe-area-inset-left)) + 8px)) !important;
-        top: max(54px, calc(var(--island-top,env(safe-area-inset-top)) + 48px)) !important;
-      }
       .hud-row > .pill {
         height: 32px;
         padding: 4px 8px !important;
@@ -2491,13 +2446,6 @@
       .touch-controls {
         right: max(12px, calc(var(--island-right,env(safe-area-inset-right)) + 8px)) !important;
       }
-    }
-    #wish-card {
-      width: var(--wish-flush-w, clamp(150px, 44vw, 204px)) !important;
-      max-width: calc(100vw - 172px) !important;
-    }
-    #wish-card.collapsed {
-      width: auto !important;
     }
 
     /* Right-rail vertical alignment matching top-right minimap/compass */
@@ -2646,7 +2594,7 @@
   }
   @media(max-width:700px) {
     body.viewing #status-chip {top:max(60px,calc(var(--island-top,env(safe-area-inset-top)) + 52px));max-width:54vw}
-    body.viewing:not(.quiet) #wish-card {visibility:hidden}
+    body.viewing:not(.quiet) #wish-stack {visibility:hidden}
   }
   @media(max-height:400px) {
     body.viewing .v41-mini-stack {display:none!important}

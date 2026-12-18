@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夢之島 V6.10.68 — 3D 島嶼探索遊戲</title>
+  <title>夢之島 V6.10.69 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夢之島" />
@@ -14,7 +14,7 @@
   <meta property="og:title" content="夢之島" />
 <link rel="manifest" href="./island.webmanifest?v=8bef064ebfbd">
 <script defer src="./js/cache.js?v=8fe3ee5d59fa"></script>
-<link rel="stylesheet" href="./island.css?v=eb70b44fbe37">
+<link rel="stylesheet" href="./island.css?v=4cf11d198623">
 <link rel="stylesheet" href="./perf.css?v=8f45f0a7dfeb">
 <link rel="stylesheet" href="./fete.css?v=83071a1e943f">
 <link rel="stylesheet" href="./post.css?v=cf9de6c3d94e">
@@ -73,7 +73,7 @@
 <script defer src="./js/physics.js?v=9136a6b9212e"></script>
 <script defer src="./js/camera.js?v=0aca398e4edb"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=f6e7dc129468"></script>
+<script defer src="./js/perf.js?v=d8fc13188854"></script>
 <script defer src="./js/visibility.js?v=8fe27282d481"></script>
 <script defer src="./js/villa-art.js?v=0524feb7f539"></script>
 <script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=9877009a0681"></script>
@@ -284,13 +284,18 @@
       </div>
     </div>
 
-    <div id="wish-card">
-      <button id="wish-toggle" type="button" aria-label="展開或收合今日海島心願">
-        <span>📋 今日心願</span>
-        <span id="wish-progress">0/5</span>
-      </button>
-      <button id="post-pin" type="button" hidden></button>
-      <div id="wish-list"></div>
+    <div id="wish-stack">
+      <div id="wish-card">
+        <button id="wish-toggle" type="button" aria-label="展開或收合今日海島心願">
+          <span>📋 今日心願</span>
+          <span id="wish-progress">0/5</span>
+        </button>
+        <div id="wish-details">
+          <button id="post-pin" type="button" hidden></button>
+          <div id="wish-list"></div>
+        </div>
+      </div>
+      <div id="buff-chip">✨ 料理加成</div>
     </div>
 
     <div id="build-bar" aria-label="海灣家園自由佈置列">
@@ -345,7 +350,6 @@
       <button id="rekindle-btn">✨ 點亮燈塔</button>
     </div>
 
-    <div id="buff-chip">✨ 料理加成</div>
     <div id="pet-prompt"><span id="flight-label" role="status"></span>
       <button id="pet-btn">🐾 撫摸互動</button>
       <button id="gift-btn">🎁 送料理禮物</button>

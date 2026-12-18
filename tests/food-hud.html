@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>夢之島｜料理倒數版面測試</title>
+<style>
+body{margin:18px auto;max-width:874px;padding-inline:12px;background:#fbf6eb;color:#243e39;font:15px/1.5 system-ui,sans-serif}
+h1{font-size:19px}pre{white-space:pre-wrap;font:inherit}
+button{background:#28565a;color:white;border:0;border-radius:20px;padding:10px 18px;margin:0 4px 14px 0;font:inherit}
+iframe{border:0;display:block;transform-origin:top left;border-radius:16px}
+section{overflow:hidden}details{margin:14px 0}summary{cursor:pointer}
+</style></head>
+<body>
+<h1>夢之島｜料理倒數版面測試</h1>
+<pre id="results">正在檢查直式、橫式與旋轉…</pre>
+<button id="portrait">直式</button><button id="landscape">橫式</button><button id="toggle">展開／收合心願</button>
+<section></section>
+<details><summary>查看畫面大小與倒數尺寸（像素）</summary><pre id="sizes"></pre></details>
+<script type="module">
+// Use the game's markup and styles. Do not start WebGL or read a player's journal.
+const out=document.getElementById('results');
+const sizes=[[320,568,0],[375,667,0],[375,812,44],[390,844,47],[393,852,59],[402,874,62],[430,932,59],[440,956,62],[768,1024,24]];
+const checks=[],errors=[];
+async function setup(){
+  const response=await fetch('../',{cache:'no-store'});
+  const page=new DOMParser().parseFromString(await response.text(),'text/html');
+  const css=[...page.querySelectorAll('link[rel=stylesheet]')].map(el=>el.outerHTML).join('');
+  const hud=page.getElementById('hud');
+  const frame=document.createElement('iframe'),stage=document.querySelector('section');
+  frame.title='遊戲介面示意';
+  const ready=new Promise(resolve=>frame.onload=resolve);
+  frame.srcdoc='<!doctype html><html lang="zh-Hant"><head><base href="../">'+css+
+    '<style>#hud{display:block}*{transition:none!important}body{background:linear-gradient(165deg,#77b5c5,#f9d7a0 53%,#96ac68 54%,#adc273)}</style></head>'+
+    '<body class="using-touch">'+hud.outerHTML+'</body></html>';
+  stage.append(frame);await ready;
+  const doc=frame.contentDocument,by=id=>doc.getElementById(id),box=el=>el.getBoundingClientRect();
+  const chip=by('buff-chip'),card=by('wish-card'),details=by('wish-details'),pill=doc.querySelector('.hud-row > .pill');
+  const joystick=by('joystick-zone'),jump=by('jump-btn'),pin=by('post-pin');
+  by('wish-list').innerHTML=['搭乘海濱夕陽摩天輪','親手佈置 3 件家具','登上雲端浮空島','釣起 1 尾魚或漂流瓶','放飛天燈或施放煙火'].map(label=>'<div class="wish-row">⬜ '+label+'</div>').join('');
+  pin.textContent='委託追蹤 · 前往夢想市集';pin.hidden=false;
+  by('coin-count').textContent='🪙 1881';by('shard-count').textContent='2/20';by('wish-progress').textContent='2/5';
+  joystick.classList.add('intro-hint');
+  await doc.fonts.ready;
+  const fit=(w,h,top,left)=>{
+    frame.width=w; frame.height=h;
+    if(frame.clientWidth!==w||frame.clientHeight!==h)throw Error('畫面尺寸不符');
+    for(const [edge,val] of Object.entries({top,left,right:left,bottom:top?34:left?21:0}))
+      doc.documentElement.style.setProperty('--island-'+edge,val+'px');
+    const width=Math.round(box(pill).width);
+    if(width>=130&&width<=280)card.style.setProperty('--wish-flush-w',width+'px');
+  };
+  const clear=(a,b)=>a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom;
+  for(const [short,long,inset] of sizes)for(const rot of [false,true,false]){
+    const w=rot?long:short,h=rot?short:long;
+    fit(w,h,rot?0:inset,rot?inset:0);
+    for(const collapsed of [true,false]){
+      card.classList.toggle('collapsed',collapsed);
+      for(const text of ['🍲 🪂 順風長翔 • 82s','🫕 ✨ 全能海風祝福 • 180s','🍡 市集散步 • 1s']){
+        chip.textContent=text;chip.classList.add('show');
+        const a=box(chip),b=box(card),stick=box(joystick);
+        const test=(ok,note)=>{if(!ok)errors.push([w,h,collapsed?'收合':'展開',note].join(' '))};
+        test(a.height>0&&a.height<=26&&a.width<185&&chip.clientWidth>=chip.scrollWidth,'單行尺寸');
+        test(Math.abs(b.left-a.left)<1&&Math.abs(a.top-b.bottom-4)<1,'卡片下方');
+        test(a.left>=0&&a.right<=w&&a.bottom<h,'安全範圍');
+        test(box(pill).bottom<=b.top&&box(by('wish-toggle')).bottom<=b.bottom,'心願按鈕');
+        test(a.bottom<.41*h||a.right<.40*w,'角色區域');
+        test(clear(a,stick)&&clear(a,box(jump))&&clear(a,box(by('emote-btn'))),'操作鍵');
+        test(doc.elementFromPoint(a.left+8,a.top+9)!==chip,'觸控穿透');
+        if(!collapsed){details.scrollTop=details.scrollHeight;test(details.clientHeight>20&&box(by('wish-list').lastElementChild).bottom<=b.bottom+1,'可捲到最後一列');details.scrollTop=0}
+        checks.push([w,h,collapsed,text,Math.round(a.width),a.height,Math.round(a.bottom)]);
+      }
+      chip.classList.remove('show');
+      if(box(chip).height!==0||Math.abs(box(by('wish-stack')).height-box(card).height)>1)errors.push('到期未收合');
+    }
+  }
+  card.classList.add('collapsed');chip.classList.add('show');chip.textContent='🍲 🪂 順風長翔 • 82s';
+  for(const mode of ['photo-mode','cinematic','build-mode']){
+    doc.body.classList.add(mode);if(box(chip).height)errors.push(mode);doc.body.classList.remove(mode)
+  }
+  let upright=innerWidth<innerHeight;
+  function preview(){
+    if(upright)fit(402,874,62,0);else fit(874,402,0,62);
+    const scale=Math.min(1,stage.clientWidth/frame.clientWidth);
+    frame.style.transform='scale('+scale+')';
+    stage.style.height=Math.ceil(frame.clientHeight*scale)+'px';
+  }
+  document.getElementById('portrait').onclick=()=>{upright=true;preview()};
+  document.getElementById('landscape').onclick=()=>{upright=false;preview()};
+  document.getElementById('toggle').onclick=by('wish-toggle').onclick=()=>card.classList.toggle('collapsed');
+  addEventListener('resize',preview);
+  preview();
+  out.textContent=page.title.split(' — ')[0]+'　'+checks.length+' 組版面，'+errors.length+' 項異常\n'+
+    (errors.length?[...new Set(errors)].slice(0,15).join('\n'):'僅顯示測試介面，不會改動遊戲存檔。');
+  document.getElementById('sizes').textContent=checks.filter(c=>c[2]&&c[3].includes('82s')).map(c=>c[0]+'×'+c[1]+'　'+c[4]+'×'+c[5]+'　下緣 '+c[6]).filter((s,i,arr)=>arr.indexOf(s)===i).join('\n');
+}
+setup().catch(e=>out.textContent=e.message);
+</script>
+</body></html>
