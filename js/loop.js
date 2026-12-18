@@ -991,6 +991,7 @@ function animate(now) {
             st.mesh.material.opacity = Math.max(0, st.life / 2.2);
             if (st.life <= 0) {
               scene.remove(st.mesh);
+              st.mesh.material.dispose();
               shootingStars.splice(i, 1);
             }
           }
@@ -998,12 +999,7 @@ function animate(now) {
           marshmallowStick.visible = !!(state.sittingSpot && state.sittingSpot.name && state.sittingSpot.name.includes('營火'));
           for (let i = fireworkRockets.length - 1; i >= 0; i--) {
             const fw = fireworkRockets[i];
-            fw.timer -= dt;
-            fw.mesh.position.y += fw.vy * dt;
-            fw.vy *= 0.97;
-            if (Math.random() < 0.65) {
-              spawnParticle(fw.mesh.position.clone(), new THREE.Vector3(0, -1.2, 0), fw.color, 0.25, 0.35);
-            }
+            advanceRocket(fw,dt);
             if (fw.timer <= 0) {
               const p = fw.mesh.position.clone();
               scene.remove(fw.mesh);

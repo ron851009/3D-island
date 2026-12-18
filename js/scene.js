@@ -44,10 +44,11 @@ const scene = new THREE.Scene();
 // Dynamic objects and scene.autoUpdate retain their normal Three.js behavior.
 fixedLocal(scene);
 scene.fog = new THREE.FogExp2(0xf0b294, 0.00185);
-// Retain the original first-visit defaults and both resolution caps. Only
-// remember an explicit selection, independently of A/B input response.
+// Match the landscape budget in either orientation. The physical screen
+// stays stable when Safari moves its bars. Explicit preferences always win.
 const qualityKey='island-quality-v1';
-let highQuality=window.innerWidth>=768;
+const screenSpan=Math.max(window.screen?.width||0,window.screen?.height||0);
+let highQuality=Math.max(innerWidth,innerHeight,navigator.maxTouchPoints?screenSpan:0)>=768;
 try{
   const saved=trialStorage.getItem(qualityKey);
   if(saved==='high'||saved==='smooth')highQuality=saved==='high';

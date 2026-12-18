@@ -84,19 +84,37 @@ function applyAppearance() {
 applyAppearance();
 const fireworkRockets = [];
 const fwColors = [0xff6b8b, 0xffd166, 0x6be8ff, 0xb388ff, 0x80ffdb, 0xff9f1c];
+const rocketShape=new THREE.SphereGeometry(.24,8,8);
+const rocketPaint=fwColors.map(color=>new THREE.MeshBasicMaterial({color}));
+// Match the original 60 Hz launch and trail even on 30/120 Hz displays.
+function advanceRocket(fw,dt) {
+        const span=Math.min(dt,fw.timer);
+        fw.timer-=span;
+        // Integrate the exponential drag at the real frame time. Sample
+        // the trail on the old 60 Hz clock without quantising the mesh.
+        const step=fw.vy/(60*(1-.97)), y=fw.mesh.position.y;
+        for(fw.trail+=span;fw.trail>=1/60-1e-9;){
+          fw.trail-=1/60;
+          if(Math.random()>=.65)continue;
+          const p=fw.mesh.position.clone();
+          p.y=y+step*(1-Math.pow(.97,60*(span-fw.trail)));
+          spawnParticle(p,new THREE.Vector3(0,-1.2,0),fw.color,.25,.35);
+        }
+        const drag=Math.pow(.97,60*span);
+        fw.mesh.position.y=y+step*(1-drag);
+        fw.vy*=drag;
+      }
 function launchFireworksSalvo(celebration=false) {
         const fxBase = state.pos.x + Math.sin(state.facing) * 14;
         const fzBase = state.pos.z + Math.cos(state.facing) * 14;
         for (let k = 0; k < 3; k++) {
           setTimeout(() => {
-            const col = fwColors[Math.floor(Math.random() * fwColors.length)];
-            const orb = new THREE.Mesh(
-              new THREE.SphereGeometry(0.24, 8, 8),
-              new THREE.MeshBasicMaterial({ color: col })
-            );
+            const colorIndex=Math.floor(Math.random()*fwColors.length);
+            const col=fwColors[colorIndex];
+            const orb=new THREE.Mesh(rocketShape,rocketPaint[colorIndex]);
             orb.position.set(fxBase + (k - 1) * 5.5, state.pos.y + 1.5, fzBase + (Math.random() - 0.5) * 4);
             scene.add(orb);
-            fireworkRockets.push({ mesh: orb, vy: 21 + Math.random() * 6, timer: 1.05 + k * 0.18, color: col });
+            fireworkRockets.push({ mesh: orb, trail:0, vy: 21 + Math.random() * 6, timer: 1.05 + k * 0.18, color: col });
             audio.playJump(true);
           }, k * 280);
         }

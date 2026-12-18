@@ -623,14 +623,14 @@ function requestDistant(wanted,urgent){
   if(urgent){
     // A visible island might already be queued behind the village when
     // the player selects it on the map. Promote that request in place.
-    const first=job=>job.site&&wanted(job)?0:1;
+    const first=job=>job.filename==='protagonist.glb'?-1:job.sites&&wanted(job)?0:1;
     modelQueue.sort((a,b)=>first(a)-first(b));
   }
   for(let i=distantModels.length-1;i>=0;--i){
     const job=distantModels[i];
     if(!wanted(job))continue;
     distantModels.splice(i,1);
-    if(urgent)modelQueue.unshift(job);
+    if(urgent)modelQueue.splice(modelQueue[0]?.filename==='protagonist.glb'?1:0,0,job);
     else modelQueue.push(job);
   }
   pumpModels();
@@ -638,7 +638,10 @@ function requestDistant(wanted,urgent){
 let runningLoads=0,modelsReady=false;
 function loadGlbSmart(loader,filename,onLoad,onProgress,onError){
   if(!modelFiles.has(filename))console.warn('Unlisted asset',filename);
-  modelQueue.push({filename,loader,onLoad,onProgress,onError});
+  const job={filename,loader,onLoad,onProgress,onError};
+  // Continue loading one portrait at a time, ahead of off-screen upgrades.
+  if(modelsReady && filename.startsWith('family-'))modelQueue.unshift(job);
+  else modelQueue.push(job);
   if(modelsReady)pumpModels();
 }
 const familyRevisions={'family-dad.glb': '254cfb83f83f', 'family-mom.glb': '657e25aff507', 'family-pup.glb': 'e6aedf762097'};
@@ -664,19 +667,34 @@ function startModels(){
   const sites={
     'sea-arch':seaGate,shipwreck:wreckSite,'wreck-chest':window.__treasureChest,
     'star-whale':whaleGroup.position,'tide-gate':jellyBay,jellyfish:jellyBay,
+    ferris:{x:wheelBase.x,y:wheelBase.y+12,z:wheelBase.z},
+    starship:starMooring,pier:harborPier,sailboat:boatState,'tide-chest':window.__v42Tide,
     'daily-chest':dailySpot,pavilion:teaDeck,'tea-set':teaDeck,lotus:teaDeck,'water-lamp':teaDeck
   };
+  // Upgrade shared scenery when *any* of its actual locations is visible.
+  // The original stations, deck, collision volumes and ride anchors remain live.
+  const shared={'island-stations':window.__trainStations};
+  for(const b of crossings){
+    sites[b.file.slice(0,-4)]={x:(b.ax+b.bx)/2,z:(b.az+b.bz)/2,y:5};
+  }
+  for(const t of islandTrees){
+    if(t.kind.startsWith('sakura-')){
+      (shared[t.kind] ||= []).push(t.group.getWorldPosition(new THREE.Vector3()));
+    }
+  }
   for(let i=modelQueue.length-1;i>=0;i--){
-    const job=modelQueue[i],site=sites[job.filename.slice(0,-4)];
-    if(!site)continue;
-    job.site=site;
-    job.radius=site===teaDeck||site===jellyBay?32:14;
+    const job=modelQueue[i],id=job.filename.slice(0,-4);
+    const locations=shared[id]||(sites[id]?[sites[id]]:null);
+    if(!locations?.length)continue;
+    job.sites=locations;
+    job.radius=sites[id]===teaDeck||sites[id]===jellyBay?32:
+      id==='ferris'?22:id==='island-stations'?11:id.startsWith('sakura-')?9:14;
     distantModels.push(job);
     modelQueue.splice(i,1);
   }
   modelsReady=true;
   const priority=f=>f==='protagonist.glb'?0:
-    /^(ferris|cottage|village-.+|cat|小白兔_1024)\.glb$/.test(f)?1:
+    /^(cottage|village-.+|cat|小白兔_1024)\.glb$/.test(f)?1:
     /^plant-/.test(f)?3:2;
   modelQueue.sort((a,b)=>priority(a.filename)-priority(b.filename));
   pumpModels();
@@ -779,11 +797,14 @@ function streamScenery(x,z,preload=false){
   if(distantModels.length||(preload&&modelQueue.length)){
     // The normal look-ahead includes gliding. A map jump supplies its
     // destination before the player moves and takes priority in the queue.
-    requestDistant(job=>near(job.site,radius+job.radius+4),preload);
+    // The cover only needs nearby or visible scenery. Restore the full
+    // predictive radius on entry, including instant map travel.
+    const reach=state.started||preload ? radius+4 : 19;
+    requestDistant(job=>job.sites.some(p=>near(p,reach+job.radius)),preload);
     // Only use a free load slot for speculative work. Visible assets and
     // map destinations keep their normal priority and the four-load cap.
     if(lead && runningLoads<4){
-      const job=distantModels.find(candidate=>ahead(candidate.site,radius+candidate.radius+4));
+      const job=distantModels.find(candidate=>candidate.sites.some(p=>ahead(p,radius+candidate.radius+4)));
       if(job)requestDistant(candidate=>candidate===job,false);
     }
   }
@@ -810,7 +831,9 @@ function streamScenery(x,z,preload=false){
   }
   if(next)prepareDetail(next,false);
   for(const g of gardenStreams){
-    const range=(g.active||g.pending)?93:61;
+    // Even at full quality the flower and foliage draw radii are 26/39.
+    const range=g.active||g.pending ? 93 : state.started||preload ? 61 :
+      'cde'.includes(g.kind) ? 32 : 45;
     if(g.sites.some(p=>near(p,range)||ahead(p,range)))gardenDemand(g,true);
     else if(!preload)gardenDemand(g,false);
   }
@@ -848,12 +871,11 @@ const sceneryView=new THREE.Frustum(),sceneryClip=new THREE.Matrix4();
 function updateSceneryView(){
   camera.updateMatrixWorld();
   sceneryView.setFromProjectionMatrix(sceneryClip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-  if(distantModels.length)requestDistant(job=>{
-    const {x,z}=job.site;
-    modelBounds.center.set(x,4,z);
+  if(distantModels.length)requestDistant(job=>job.sites.some(p=>{
+    modelBounds.center.set(p.x,p.y??4,p.z);
     modelBounds.radius=job.radius;
     return sceneryView.intersectsSphere(modelBounds);
-  },false);
+  }),false);
   islandVisibility.update(sceneryView);
 }
 function updateFarVisibility(group){

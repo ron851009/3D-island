@@ -169,11 +169,12 @@ emoteLanternOrb.position.set(0, -0.46, 0.08);
 emoteLanternOrb.visible = false;
 if (typeof rightArm !== 'undefined') rightArm.add(emoteLanternOrb);
 const paperPlanes = [];
+const planeWings=new THREE.ConeGeometry(.24,.56,3);
+const planePaper=new THREE.MeshStandardMaterial({color:0xfffaf0,emissive:0xffe4b5,emissiveIntensity:.25,roughness:.5,side:THREE.DoubleSide});
 function launchPaperPlane() {
         window.islandPost?.mark('plane');
         const pg = new THREE.Group();
-        const pm = new THREE.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0xffe4b5, emissiveIntensity: 0.25, roughness: 0.5, side: THREE.DoubleSide });
-        const wing = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.56, 3), pm);
+        const wing = new THREE.Mesh(planeWings,planePaper);
         wing.rotation.x = Math.PI / 2; wing.scale.set(1.3, 1, 0.22);
         pg.add(wing);
         const fx = Math.sin(state.facing), fz = Math.cos(state.facing);
