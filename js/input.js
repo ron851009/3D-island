@@ -310,7 +310,14 @@ document.getElementById('start-btn').addEventListener('click', () => {
         if (window.__v41Companion) {
           let savedBuddy = 'butterfly';
           try { const rawB = trialStorage.getItem(BUDDY_KEY); if (rawB !== null) savedBuddy = rawB || null; } catch (e) {}
+          // In older saves the selected companion is the only surviving
+          // evidence of that unlock. Never infer the other five species.
+          if (Object.hasOwn(state.befriendedSpecies,savedBuddy) && !state.befriendedSpecies[savedBuddy]) {
+            state.befriendedSpecies[savedBuddy]=true;
+            saveJournalProgress();
+          }
           setCompanion(savedBuddy, true);
+          updateFriendCounter();
         }
         // V40: Offline Ecological Growth & Return Surprise Settlement
         (function settleReturnSurprises() {
@@ -364,8 +371,11 @@ document.getElementById('start-btn').addEventListener('click', () => {
             }
             showToast('🦊 小狐狸在海灣星光生態池旁留下了回歸小禮物，去看看吧！', 3000);
           } else {
-            showToast('收集 20 塊太陽碎片，點亮山頂燈塔', 2800);
-            showToast('🐠 海灣旁新建了星光生態池與回歸小禮物，快去逛逛吧！', 2800);
+            showToast(state.lighthouseLit ? '燈塔已點亮，歡迎回到小島！' :
+              state.shardsCollected===TOTAL_SHARDS ? '太陽碎片已集齊，前往山頂點亮燈塔吧！' :
+              state.shardsCollected ? `已找回 ${state.shardsCollected}/${TOTAL_SHARDS} 塊太陽碎片，繼續探索吧！` :
+              `收集 ${TOTAL_SHARDS} 塊太陽碎片，點亮山頂燈塔`, 2800);
+            if (!state.shardsCollected) showToast('🐠 海灣旁有星光生態池與回歸小禮物，快去逛逛吧！', 2800);
           }
         })();
       });
@@ -497,6 +507,7 @@ function launchSkyLantern(originX, originY, originZ) {
         scene.add(lg);
         skyLanterns.push({ group: lg, age: 0, driftX: (Math.random() - 0.5) * 0.8, driftZ: (Math.random() - 0.5) * 0.8 });
         state.lanternsLaunched++;
+        recordWish('skyshow');
         saveJournalProgress();
         audio.playShardCollect(2);
         spawnBurst(new THREE.Vector3(originX, originY + 1.6, originZ), 0xffd166, 12, 2.8);

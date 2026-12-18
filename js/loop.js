@@ -80,6 +80,7 @@ const scarfAnchor30=new THREE.Vector3(),scarfStep30=new THREE.Vector3();
 const travelDirection=new THREE.Vector3(),travelPoint=new THREE.Vector3();
 const cloudNight=new THREE.Color(0x52608a),cloudGlow=new THREE.Color(0x28355c);
 let gearPausedMs=0;
+let onSkyIsland=false;
 function animate(now) {
         animId = requestAnimationFrame(animate);
         if(islandPower.skip(now))return;
@@ -915,6 +916,7 @@ function animate(now) {
               s.collected = true;
               s.group.visible = false;
               state.shardsCollected++;
+              saveJournalProgress();
               shardCountEl.textContent = `${state.shardsCollected}/${TOTAL_SHARDS}`;
               audio.playShardCollect(state.shardsCollected);
               spawnBurst(new THREE.Vector3(s.x, s.baseY, s.z), 0xffdf70, 22, 6.2);
@@ -1017,7 +1019,6 @@ function animate(now) {
           if (state.lanternsLaunched >= 1) unlockAchievement('sky_wish');
           if (state.chestOpened) unlockAchievement('treasure');
           if (whaleState.whispered) unlockAchievement('whale_friend');
-          if (Object.keys(state.stampsLog).length >= 6) unlockAchievement('world_traveler');
 
           for (let i = skyLanterns.length - 1; i >= 0; i--) {
             const sl = skyLanterns[i];
@@ -1031,9 +1032,15 @@ function animate(now) {
               skyLanterns.splice(i, 1);
             }
           }
+          // Arrival only. Waiting on the island through the daily reset is not a return trip.
+          const onSky=state.grounded && !state.balloonRiding && !state.gliding && !state.inHouse &&
+            state.pos.y>=SKY_ISLAND_Y-.1 && aboveSkyIsland(state.pos.x,state.pos.y,state.pos.z);
+          if (onSky && !onSkyIsland) recordWish('sky');
+          onSkyIsland=onSky;
+          let stampsOwned=0;
           for (let i = 0; i < ISLAND_STAMPS.length; i++) {
             const st = ISLAND_STAMPS[i];
-            if (!state.stampsLog[st.id] && Math.hypot(state.pos.x - st.x, state.pos.z - st.z) < st.r && (st.id !== 'skyisland' || state.pos.y > 39)) {
+            if (!state.stampsLog[st.id] && Math.hypot(state.pos.x - st.x, state.pos.z - st.z) < st.r && (st.id !== 'skyisland' || onSky)) {
               state.stampsLog[st.id] = true;
               saveJournalProgress();
               audio.playShardCollect(2);
@@ -1042,7 +1049,9 @@ function animate(now) {
               state.whisperTimer = 5.5;
               showToast(`${st.icon} 抵達「${st.name}」！已收錄旅人手冊印章`, 3200);
             }
+            if (state.stampsLog[st.id]) stampsOwned++;
           }
+          if (stampsOwned>=6 && !state.achievements.world_traveler) unlockAchievement('world_traveler');
 
           // V40: Strict mutual exclusion between #toast and #lore-banner (never overlap!)
           const prevWhisperTimer = state.whisperTimer;

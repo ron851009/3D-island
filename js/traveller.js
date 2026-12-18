@@ -75,6 +75,10 @@ const islandTraveller=(()=>{
       bones.push(v);lookup[key]=lookup[b.name]=v;
     }
     const {Hips:hips,Spine:spine,Spine1:back,Spine2:chest,Head:head,Neck:neck,BreezeNape:nape}=lookup;
+    // Hair and hats follow Head. Keep the atlas, neck, body, feet and collision
+    // capsule in their original space. The hand solver uses unscaled FK.
+    const headScale=.90;
+    head.b.scale.setScalar(headScale);
     const rot=new Quat(),tmp=new Quat(),angles=new Euler(),identity=new Quat();
     const v0=new Vec(),v1=new Vec(),v2=new Vec(),v3=new Vec(),target=new Vec(),pole=new Vec();
     const F=new Vec(),W=new Vec();
@@ -282,7 +286,7 @@ const islandTraveller=(()=>{
     const elbowVec=new Vec(),paw=new Vec();
     // A bite follows the actual mouth, both at a table and on a picnic.
     const mouth=new Vec(-.049,1.401,.222).applyMatrix4(
-      m.skeleton.boneInverses[m.skeleton.bones.indexOf(head.b)]);
+      m.skeleton.boneInverses[m.skeleton.bones.indexOf(head.b)]).multiplyScalar(headScale);
     function hands(t,dt,m,spot){
       const rowing=VillaLife.rowing,held=state.lanternHeld&&!state.inWater&&!state.gliding&&
         !state.sailing&&!state.sittingSpot&&!state.ferrisRiding&&!state.trainRiding;

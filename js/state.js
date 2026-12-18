@@ -69,6 +69,8 @@ const state = {
         buildMode: false,
         selectedBuildId: 'lantern',
         placedCount: 0,
+        personalBuilds: null,
+        wishes: { day: todayKeyStr, built: 0, done: [] },
         shellCoins: 50,
         ownedShopItems: {},
         questState: {},
@@ -337,12 +339,12 @@ function setCompanion(id, silent = false) {
           companionState.x = state.pos.x - Math.sin(state.facing) * 1.8;
           companionState.z = state.pos.z - Math.cos(state.facing) * 1.8;
           companionState.y = state.pos.y;
-          try { trialStorage.setItem(BUDDY_KEY, id); } catch (e) {}
+          try { trialStorage.setItem(BUDDY_KEY, id); } catch (e) { warnProgress() }
           if (!silent) showToast(`${cfg.icon} 「${cfg.name}」加入隨行！（${cfg.perk}）`, 2600);
         } else {
           companionState.id = null;
           buildCompanionMesh(null);
-          try { trialStorage.setItem(BUDDY_KEY, ''); } catch (e) {}
+          try { trialStorage.setItem(BUDDY_KEY, ''); } catch (e) { warnProgress() }
           if (!silent) showToast('🐾 隨行夥伴先回島上休息囉', 2000);
         }
         renderBuddyChips();
@@ -597,7 +599,11 @@ function resetGame() {
         lanternCoreMat.emissiveIntensity = 0.35;
         audio.shards = 0;
         audio.lighthouseLit = false;
-        buildShards();
+        for (const s of shards) {
+          s.collected=false;
+          s.group.visible=true;
+        }
+        saveJournalProgress();
         victoryScreen.style.display = 'none';
         showToast(`收集 ${TOTAL_SHARDS} 塊太陽碎片，重新點亮山頂燈塔`);
       }

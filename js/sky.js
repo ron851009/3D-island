@@ -24,11 +24,12 @@ function updateCompass() {
 
         shards.forEach((s) => {
           if (s.collected) return;
-          const d = Math.hypot(s.x - state.pos.x, s.z - state.pos.z);
+          const d = Math.hypot(s.x-state.pos.x,s.z-state.pos.z,s.baseY-state.pos.y-1);
           if (d < bestDist) {
             bestDist = d;
             targetPos = { x: s.x, z: s.z };
-            targetLabel = s.name;
+            targetLabel = aboveSkyIsland(s.x,s.baseY,s.z) && state.pos.y<SKY_ISLAND_Y-4
+              ? '浮空島在上方，可搭熱氣球' : s.name;
           }
         });
 

@@ -26,7 +26,7 @@ const islandFete=window.islandFete=(()=>{
   };
   const places={
     photo:[-151,-120.5,.39,'sunset'],sunset:[-79,-1,.31,'sunset'],
-    picnic:[-158,-132,2.04,'sunset'],bloom:[-151,-119,.28,'sunset'],
+    picnic:[picnicSite.x,picnicSite.z,2.04,'sunset'],bloom:[-151,-119,.28,'sunset'],
     lights:[-8,178,3.10,'night','grandpa','captain'],
     sparks:[108,-35,-1.94,'night','painter','captain'],
     stars:[152,-131,-1.6,'night','scholar'],
@@ -102,7 +102,7 @@ const islandFete=window.islandFete=(()=>{
     }
     // Compressed, in-engine pictures are fetched only on an unlocked page.
     const img=add(el,'img','ft-photo');img.alt=days[id][4];
-    img.src='./memory-'+id+'.webp?v=35';
+    img.src='./memory-'+id+'.webp?v=39';
   }
   function drawDetail(read){
     const id=chosen,info=days[id],has=earned(id),photo=tab==='album',job=slot(id);
@@ -280,7 +280,7 @@ const islandFete=window.islandFete=(()=>{
       launchSkyLantern(origin.x,state.pos.y+.26,origin.z);
     }else if(id==='sparks'){
       a.line=choice?'「這一筆像深海！」':'「天空像剝開的橘子！」';
-      state.fireworksLaunched++;unlockAchievement('firework_night');saveJournalProgress();
+      state.fireworksLaunched++;recordWish('skyshow');unlockAchievement('firework_night');saveJournalProgress();
       audio.playJump(true);
     }else if(id==='stars'){
       a.line=choice?'願每個人都能找到回家的路。':'願家人每天都能一起吃晚餐。';

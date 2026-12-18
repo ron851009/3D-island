@@ -1,38 +1,18 @@
 'use strict';
 let lastWishMarkup;
 function updateWishTracker() {
+        currentWishes();
         if (!wishListEl || !wishProgressEl) return;
-        let doneCount = 0;
-        let newlyDoneLabel = '';
-        let html = '';
-        DAILY_WISHES.forEach((w) => {
-          const isDone = w.check();
-          if (isDone) {
-            doneCount++;
-            if (!completedWishes.has(w.id)) {
-              completedWishes.add(w.id);
-              if (state.started) newlyDoneLabel = w.label;
-            }
-          }
-          html += `<div class="wish-row${isDone ? ' done' : ''}"><span>${isDone ? '✅' : '⬜'}</span><span>${w.label}</span></div>`;
-        });
-        if (lastWishMarkup !== html) {
-          wishProgressEl.textContent = `${doneCount}/${DAILY_WISHES.length}`;
-          wishListEl.innerHTML = html;
-          lastWishMarkup = html;
+        let doneCount=0,html='';
+        for (const w of DAILY_WISHES) {
+          const done=w.check();
+          if (done) doneCount++;
+          html+=`<div class="wish-row${done?' done':''}">${done?'✅':'⬜'} ${w.label}</div>`;
         }
-        if (newlyDoneLabel) {
-          audio.playShardCollect(4);
-          awardShellCoins(30);
-          showToast(`🎉 完成今日心願：${newlyDoneLabel}！（+30 🪙 貝殼幣）`, 3000);
-        }
-        if (doneCount === DAILY_WISHES.length && !allWishesCelebrated && state.started) {
-          allWishesCelebrated = true;
-          awardShellCoins(80);
-          setTimeout(() => {
-            launchFireworksSalvo();
-            showToast('🏆 今日海島心願全數達成！獎勵 +80 🪙 並綻放專屬夕陽煙火秀！', 4400);
-          }, 700);
+        if (lastWishMarkup!==html) {
+          wishProgressEl.textContent=`${doneCount}/${DAILY_WISHES.length}`;
+          wishListEl.innerHTML=html;
+          lastWishMarkup=html;
         }
       }
 const SHOP_ITEMS = [
@@ -621,7 +601,7 @@ const NPC_QUESTS = [
           desc: '親手佈置 2 件家具，或開啟拍照模式留影 1 次。',
           askLine: '「我正在收集夕陽島的風景靈感！如果你親手佈置 2 件家具，或用相機拍下 1 張風景照，我送你 85 貝殼幣喔！」',
           doneLine: '「太棒了，你的佈置跟構圖讓整座島更有故事感了！這 85 貝殼幣是我的小謝禮！」',
-          progress: () => ({ cur: Math.min(2, state.placedCount + (state.photosTaken || 0) * 2), goal: 2 })
+          progress: () => ({ cur: Math.min(2, state.personalBuilds + (state.photosTaken || 0) * 2), goal: 2 })
         },
         {
           npcId: 'scholar', npcName: '觀星學者', icon: '🏮', title: '星光之下的祈願', reward: 100,
@@ -703,13 +683,14 @@ function teleportToSpot(name, x, z, fixedY, stampId) {
           state.camPitch=stampId==='starship' ? .048 : .23;
         }
         const skyArrival55=ty>32 && Math.hypot(x-SKY_ISLAND_X,z-SKY_ISLAND_Z)<14.3;
+        if (skyArrival55 && ty>=SKY_ISLAND_Y-.1) recordWish('sky');
         balloonState.atSky=skyArrival55;
         balloonState.targetY=balloonState.y=skyArrival55?SKY_ISLAND_Y:balloonGroundY;
         positionBalloon(balloonState.y);
         state.vel.set(0, 0, 0);
         state.gliding = false;
         state.grounded = true;
-        if (stampId && !state.stampsLog[stampId]) {
+        if (stampId && ISLAND_STAMPS.some(s=>s.id===stampId) && !state.stampsLog[stampId]) {
           state.stampsLog[stampId] = true;
           saveJournalProgress();
         }
@@ -933,6 +914,7 @@ fishBtn.addEventListener('click', () => {
           spawnExpandingRing(new THREE.Vector3(bp.x, WATER_LEVEL + 0.08, bp.z), 0xffe066, 0.3, 2.6, 0.7);
 
           // Keep the fishing odds. Fill unread slots before repeating a letter.
+          recordWish('fish');
           const fishingDay=islandFete.fishing;
           if (!fishingDay && Math.random() < 0.32) {
             const bIdx = islandPost.nextBottle();
@@ -1228,7 +1210,7 @@ petBtn.addEventListener('click', () => {
             awardShellCoins(120);
             audio.playShardCollect(5);
             spawnBurst(new THREE.Vector3(dc.x, dc.y + 1.0, dc.z), 0xffd166, 28, 5.5);
-            launchFireworksSalvo();
+            launchFireworksSalvo(true);
             showToast(`🎁 打開今日「${dc.spotName}」黃金貝殼寶箱！獲得 +120 🪙 貝殼幣！`, 4200);
             return;
           }
@@ -1257,6 +1239,7 @@ petBtn.addEventListener('click', () => {
           if (inter.type === 'ferris') {
             state.ferrisRiding = true;
             state.ferrisRidden = true;
+            recordWish('ferris');
             islandPost.mark('wheel');
             state.sailing = false;
             state.sittingSpot = null;
@@ -1349,6 +1332,7 @@ petBtn.addEventListener('click', () => {
         const isNewSpecies = !state.befriendedSpecies[target.species];
         state.befriendedSpecies[target.species] = true;
         if (isNewSpecies) {
+          saveJournalProgress();
           renderBuddyChips();
           showToast('🐾 已解鎖新隨行夥伴！點右下角 😊 就能邀請牠一起冒險', 2600);
         }
@@ -1382,6 +1366,8 @@ rekindleBtn.addEventListener('click', () => {
         if (!altar55()) return;
         state.lighthouseLit = true;
         islandPost.mark('lit');
+        // mark() skips milestones already held on a replay.
+        saveJournalProgress();
         state.cinematicTimer = 4.6;
         state.cinematicBurstDone = false;
         actionPromptEl.style.display = 'none';

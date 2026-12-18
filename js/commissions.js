@@ -155,7 +155,7 @@ const islandPost=window.islandPost=(()=>{
   function tick(){
     if(!state.started)return;
     if(!marks.night&&state.currentSkyMix>.78)mark('night');
-    if(!marks.wish&&completedWishes.size)mark('wish');
+    if(!marks.wish&&DAILY_WISHES.some(w=>w.check()))mark('wish');
     if(signals.size||watchFirst||data.pin)sync();
   }
   function track(id){

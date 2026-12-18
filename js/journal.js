@@ -84,7 +84,7 @@ function applyAppearance() {
 applyAppearance();
 const fireworkRockets = [];
 const fwColors = [0xff6b8b, 0xffd166, 0x6be8ff, 0xb388ff, 0x80ffdb, 0xff9f1c];
-function launchFireworksSalvo() {
+function launchFireworksSalvo(celebration=false) {
         const fxBase = state.pos.x + Math.sin(state.facing) * 14;
         const fzBase = state.pos.z + Math.cos(state.facing) * 14;
         for (let k = 0; k < 3; k++) {
@@ -100,7 +100,10 @@ function launchFireworksSalvo() {
             audio.playJump(true);
           }, k * 280);
         }
+        // Automatic celebrations are visual effects, not player actions.
+        if (celebration) return;
         state.fireworksLaunched++;
+        recordWish('skyshow');
         unlockAchievement('firework_night');
         saveJournalProgress();
         showToast('🎆 璀璨夕陽煙火升空囉！', 2600);

@@ -241,6 +241,8 @@ window.islandGear=(()=>{
     p.actor.add(copy);
     const b=name=>bones.find(j=>j.name.replace(/^mixamorig:?/,'')===name);
     const head=p.head=b(live?'Head':'head'),hips=b(live?'Hips':'hips');
+    // pose() rebuilt the bind skeleton. Match the live traveller exactly.
+    head.scale.copy(old[bones.indexOf(head)].scale);
     p.hats=hatSlot.clone(true);head.add(p.hats);
     const lamp=p.lamp=hipLantern.clone(true);
     for(const child of lamp.children.slice())if(child.isLight)lamp.remove(child);

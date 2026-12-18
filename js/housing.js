@@ -70,7 +70,10 @@ function getCurrentIslandName() {
         for (let i = 0; i < ISLAND_STAMPS.length; i++) {
           const st = ISLAND_STAMPS[i];
           const d = Math.hypot(state.pos.x - st.x, state.pos.z - st.z);
-          if (st.id === 'skyisland' && state.pos.y > 38) return '雲端浮空島';
+          if (st.id === 'skyisland') {
+            if (aboveSkyIsland(state.pos.x,state.pos.y,state.pos.z)) return st.name;
+            continue;
+          }
           if (d < st.r + 12 && d < bestD) {
             bestD = d;
             bestName = st.name;
@@ -738,7 +741,10 @@ function placeBuildAt(x, y, z, rotY) {
         const rec = { type: state.selectedBuildId, x, y, z, rotY };
         if(blocked57(rec))return false;
         spawnBuildRecord(rec, true, state.inHouse);
+        state.personalBuilds++;
+        recordWish('build3');
         islandPost.mark('build');
+        saveJournalProgress();
         if (state.inHouse) saveIndoorBuilds();
         else saveBuilds();
         audio.playShardCollect(3);
@@ -1020,15 +1026,42 @@ if (bldDelBtn) {
           updateWishTracker();
         });
       }
+// Follow the existing treasure and merchant day (UTC, 08:00 in Taiwan).
+// Only completed events earn rewards. Old inventory and stamps never do.
 const DAILY_WISHES = [
-        { id: 'ferris', label: '🎡 搭乘海濱夕陽摩天輪', check: () => !!state.ferrisRidden },
-        { id: 'build3', label: '🔨 親手佈置 3 件家具', check: () => state.placedCount >= 3 },
-        { id: 'sky', label: '🎈 登上雲端浮空島', check: () => !!state.stampsLog.skyisland || (!state.inHouse && state.pos.y > 39) },
-        { id: 'fish', label: '🎣 釣起 1 尾魚或漂流瓶', check: () => (state.fishCaught + state.bottlesRead) > 0 },
-        { id: 'skyshow', label: '🏮 放飛天燈或施放煙火', check: () => (state.lanternsLaunched + state.fireworksLaunched) > 0 }
-      ];
-const completedWishes = new Set();
-let allWishesCelebrated = false;
+        ['ferris','🎡 搭乘海濱夕陽摩天輪'],
+        ['build3','🔨 親手佈置 3 件家具'],
+        ['sky','🎈 登上雲端浮空島'],
+        ['fish','🎣 釣起 1 尾魚或漂流瓶'],
+        ['skyshow','🏮 放飛天燈或施放煙火']
+      ].map(([id,label])=>({id,label,check:()=>state.wishes.done.includes(id)}));
+function currentWishes() {
+        const day=new Date().toISOString().slice(0,10);
+        if (state.wishes.day!==day) state.wishes={day,built:0,done:[]};
+        return state.wishes;
+      }
+function recordWish(id) {
+        if (!state.started) return;
+        const wish=DAILY_WISHES.find(w=>w.id===id);
+        const today=currentWishes();
+        if (!wish || wish.check()) return;
+        if (id==='build3' && ++today.built<3) return;
+        // The coin balance and the claim go into one journal write. Repainting
+        // the HUD, opening a saved game and revisiting a site never pay again.
+        today.done.push(id);
+        const all=DAILY_WISHES.every(w=>w.check());
+        awardShellCoins(all ? 110 : 30);
+        audio.playShardCollect(4);
+        showToast(`🎉 完成今日心願：${wish.label}！（+30 🪙 貝殼幣）`,3000);
+        if (all) {
+          const day=today.day;
+          setTimeout(()=>{
+            if (currentWishes().day!==day) return;
+            launchFireworksSalvo(true);
+            showToast('🏆 今日海島心願全數達成！獎勵 +80 🪙 並綻放專屬夕陽煙火秀！',4400);
+          },700);
+        }
+      }
 const menuToggleBtn = document.getElementById('menu-toggle-btn');
 const menuDropdownEl = document.getElementById('menu-dropdown');
 const menuDropdownWrapEl = document.getElementById('menu-dropdown-wrap');

@@ -182,7 +182,7 @@ const islandFamily=(()=>{
    // Only a household that has unlocked this frame needs the texture.
    portrait.onBeforeRender=()=>{
      portrait.onBeforeRender=()=>{};
-     new THREE.TextureLoader().load('./family-portrait-623.webp',texture=>{
+     new THREE.TextureLoader().load('./family-portrait-623.webp?v=ff8d2b42fee5',texture=>{
        const print=new THREE.Mesh(new THREE.PlaneGeometry(1.879,1.057),
          new THREE.MeshBasicMaterial({map:texture,toneMapped:false}));
        print.name='family-photo';print.position.z=.085;

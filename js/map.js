@@ -24,11 +24,15 @@ const MAP_LANDMARKS = [
         { id: 'jellyfish',   label: '水母灣',     name: '發光水母灣',       wx: 142,  wz: 134,  u: 0.82,  v: 0.80,  lu: 0.82,  lv: 0.905 }
       ];
 const IDW_ANCHORS = MAP_LANDMARKS.filter((lm) => !lm.skipIdw);
+function aboveSkyIsland(x,y,z){
+        return y>32 && Math.hypot(x-SKY_ISLAND_X,z-SKY_ISLAND_Z)<15;
+      }
 function worldToIllustratedMap(wx, wz, w, h, wy) {
-        // Special cases: indoor cottage or high-altitude Sky Sanctuary
-        if (typeof wy === 'number' && wy > 32) {
-          return { x: 0.175 * w, y: 0.19 * h };
+        if (aboveSkyIsland(wx,wy,wz)) {
+          const sky=MAP_LANDMARKS.find(p=>p.id==='skyisland');
+          return { x: sky.u*w, y: sky.v*h };
         }
+        let near=null,nearSq=14*14;
         let sumW = 0;
         let sumU = 0;
         let sumV = 0;
@@ -40,6 +44,7 @@ function worldToIllustratedMap(wx, wz, w, h, wy) {
           if (distSq < 9) {
             return { x: a.u * w, y: a.v * h };
           }
+          if (distSq<nearSq) {near=a;nearSq=distSq}
           const weight = 1 / (distSq + 420);
           sumW += weight;
           sumU += weight * a.u;
@@ -54,6 +59,12 @@ function worldToIllustratedMap(wx, wz, w, h, wy) {
         const blendLin = Math.max(0, Math.min(0.45, (distOrigin - 165) / 180));
         const finalU = Math.max(0.06, Math.min(0.94, idwU * (1 - blendLin) + linU * blendLin));
         const finalV = Math.max(0.06, Math.min(0.94, idwV * (1 - blendLin) + linV * blendLin));
+        // Ease out from the illustrated landmark instead of snapping on the
+        // first step beyond its three-unit core.
+        if (near) {
+          const t=THREE.MathUtils.smoothstep(Math.sqrt(nearSq),3,14);
+          return {x:(near.u+(finalU-near.u)*t)*w,y:(near.v+(finalV-near.v)*t)*h};
+        }
         return { x: finalU * w, y: finalV * h };
       }
 function drawMapDiamond(ctx, x, y, rx, ry, fill, glowColor, pulse) {
@@ -225,7 +236,7 @@ function drawMinimap() {
         // 6. Uncollected Sun Shards (Glowing Golden Diamonds)
         shards.forEach((s, idx) => {
           if (s.collected) return;
-          const p = worldToIllustratedMap(s.x, s.z, w, h, s.y);
+          const p = worldToIllustratedMap(s.x, s.z, w, h, s.baseY);
           const sPulse = (Math.sin(now * 3.6 + idx * 0.9) + 1) * 0.5;
           drawMapDiamond(mapCtx, p.x, p.y, 8.5, 12.5, '#ffd666', 'rgba(255, 218, 102, 0.72)', sPulse);
         });

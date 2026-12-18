@@ -1,4 +1,5 @@
 'use strict';
+const picnicSite={x:-158,z:-132};
 let outerWindmillBlades = null;
 let hotSpringSteamTimer = 0;
 {
@@ -138,6 +139,8 @@ detailZone(wfX,wfZ,function*(root){
           const rad = 4.2 + Math.sqrt(f / 160) * 14.5;
           const fx = wfX + Math.cos(ang) * rad;
           const fz = wfZ + Math.sin(ang) * rad;
+          // Reserve the blanket and its alternate positions when furniture blocks the centre.
+          if (Math.hypot(Math.max(0,Math.abs(fx-picnicSite.x)-2),Math.max(0,Math.abs(fz-picnicSite.z)-1))<2.2) continue;
           const fy = treeGround(fx, fz);
           if (fy > 3.5 && !colliders.some(c=>Math.abs(c.x-fx)<8 && Math.abs(c.z-fz)<8 &&
              Math.hypot(c.x-fx,c.z-fz)<.38+(c.r||Math.hypot(c.hx,c.hz)))) {

@@ -14,9 +14,45 @@ function saveFarmProgress() {
 function saveUpgrades() {
         try { trialStorage.setItem(UPGRADE_KEY, JSON.stringify(v43Upgrades)); } catch (e) {}
       }
+// Save the current adventure separately from lifetime postcard milestones.
+// A deliberate replay can have no shards and still own the old keepsakes.
+let progressWarning=false;
+function warnProgress(){
+        if (progressWarning || !state.started) return;
+        progressWarning=true;
+        showToast('⚠️ 無法儲存進度，請檢查瀏覽器的儲存空間與權限。',3400);
+      }
+function restoreAdventure(d) {
+        const trip=d.adventure;
+        const ids=new Set(Array.isArray(trip?.shards) ? trip.shards : []);
+        // V6.10.38 saved the lighting ceremony, but no individual pickups.
+        const lit=trip ? trip.lit===true : d.post34?.marks?.lit===1;
+        state.shardsCollected=0;
+        for (const s of shards) {
+          s.collected=lit || ids.has(s.id);
+          s.group.visible=!s.collected;
+          if (s.collected) state.shardsCollected++;
+        }
+        state.lighthouseLit=state.victoryShown=audio.lighthouseLit=lit;
+        audio.shards=state.shardsCollected;
+        shardCountEl.textContent=`${state.shardsCollected}/${TOTAL_SHARDS}`;
+        for (const species of Object.keys(state.befriendedSpecies)) {
+          if (d.befriendedSpecies?.[species]===true) state.befriendedSpecies[species]=true;
+        }
+        if (Number.isSafeInteger(d.personalBuilds) && d.personalBuilds>=0) state.personalBuilds=d.personalBuilds;
+        if (d.wishes?.day===todayKeyStr) {
+          const {built,done}=d.wishes;
+          state.wishes.built=Number.isInteger(built) ? Math.max(0,Math.min(3,built)) : 0;
+          if (Array.isArray(done)) state.wishes.done=[...new Set(done)];
+        }
+      }
 function saveJournalProgress() {
         try {
           trialStorage.setItem(JOURNAL_SAVE_KEY, JSON.stringify({
+            adventure: { shards: shards.filter(s=>s.collected).map(s=>s.id), lit: state.lighthouseLit },
+            befriendedSpecies: state.befriendedSpecies,
+            personalBuilds: state.personalBuilds,
+            wishes: state.wishes,
             fishLog: state.fishLog,
             bottlesLog: state.bottlesLog,
             stampsLog: state.stampsLog,
@@ -49,13 +85,14 @@ function saveJournalProgress() {
             dailyChestDate: state.dailyChestDate
           }));
           return true;
-        } catch (e) { return false }
+        } catch (e) { warnProgress(); return false }
       }
 function loadJournalProgress() {
         try {
           const raw = trialStorage.getItem(JOURNAL_SAVE_KEY);
           if (!raw) return;
           const d = JSON.parse(raw);
+          restoreAdventure(d);
           if (d.fishLog) state.fishLog = d.fishLog;
           if (Array.isArray(d.bottlesLog)) state.bottlesLog = d.bottlesLog;
           if (d.stampsLog) state.stampsLog = Object.assign({ village: true }, d.stampsLog);
@@ -104,7 +141,7 @@ function saveBuilds() {
             rotY: Number(b.rotY.toFixed(2))
           }));
           trialStorage.setItem(BUILD_SAVE_KEY, JSON.stringify(data.concat(Villa.stash[0])));
-        } catch (e) {}
+        } catch (e) { warnProgress() }
       }
 function saveIndoorBuilds() {
         try {
@@ -116,7 +153,7 @@ function saveIndoorBuilds() {
             rotY: Number(b.rotY.toFixed(2))
           }));
           trialStorage.setItem(INDOOR_SAVE_KEY, JSON.stringify(data.concat(Villa.stash[1])));
-        } catch (e) {}
+        } catch (e) { warnProgress() }
       }
 function loadSavedBuilds() {
         // Map the original starter set by item, preserving the player's own layout.
@@ -171,4 +208,12 @@ function loadSavedBuilds() {
             saveIndoorBuilds();
           }
         } catch (e) {}
+        if (state.personalBuilds===null) {
+          // Old layouts have no provenance. Discount one of each starter type,
+          // including relocated starter furniture, without moving any furniture.
+          const freebies=new Set(starter.map(row=>row[0]));
+          const inside=indoorBuilds.concat(Villa.stash[1]);
+          const count=placedBuilds.length+Villa.stash[0].length+inside.filter(rec=>!freebies.delete(rec.type)).length;
+          state.personalBuilds=Math.max(count,state.post34?.marks?.build===1 ? 1 : 0);
+        }
       }
