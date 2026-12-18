@@ -1,0 +1,76 @@
+'use strict';
+// Table samples, the player's keepsakes and villa decorations share the same artwork.
+const MarketCraft=(()=>{
+  const {at,art,cream,blue,rose,wood,gold,honey,sin,cos,tau}=TideArt;
+  const patterns=new Map();
+  const menu=[
+    ['waffle',0,'鯨魚雞蛋糕',12,'food','鬆軟的小鯨魚，可以拿在手上或吃掉。'],
+    ['berry',0,'草莓糖葫蘆',18,'food','串著三顆新鮮草莓。吃完讓腳步輕快一陣子。'],
+    ['cotton',0,'星星棉花糖',24,'food','雲朵上藏了一顆甜甜的星星。'],
+    ['daisy',1,'晨露花冠',68,'hair','奶油色小花和嫩葉編成的花冠。'],
+    ['clip',1,'海棠髮夾',56,'hair','戴在耳邊的兩朵小海棠。'],
+    ['flowers',1,'給你的花束',20,'flower','拿著花走到島民身旁，可親手送給對方。'],
+    ['planter',1,'窗邊花盆',100,'home','放進別墅或前庭都能開花。']
+  ];
+  function mesh(id){
+    if(patterns.has(id))return patterns.get(id).clone();
+    const item=art('keepsake-'+id,({block,ball,ring,tube,line,bloom})=>{
+      const leaf=(x,y,z,s,c=0x78a962)=>ball(c,x,y,z,.034*s,.075*s,.022*s,.77);
+      const stick=()=>tube(honey,0,.072,0,.012,.32,.012,10);
+      if(id==='waffle'){
+        block(cream,0,.042,0,.20,.11,.09,.16);
+        ball(0xd58937,0,.132,0,.13,.083,.055);
+        ball(0xffc977,-.018,.12,.01,.116,.062,.051);
+        for(const s of [-1,1])ball(honey,.124+s*.027,.192,0,.024,.057,.02,s*-.61);
+        ball(0x703b2c,-.069,.146,.056,.009,.011,.008);
+        ball(honey,.02,.11,.062,.036,.022,.01,-.37);
+      }else if(id==='berry'){
+        stick();
+        for(let i=0;i<3;i++){
+          const y=.119+i*.105;
+          ball(0xdb3840,0,y,0,.055,.064,.054);
+          for(let j=0;j<7;j++)ball(cream,.051*sin(j*.9),y-.012+.016*(j%2),.051*cos(j*.9),.004,.008,.004);
+          for(let j=-1;j<=1;j++)ball(0x68a443,.024*j,y+.056,0,.014,.012,.036,.2*j);
+        }
+      }else if(id==='cotton'){
+        stick();
+        for(let i=0;i<6;i++)ball(i%2?0xffb8ca:0xffdae1,.071*sin(i*2.4),.22+i*.032,.062*cos(i*2.4),.107,.095,.106);
+        for(let i=0;i<5;i++)line(gold,0,.32,.167,.091*sin(i*tau/5),.32+.091*cos(i*tau/5),.166,.044,.014);
+      }else if(id==='daisy'||id==='clip'){
+        if(id==='daisy'){
+          ring(0x628a4c,0,0,0,.254,.014);
+          for(let i=0;i<16;i++){
+            const a=i*tau/16,x=.259*sin(a),z=.259*cos(a);
+            leaf(x,.021,z,.68);
+            for(let j=0;j<5;j++)ball(i%3===0?rose:cream,x+.025*cos(a)*sin(j*tau/5),.014+.025*cos(j*tau/5),z-.025*sin(a)*sin(j*tau/5),.02,.02,.02);
+            ball(gold,x*1.067,.017,z*1.067,.018,.019,.018);
+          }
+        }else{
+          leaf(-.155,.015,.175,.85);bloom(-.194,.03,.185,.061);bloom(-.222,-.035,.16,.044,cream);
+        }
+      }else if(id==='flowers'||id==='planter'){
+        const pot=id==='planter',base=pot?.21:0;
+        if(pot){
+          tube(0xe39a60,0,.126,0,.135,.26,.18);tube(cream,0,.24,0,.19,.041);
+          tube(wood,0,.267,0,.164,.011);bloom(0,.145,.164,.061,cream);
+        }else{
+          tube(0xffdfb2,0,.072,0,.026,.26,.129);
+          ring(rose,0,.017,0,.067,.014);
+          for(const s of [-1,1])ball(rose,s*.038,.02,.068,.042,.023,.015,s*.44);
+        }
+        for(let i=0;i<8;i++){
+          const x=.117*sin(i*2.39),z=.105*cos(i*2.39),y=base+.21+.036*(i%3);
+          line(0x548449,0,base+.022,0,x,y,z,.011);leaf(x,y-.068,z,.87);
+          bloom(x,y,z,.067,[cream,rose,0xf6b436,0xd188ab][i%4]);
+        }
+      }
+    });
+    patterns.set(id,item);return item.clone();
+  }
+  function home(id,parent){
+    const m=mesh(id);parent.add(m);
+    // Placed objects and construction ghosts are individually disposable.
+    parent.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=o.material.clone()}});
+  }
+  return {menu,mesh,home};
+})();

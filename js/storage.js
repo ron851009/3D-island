@@ -78,6 +78,7 @@ function saveJournalProgress() {
             trainRidden: state.trainRidden,
             photosTaken: state.photosTaken,
             animalsFed: state.animalsFed,
+            market:state.market,
             dishBag: state.dishBag,
             npcAffinity: state.npcAffinity,
             dishesCooked: state.dishesCooked,
@@ -124,6 +125,17 @@ function loadJournalProgress() {
           if (d.trainRidden) state.trainRidden = true;
           if (typeof d.photosTaken === 'number') state.photosTaken = d.photosTaken;
           if (typeof d.animalsFed === 'number') state.animalsFed = d.animalsFed;
+          if(d.market && typeof d.market==='object'){
+            const m=state.market;
+            for(const key of ['stock','work','stamps','family']){
+              const obj=d.market[key];
+              if(obj&&typeof obj==='object'&&!Array.isArray(obj))m[key]=obj;
+            }
+            for(const key of ['hand','hair']){
+              const v=d.market[key];
+              m[key]=m.stock[v]>0 && MarketCraft.menu.some(a=>a[0]===v && a[4]!=='home' && (a[4]==='hair')===(key==='hair'))?v:'';
+            }
+          }
           if (d.dishBag && typeof d.dishBag === 'object') state.dishBag = d.dishBag;
           if (d.npcAffinity && typeof d.npcAffinity === 'object') state.npcAffinity = d.npcAffinity;
           if (typeof d.dishesCooked === 'number') state.dishesCooked = d.dishesCooked;

@@ -101,7 +101,7 @@ function renderShop() {
                 saveJournalProgress();
                 showToast(`👗 已換上「${it.name}」！`, 2200);
               } else if (it.hatId) {
-                state.hatId = it.hatId;
+                {state.market.hair='';state.hatId=it.hatId;}
                 applyAppearance();
                 saveJournalProgress();
                 showToast(`👒 已戴上「${it.name}」！`, 2200);
@@ -125,7 +125,7 @@ function renderShop() {
               updateCoinUI();
               // Save purchases and their equipped slot in the same write.
               if (it.outfitId) state.outfitId = it.outfitId;
-              if (it.hatId) state.hatId = it.hatId;
+              if (it.hatId) {state.market.hair='';state.hatId=it.hatId;}
               saveJournalProgress();
               audio.playShardCollect(4);
               spawnBurst(state.pos.clone().add(new THREE.Vector3(0, 1.3, 0)), 0xffd166, 20, 4.8);
@@ -362,7 +362,8 @@ if (giftBtn) {
         giftBtn.addEventListener('click', () => {
           audio.init();
           if (state.nearestInteract && state.nearestInteract.type === 'npc' && state.nearestInteract.valid55()) {
-            giftDishToNPC(state.nearestInteract.npc);
+            if(state.market.hand==='flowers') DreamMarket.flower(state.nearestInteract.npc);
+            else giftDishToNPC(state.nearestInteract.npc);
           }
         });
       }
@@ -528,7 +529,7 @@ function renderMerchantModal() {
               applyAppearance();
               showToast(`🌅 已換上「${it.name}」！`, 2800);
             } else if (it.hatId) {
-              state.hatId = it.hatId;
+              {state.market.hair='';state.hatId=it.hatId;}
               applyAppearance();
               showToast(`👑 已戴上「${it.name}」！`, 2800);
             } else if (it.id === 'merch_feast') {
@@ -663,6 +664,7 @@ function teleportToSpot(name, x, z, fixedY, stampId) {
         if (state.ferrisRiding) state.ferrisRiding = false;
         if (state.trainRiding) state.trainRiding = false;
         if (state.balloonRiding) state.balloonRiding = false;
+        if(window.DreamMarket?.open)DreamMarket.close();
         if (state.sittingSpot) state.sittingSpot = null;
         if (state.sailing) state.sailing = false;
         if (state.fishingPhase !== 'idle') stopFishing(true);
@@ -1034,6 +1036,7 @@ petBtn.addEventListener('click', () => {
             state.emote=null;
             if(state.fishingPhase!=='idle')stopFishing(true);
           }
+          if(inter.type==='stall'){DreamMarket.bring(inter.shop);return}
           if(inter.type==='hideaway'){quietPlaces.visit(inter.place);return}
           if (inter.type === 'npc') {
             islandDay.release();

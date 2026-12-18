@@ -142,7 +142,8 @@ function createBuildMesh(type) {
         const g = new THREE.Group();
         const bldWood = new THREE.MeshStandardMaterial({ color: 0x9c6644, map: woodGrainTex, roughness: 0.84 });
         const bldStone = new THREE.MeshStandardMaterial({ color: 0x8d909b, map: terrainDetailTex, roughness: 0.9 });
-        if (type === 'lantern') {
+        if(MarketCraft.menu.some(it=>it[0]===type&&it[4]==='home'))MarketCraft.home(type,g);
+        else if (type === 'lantern') {
           const base = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.58, 0.28, 6), bldStone);
           base.position.y = 0.14;
           const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.1, 6), bldStone);
@@ -617,9 +618,8 @@ function spawnBuildRecord(rec, animatePop = true, isIndoor = false) {
 function renderBuildCatalog() {
         if (!bldItemsEl) return;
         bldItemsEl.innerHTML = '';
-        const list = state.inHouse
-          ? INDOOR_BUILD_CATALOG
-          : BUILD_CATALOG.filter((item) => !item.shopId || !!state.ownedShopItems[item.shopId]);
+        const list=(state.inHouse?INDOOR_BUILD_CATALOG:BUILD_CATALOG)
+          .filter(it=>it.market?state.market.stock[it.id]>0:!it.shopId||!!state.ownedShopItems[it.shopId]);
         if (!list.some((x) => x.id === state.selectedBuildId)) {
           state.selectedBuildId = list[0].id;
         }

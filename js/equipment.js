@@ -427,6 +427,7 @@ window.islandGear=(()=>{
       return
     }
     const oldTop=list.scrollTop;
+    if(slot.key==='hatId')state.market.hair='';
     state[slot.key]=pick===worn(slot)?slot.base:pick.id;
     if(state[slot.key]!==slot.base)islandPost.mark('dress');
     applyAppearance();

@@ -328,7 +328,7 @@ function renderJournal() {
                 window.islandGear.open(true,'hatId',h.id);
                 return;
               }
-              state.hatId = h.id;
+              state.market.hair='';state.hatId = h.id;
               if(h.id!=='none')islandPost.mark('dress');
               applyAppearance();
               saveJournalProgress();
@@ -491,3 +491,8 @@ const bldLocLabelEl = document.getElementById('bld-loc-label');
 let selectedBuildEntry = null;
 let buildMoveMode = false;
 let buildRotOffset = 0;
+
+for(const [id,,name,,kind] of MarketCraft.menu)if(kind==='home'){
+  const item={id,icon:'🎁',name,market:true};
+  INDOOR_BUILD_CATALOG.push(item);BUILD_CATALOG.push(item);
+}

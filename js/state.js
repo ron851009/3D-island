@@ -84,6 +84,7 @@ const state = {
         footprintTimer: 0,
         footprintSide: 1,
         windStreakTimer: 0,
+        market:{stock:{},work:{},stamps:{},family:{},hair:'',hand:''},
         dishBag: {},
         npcAffinity: {},
         dishesCooked: 0,

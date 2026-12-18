@@ -214,29 +214,6 @@ function ornamentSet(){
           for(const part of archG.children)registerVistaOccluder(part,false,.17);
           scene.add(archG);
 
-          [[100,-50,.76,coralMat],[108.6,-28.6,-3.08,tealMat]].forEach(([sx, sz, rotY, awnMat]) => {
-            const sy = getTerrainHeight(sx, sz);
-            const sg = new THREE.Group();
-            sg.position.set(sx, sy, sz);
-            sg.rotation.y = rotY;
-            const counter = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.05, 1.5), stallWood);
-            counter.position.y = 0.52;
-            const awning = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.22, 2.0), awnMat);
-            awning.position.set(0, 2.65, 0.1);
-            awning.rotation.x = 0.16;
-            const trim = new THREE.Mesh(new THREE.BoxGeometry(3.52, 0.14, 0.24), creamMat);
-            trim.position.set(0, 2.48, 1.02);
-            sg.add(counter, awning, trim);
-            [[-1.45, -0.6], [1.45, -0.6], [-1.45, 0.6], [1.45, 0.6]].forEach(([px, pz]) => {
-              const pMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.6, 6), stallWood);
-              pMesh.position.set(px, 1.3, pz);
-              sg.add(pMesh);
-            });
-            scene.add(sg);
-            villageFixture('stall',sg,{width:3.5,height:3.14,depth:2,y:-.12});
-            colliders.push({type:'box',x:sx,z:sz,hx:1.57,hz:.92,rot:rotY,h:3.05});
-          });
-
           addScenicBench(118,-34,1.1,'市集觀海席');
           restSpots[restSpots.length-1].label='🪑 坐看夢想市集的海景';
         }

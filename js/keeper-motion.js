@@ -318,5 +318,5 @@ function rigIslandVillager(parts,role='grandpa'){
     lantern.rotateX(.12*swing+.025*sin(2.34*time)+.06*inspect);
     lantern.rotateZ(.042*weight+.022*turn+.016*breath);
   }
-  return {mesh,headG:head,update,react};
+  return {mesh,headG:head,update,react,joints:byName};
 }

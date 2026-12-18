@@ -355,6 +355,9 @@ const islandTraveller=(()=>{
           const stroke=clamp(a.swimSpeed*.28);
           target.set(s*(.498+.178*cos(phase)),1.19+.444*sin(phase)*stroke,.11+.358*cos(phase)*stroke);
           reach(l,target,m.swim)
+        }else if(l===legs[1]&&window.DreamMarket?.holding){
+          const bite=sin(PI*DreamMarket.eating/1.4),take=sin(PI*DreamMarket.receiving/1.35);
+          reach(l,target.set(s*(.37-.27*bite),1.056+.235*bite+.087*take,.373+.148*take),1)
         }
       }
       palm(legs[1],palms.position);
@@ -541,7 +544,7 @@ const islandTraveller=(()=>{
       Object.assign(gp.bones,{head:head.b,neck:neck.b,spine2:chest.b});
       a.mesh.visible=false
     }
-    return {mesh:m,root,tick,mountRig};
+    return {mesh:m,root,tick,mountRig,palms};
   }
   if(renderer&&littleGirl){
     loadGlbSmart(new THREE.GLTFLoader(),'protagonist.glb',gltf=>{

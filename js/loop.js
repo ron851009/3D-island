@@ -227,6 +227,7 @@ function animate(now) {
           if (input.keys['KeyS'] || input.keys['ArrowDown']) moveY += 1;
           if (input.keys['KeyA'] || input.keys['ArrowLeft']) moveX -= 1;
           if (input.keys['KeyD'] || input.keys['ArrowRight']) moveX += 1;
+          if(DreamMarket.open)moveX=moveY=0;
 
           const mag = Math.hypot(moveX, moveY);
           if (mag > 1) {
@@ -1246,6 +1247,7 @@ function animate(now) {
         state.squashXZ += (1.0 - state.squashXZ) * Math.min(1, dt * 13);
         playerGroup.scale.set(state.squashXZ, state.squashY, state.squashXZ);
         if(state.started){VillaLife.tick(elapsed,dt);islandFamily.update(elapsed,dt);VillaLife.pose(elapsed,dt);familyRig.update(elapsed,dt)}
+        if(state.started)DreamMarket.tick(elapsed,dt);
         if(islandTraveller.live)islandTraveller.live.tick(elapsed,dt);
 
         // V28: Update Pooled Footprints, Glider Wind Streaks & Ambient Sunset Breeze Motes
@@ -2213,6 +2215,8 @@ function animate(now) {
           if(prompt)bestInteract=prompt;
         }
         if(!bestInteract&&!bestAnimal&&!requestedNPC)bestInteract=quietPlaces.prompt();
+        const bazaar=DreamMarket.prompt();
+        if(bazaar)bestInteract=bazaar;
         if(requestedNPC)bestInteract=requestedNPC;
         const uiAllowed = state.started && !document.body.classList.contains('photo-mode') && (!!currentView() || actionPromptEl.style.display !== 'block');
         const canPetWild = uiAllowed && bestAnimal && canPetHeight && animal55(bestAnimal) && !state.gliding && !state.inWater && !bestInteract && !state.sittingSpot && !state.sailing;
@@ -2282,7 +2286,8 @@ function animate(now) {
           showPetBtn = true;
         }
 
-        const showGiftBtn = !!(uiAllowed && state.nearestInteract && state.nearestInteract.type === 'npc' && getTotalDishesCount() > 0);
+        const showGiftBtn = !!(uiAllowed && state.nearestInteract && state.nearestInteract.type === 'npc' && (getTotalDishesCount()>0||state.market.hand==='flowers'));
+        if(showGiftBtn)hudText(giftBtn,state.market.hand==='flowers'?'💐 送花束':'🎁 送料理禮物');
         if (giftBtn) giftBtn.style.display = showGiftBtn ? 'inline-block' : 'none';
         const sidePrompt=(state.inHouse || (Math.abs(state.pos.x-Villa.X)<13 && state.pos.z>Villa.Z-39 && state.pos.z<Villa.Z+12)) && !state.sittingSpot && !state.sailing;
         if(petPromptEl.classList.contains('by-villa')!==sidePrompt)petPromptEl.classList.toggle('by-villa',sidePrompt);
