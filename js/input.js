@@ -369,11 +369,6 @@ document.getElementById('start-btn').addEventListener('click', () => {
           }
         })();
       });
-if(!audio.enabled)audioBtn.innerHTML='🔇<span>音效</span>';
-audioBtn.addEventListener('click', () => {
-        const on = audio.toggle();
-        audioBtn.innerHTML = `${on ? '🔊' : '🔇'}<span>音效</span>`;
-      });
 const photoFilterBtn = document.getElementById('photo-filter-btn');
 const photoFilters = [
         { name: '原色', css: 'none' },
@@ -408,12 +403,10 @@ const skyModes = [
         { id: 'night', icon: '🌌', label: '天色：璀璨星空' }
       ];
 let skyModeIdx = 0;
-qualityBtn.innerHTML = `${highQuality ? '✨' : '⚡'}<span>畫質</span>`;
 qualityBtn.addEventListener('click', () => {
         audio.init();
         highQuality = !highQuality;
         try{trialStorage.setItem(qualityKey,highQuality?'high':'smooth')}catch(_){}
-        qualityBtn.innerHTML = `${highQuality ? '✨' : '⚡'}<span>畫質</span>`;
         applyQualitySetting();
         showToast(highQuality ? '畫質：精緻高解析（適合平板／旗艦機）' : '畫質：流暢省電模式', 2200);
       });
@@ -422,7 +415,6 @@ skyBtn.addEventListener('click', () => {
         skyModeIdx = (skyModeIdx + 1) % skyModes.length;
         const m = skyModes[skyModeIdx];
         state.skyMode = m.id;
-        skyBtn.innerHTML = `${m.icon}<span>天色</span>`;
         showToast(m.label, 2000);
       });
 const weatherBtn = document.getElementById('weather-btn');
@@ -439,7 +431,6 @@ function cycleWeather() {
         const w = weatherModes[weatherIdx];
         state.weatherMode = w.id;
         if(w.id==='meteor'||w.id==='rain')islandPost.mark(w.id);
-        weatherBtn.innerHTML = `${w.icon}<span>天氣</span>`;
         showToast(w.label, 2400);
       }
 weatherBtn.addEventListener('click', cycleWeather);

@@ -1034,6 +1034,7 @@ const menuDropdownEl = document.getElementById('menu-dropdown');
 const menuDropdownWrapEl = document.getElementById('menu-dropdown-wrap');
 function closeMenuDropdown() {
         if (!menuDropdownEl || !menuToggleBtn) return;
+        if(menuDropdownEl.classList.contains('open'))window.islandQuick?.hide();
         menuDropdownEl.classList.remove('open');
         menuToggleBtn.classList.remove('open');
         menuToggleBtn.setAttribute('aria-expanded', 'false');
@@ -1041,13 +1042,14 @@ function closeMenuDropdown() {
 if (menuToggleBtn && menuDropdownEl) {
         menuToggleBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const willOpen = !menuDropdownEl.classList.contains('open');
-          menuDropdownEl.classList.toggle('open', willOpen);
-          menuToggleBtn.classList.toggle('open', willOpen);
-          menuToggleBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+          if(menuDropdownEl.classList.contains('open')){closeMenuDropdown();return}
+          menuDropdownEl.classList.add('open');
+          menuToggleBtn.classList.add('open');
+          menuToggleBtn.setAttribute('aria-expanded','true');
+          window.islandQuick?.show();
         });
         // Auto-close dropdown after launching a modal or mode button
-        ['shop-btn', 'build-btn', 'journal-btn', 'photo-btn'].forEach((bid) => {
+        ['shop-btn', 'build-btn', 'journal-btn', 'photo-btn', 'map-btn'].forEach((bid) => {
           const b = document.getElementById(bid);
           if (b) b.addEventListener('click', () => closeMenuDropdown());
         });

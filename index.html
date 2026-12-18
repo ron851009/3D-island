@@ -6,14 +6,14 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夕陽燈塔島 V6.10.35 — 3D 島嶼探索遊戲</title>
+  <title>夕陽燈塔島 V6.10.36 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夕陽燈塔島" />
 <link rel="manifest" href="./island.webmanifest?v=622">
 <script defer src="./js/cache.js?v=8fe3ee5d59fa"></script>
-<link rel="stylesheet" href="./island.css?v=249748bb272f">
-<link rel="stylesheet" href="./perf.css?v=8076e8bcf9ae">
+<link rel="stylesheet" href="./island.css?v=992a7050bc41">
+<link rel="stylesheet" href="./perf.css?v=8f45f0a7dfeb">
 <link rel="stylesheet" href="./fete.css?v=83071a1e943f">
 <link rel="stylesheet" href="./post.css?v=cf9de6c3d94e">
   <meta name="theme-color" content="#1a1528">
@@ -23,8 +23,8 @@
 
 <script defer src="./js/assets.js?v=8d969ce334bd"></script>
 <script defer src="./js/storage.js?v=ac6be1379c02"></script>
-<script defer src="./js/soundscape.js?v=8a25e28c24e1"></script>
-<script defer src="./js/audio.js?v=673b101f43b9"></script>
+<script defer src="./js/soundscape.js?v=757af87873aa"></script>
+<script defer src="./js/audio.js?v=732720e74089"></script>
 <script defer src="./js/terrain.js?v=39c4e8b161e3"></script>
 <script defer src="./js/water.js?v=86dfe0924dc6"></script>
 <script defer src="./js/scene.js?v=3a3569780900"></script>
@@ -47,13 +47,13 @@
 <script defer src="./js/family-motion.js?v=19e925388784"></script>
 <script defer src="./js/character.js?v=fc3a8d26f760"></script>
 <script defer src="./js/state.js?v=5b71ab6fd25a"></script>
-<script defer src="./js/input.js?v=28f72afa0ff2"></script>
+<script defer src="./js/input.js?v=7e6cb6723660"></script>
 <script defer src="./js/journal.js?v=01830d2a4e2e"></script>
-<script defer src="./js/housing.js?v=0cafae70497d"></script>
+<script defer src="./js/housing.js?v=601ce25c35b3"></script>
 <script defer src="./js/villa.js?v=3c332ebf242b"></script>
 <script defer src="./js/ui.js?v=a4cb1a41591b"></script>
 <script defer src="./js/map.js?v=f0b8df7eb65a"></script>
-<script defer src="./js/sky.js?v=e932d1e46308"></script>
+<script defer src="./js/sky.js?v=1a238f4c5bac"></script>
 <script defer src="./js/gardens.js?v=2862093b7bea"></script>
 <script defer src="./js/deer.js?v=86ecbf6d11db"></script>
 <script defer src="./js/pasture.js?v=0032408b19e0"></script>
@@ -62,12 +62,12 @@
 <script defer src="./js/marine.js?v=9c4514d68aff"></script>
 <script defer src="./js/animal-rigs.js?v=d48556d882de"></script>
 <script defer src="./js/animals.js?v=bb7bb1c1fe25"></script>
-<script defer src="./js/power.js?v=7136b649d054"></script>
+<script defer src="./js/power.js?v=2fc17be522e6"></script>
 <script defer src="./js/loop.js?v=b6c4c06c37c0"></script>
 <script defer src="./js/physics.js?v=331f2925abda"></script>
 <script defer src="./js/camera.js?v=44877915d100"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=d3b1b9d61e76"></script>
+<script defer src="./js/perf.js?v=21deeb95eaaa"></script>
 <script defer src="./js/visibility.js?v=3583e8eaa384"></script>
 <script defer src="./js/villa-art.js?v=02eb5f90fa01"></script>
 <script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=bb331f15dfb4"></script>
@@ -80,11 +80,12 @@
 <script defer src="./js/footpaths.js?v=5558f95d157c"></script>
 <script defer src="./js/hideaways.js?v=5957b72029e8"></script>
 <script defer src="./js/postcards.js?v=ee90494cb79d"></script>
-<script defer src="./js/commissions.js?v=37cf4401fc73"></script>
+<script defer src="./js/commissions.js?v=e215cbb014a0"></script>
 <script defer src="./js/fete-art.js?v=017bc5c30a28"></script>
 <script defer src="./js/fete.js?v=094599ac1221"></script>
 <script defer src="./js/post-office.js?v=adf280b7da97"></script>
-<script defer src="./js/debug.js?v=068055cf0cb8"></script>
+<script defer src="./js/debug.js?v=161001ebb7f5"></script>
+<script defer src="./js/quick-menu.js?v=5729ff1a548a"></script>
 </head>
 <body>
   <div id="game-container">
@@ -198,25 +199,50 @@
         </div>
 
         <div class="menu-dropdown-wrap" id="menu-dropdown-wrap">
-          <button id="menu-toggle-btn" type="button" title="功能選單" aria-label="展開或收合功能選單" aria-expanded="false">
+          <button id="menu-toggle-btn" type="button" title="功能選單" aria-label="功能選單" aria-controls="menu-dropdown" aria-expanded="false">
             <span class="menu-bars">☰</span><span class="menu-caret">▾</span>
           </button>
 
-          <div class="menu-dropdown" id="menu-dropdown" role="menu" aria-label="遊戲功能選單">
-            <button id="gear-btn" class="menu-tile" type="button" aria-label="開啟旅人裝備欄" aria-controls="gear-modal" aria-haspopup="dialog">🎒<span>裝備</span></button>
-            <button id="shop-btn" class="menu-tile" type="button" title="海濱貝殼小店" aria-label="開啟海濱貝殼小店">🛍️<span>商店</span></button>
-            <button id="build-btn" class="menu-tile" type="button" title="海灣家園自由佈置" aria-label="開啟自由佈置模式">🔨<span>佈置</span></button>
-            <button id="fete-btn" class="menu-tile" type="button" aria-haspopup="dialog" aria-controls="fete-book">🎐<span>島上活動</span></button>
-            <button id="post-btn" class="menu-tile" type="button" aria-haspopup="dialog" aria-controls="post-sheet" aria-label="開啟島民委託板">📌<span>委託板</span></button>
-            <button id="journal-btn" class="menu-tile" type="button" title="探險手冊・圖鑑・點歌盒" aria-label="開啟探險手冊">📖<span>圖鑑</span></button>
-            <button id="weather-btn" class="menu-tile" type="button" title="切換島嶼天氣" aria-label="切換天氣">☀️<span>天氣</span></button>
-            <button id="sky-btn" class="menu-tile" type="button" title="切換日夜天色" aria-label="切換日夜天色">🌅<span>天色</span></button>
-            <button id="quality-btn" class="menu-tile" type="button" title="切換畫質（流暢／精緻）" aria-label="切換畫質">✨<span>畫質</span></button>
-            <button id="photo-btn" class="menu-tile" type="button" title="拍照模式" aria-label="切換拍照模式">📷<span>拍照</span></button>
-            <button id="audio-btn" class="menu-tile" type="button" title="音樂音效開關" aria-label="切換音效">🔊<span>音效</span></button>
-            <button id="power-btn" type="button" class="menu-tile" aria-label="切換節能模式">🌿<span>自動</span></button>
-            <button id="debug-vis-btn" class="menu-tile" type="button" title="碰撞與定位除錯顯示 (F9)" aria-label="切換碰撞除錯顯示">🛠️<span>除錯</span></button>
-            <button id="perf-btn" class="menu-tile" type="button" aria-haspopup="dialog" aria-controls="perf-panel">📊<span>效能</span></button>
+          <div class="menu-dropdown" id="menu-dropdown" role="region" aria-label="小島選單">
+            <div id="menu-tabs" role="tablist" aria-label="功能分類">
+              <button type="button" role="tab" id="tab-play" aria-controls="menu-play" aria-selected="true" tabindex="0">探索</button>
+              <button type="button" role="tab" id="tab-life" aria-controls="menu-life" aria-selected="false" tabindex="-1">生活</button>
+              <button type="button" role="tab" id="tab-setup" aria-controls="menu-setup" aria-selected="false" tabindex="-1">設定</button>
+            </div>
+            <div id="menu-play" class="mn-grid" role="tabpanel" aria-labelledby="tab-play">
+              <button type="button" class="menu-tile" id="post-btn" aria-haspopup="dialog" aria-controls="post-sheet"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 20V4h14v16M3 20h18M9 9h6m-6 4h4M12 4V2"/></svg><span>委託板</span></button>
+              <button type="button" class="menu-tile" id="fete-btn" aria-haspopup="dialog" aria-controls="fete-book"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 4c6 3 12 3 18 0M5 5l1 7 4-5m4 0 4 5 1-7M4 18c5-3 11 3 16 0M12 12v4m-2-2h4"/></svg><span>島上活動</span></button>
+              <button type="button" class="menu-tile" id="journal-btn"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14M6 9h2m8 0h2"/></svg><span>旅人手冊</span></button>
+              <button type="button" class="menu-tile" id="photo-btn"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></svg><span>拍照模式</span></button>
+            </div>
+            <div id="menu-life" class="mn-grid" role="tabpanel" aria-labelledby="tab-life" hidden>
+              <button type="button" class="menu-tile" id="gear-btn" aria-controls="gear-modal" aria-haspopup="dialog"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 21V10a7 7 0 0 1 14 0v11ZM9 4V3q0-2 3-2t3 2v1M8 21v-8h8v8m-8-5h8M5 12H3v7h2m14-7h2v7h-2"/></svg><span>裝備欄</span></button>
+              <button type="button" class="menu-tile" id="shop-btn"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 4h14l3 6a3.33 3.33 0 0 1-6.66 0 3.34 3.34 0 0 1-6.68 0A3.33 3.33 0 0 1 2 10ZM4 14v6h16v-6M10 20v-5h4v5"/></svg><span>貝殼商店</span></button>
+              <button type="button" class="menu-tile" id="build-btn"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M2 11 12 3l10 8M5 10v11h14V10m-10 11v-7h6v7"/></svg><span>家園佈置</span></button>
+              <button type="button" class="menu-tile" id="album-btn" aria-haspopup="dialog" aria-controls="fete-book"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-4 3 2 4-5 5 6"/></svg><span>回憶相簿</span></button>
+            </div>
+            <div id="menu-setup" class="mn-grid" role="tabpanel" aria-labelledby="tab-setup" hidden>
+              <button type="button" class="menu-tile" id="weather-btn"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M8 19a4 4 0 1 1 1-8 5 5 0 0 1 10 1 3.5 3.5 0 1 1 0 7ZM4 9a4 4 0 0 1 6-4M6 3V2M2 5l1 1m10-2 1-2"/></svg><span>天氣<small id="menu-weather-state">晴朗</small></span></button>
+              <button type="button" class="menu-tile" id="sky-btn"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M2 16h20M5 20h14M6 16a6 6 0 0 1 12 0M12 3v3M3 7l2 2m16-2-2 2"/></svg><span>天色<small id="menu-sky-state">自動</small></span></button>
+              <button type="button" class="menu-tile" id="quality-btn"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m10 3 2 7 6 2-6 2-2 7-2-7-6-2 6-2ZM19 2v6m-3-3h6m-3 11v4m-2-2h4"/></svg><span>畫質<small id="menu-quality-state">流暢</small></span></button>
+              <button type="button" class="menu-tile" id="power-btn" title="切換節能模式"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M20 3C13 7 3 3 4 14a7 7 0 0 0 8 6C22 18 20 8 20 3ZM3 22l12-12"/></svg><span>節能<small id="menu-power-state">自動</small></span></button>
+              <button type="button" class="menu-tile" id="volume-btn" aria-controls="menu-volume" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg><span>音效<small id="menu-volume-state">開啟</small></span></button>
+              <button type="button" class="menu-tile" id="tools-btn" aria-controls="menu-tools" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg><span>進階設定</span></button>
+            </div>
+            <section id="menu-tools" aria-label="進階設定" hidden>
+              <div class="mn-head"><button type="button" id="menu-tools-back" class="mn-back" aria-label="返回設定"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg>設定</button><strong>進階設定</strong></div>
+              <div class="mn-grid">
+              <button type="button" class="menu-tile" id="perf-btn" aria-haspopup="dialog" aria-controls="perf-panel"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 20h17M5 16v-4m5 4V8m5 8v-6m5 6V4"/></svg><span>效能監測</span></button>
+              <button type="button" class="menu-tile" id="debug-vis-btn" aria-pressed="false" title="切換碰撞與定位顯示（F9）"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12L3 7m9 5 9-5"/></svg><span>碰撞除錯<small id="menu-debug-vis-state">關閉</small></span></button>
+              </div>
+            </section>
+            <section id="menu-volume" aria-label="音效調整" hidden>
+              <div class="mn-head"><button type="button" id="menu-volume-back" class="mn-back" aria-label="返回設定"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg>設定</button><button type="button" id="mix-reset" aria-label="還原四項預設音量">還原</button><button type="button" id="audio-btn" role="switch" aria-checked="true" aria-label="全部聲音"><span id="mix-master">聲音</span><i aria-hidden="true"></i></button></div>
+              <div class="mn-level"><label for="mix-music">背景音樂</label><input id="mix-music" type="range" min="0" max="100" step="1" value="100"><span id="mix-music-value" aria-hidden="true">100%</span></div>
+              <div class="mn-level"><label for="mix-ambience">環境音</label><input id="mix-ambience" type="range" min="0" max="100" step="1" value="100"><span id="mix-ambience-value" aria-hidden="true">100%</span></div>
+              <div class="mn-level"><label for="mix-steps">腳步聲</label><input id="mix-steps" type="range" min="0" max="100" step="1" value="100"><span id="mix-steps-value" aria-hidden="true">100%</span></div>
+              <div class="mn-level"><label for="mix-effects">互動音效</label><input id="mix-effects" type="range" min="0" max="100" step="1" value="100"><span id="mix-effects-value" aria-hidden="true">100%</span></div>
+            </section>
           </div>
 
           <div class="compass-wrap" id="compass-wrap">

@@ -1919,69 +1919,6 @@
     }
     #menu-toggle-btn.open .menu-caret { transform: rotate(180deg); }
 
-    .menu-dropdown {
-      position: absolute !important;
-      top: 42px;
-      right: 0;
-      box-sizing: border-box !important;
-      width: 204px !important;
-      min-width: 204px !important;
-      max-width: calc(100vw - 28px) !important;
-      margin: 0 !important;
-      display: none !important;
-      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-      justify-content: stretch !important;
-      align-items: stretch !important;
-      gap: 8px !important;
-      padding: 10px !important;
-      border-radius: 18px;
-      background: linear-gradient(165deg, rgba(32, 24, 46, 0.94), rgba(20, 16, 32, 0.96));
-      border: 1px solid rgba(255, 222, 168, 0.34);
-      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.52);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      z-index: 42;
-      animation: menuPopIn 0.16s ease-out;
-    }
-    .menu-dropdown.open {
-      display: grid !important;
-    }
-    @keyframes menuPopIn {
-      from { opacity: 0; transform: translateY(-6px) scale(0.96); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .menu-tile {
-      width: 100%;
-      min-width: 0;
-      box-sizing: border-box;
-      height: 38px;
-      border-radius: 11px;
-      border: 1px solid rgba(255, 224, 178, 0.16);
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff6ea;
-      font-size: 13px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      cursor: pointer;
-      padding: 0 8px;
-      white-space: nowrap;
-      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
-    }
-    .menu-tile:hover {
-      background: rgba(255, 215, 145, 0.18);
-      border-color: rgba(255, 215, 145, 0.38);
-    }
-    .menu-tile:active { transform: scale(0.95); }
-    .menu-tile.active {
-      background: linear-gradient(135deg, #ffd166, #f48c06);
-      color: #24130a;
-      border-color: #fff0c2;
-    }
-    .menu-tile span { font-size: 12px; letter-spacing: 0.2px; }
-
     /* Compact Circular Compass Dial aligned right below 56px dropdown button */
     .compass-wrap {
       position: static !important;
@@ -2121,7 +2058,6 @@
         right: max(18px, var(--island-right,env(safe-area-inset-right))) !important;
       }
       #menu-toggle-btn { width: 60px; height: 38px; font-size: 15px; }
-      .menu-dropdown { top: 45px; width: 212px !important; }
       .compass-dial { width: 58px; height: 58px; }
       #wish-card {
         top: max(60px, calc(var(--island-top,env(safe-area-inset-top)) + 54px)) !important;
@@ -2140,7 +2076,6 @@
       }
       .compass-dial { width: 50px; height: 50px; }
       #menu-toggle-btn { width: 52px; height: 32px; }
-      .menu-dropdown { top: 38px; }
       #toast {
         top: max(112px, calc(var(--island-top,env(safe-area-inset-top)) + 106px)) !important;
         font-size: 13px !important;
@@ -2827,11 +2762,6 @@ body:is(.photo-mode,.cinematic,.build-mode) :is(#family-dock,#family-invite) { d
 .photo-mode #island-aside, .immersed #island-aside, #island-aside[hidden] { display: none }
 
 /* V6.10.30 • 旅人裝備。預覽區透出同一張遊戲畫布，只有清單可捲動。 */
-.menu-dropdown {
-  max-height:calc(100vh - 84px - var(--island-top,env(safe-area-inset-top,0px)));
-  max-height:calc(100dvh - 84px - var(--island-top,env(safe-area-inset-top,0px)) - var(--island-bottom,env(safe-area-inset-bottom,0px)));
-  overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain;
-}
 .gear-link {
   display:block; width:100%; padding:12px 8px; border-radius:14px;
   color:#493120; background:linear-gradient(140deg,#ffecb9,#fbb173);
@@ -2983,4 +2913,118 @@ body.gear-up #view-fade { visibility:hidden !important; }
 }
 @media (max-height:485px), (orientation:portrait) {
   #gear-hint { left:8px; transform:none; bottom:7px; }
+}
+
+/* A single right-hand panel, including the mixer. No extra scene, HUD
+   polling or live blur under the controls. Leave the game canvas untouched. */
+#menu-dropdown {
+  --gold:#ffcf8a; --edge:rgba(255,221,166,.22);
+  --safe-w:calc(100vw - 42px - var(--island-left,env(safe-area-inset-left,0px)) - var(--island-right,env(safe-area-inset-right,0px)));
+  --pads:calc(82px + var(--island-top,env(safe-area-inset-top,0px)) + var(--island-bottom,env(safe-area-inset-bottom,0px)));
+  position:absolute;right:0;top:44px;z-index:42;display:none;
+  width: min(292px,var(--safe-w));max-height:calc(100vh - var(--pads));max-height:calc(100dvh - var(--pads));
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+  padding:10px;border-radius:20px;border:1px solid #f4ca8970;
+  background:linear-gradient(148deg,#413044fa,#211b32fa 68%);color:#fff4df;
+  box-shadow:0 12px 35px #130d247d,inset 0 1px #ffedbb1a;
+  font-size:14px;font-weight:650;line-height:1.28;letter-spacing:.01em;
+  text-align:left;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#bfa07e transparent;
+}
+#menu-dropdown.open{display:block}
+#menu-dropdown [hidden]{display:none!important}
+#menu-dropdown button{
+  display:flex;align-items:center;justify-content:center;cursor:pointer;min-height:44px;
+  color:inherit;background:none;font:inherit;letter-spacing:inherit;white-space:nowrap;
+  min-width:0;border:1px solid transparent;border-radius:12px;touch-action:manipulation;
+}
+#menu-dropdown svg{width:21px;height:21px;flex:none;fill:none;stroke:var(--gold);stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+#menu-dropdown button:active{background-color:#f9c78026}
+#menu-dropdown :focus-visible{outline:2px solid #ffe4af;outline-offset:-3px}
+#menu-tabs,.mn-head{
+  display:flex;align-items:center;gap:4px;margin-bottom:9px;padding:3px;
+  background:#171225bf;border-radius:15px;color:#e9d8c8;
+}
+#menu-tabs button{position:relative;flex:1;font-weight:700}
+#menu-tabs button[aria-selected=true]{
+  background:linear-gradient(150deg,#ffe29d,#f6a45e);color:#41230f;
+  box-shadow:0 1px 5px #160e2699,inset 0 1px #ffe4b7;
+}
+.mn-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#menu-dropdown .menu-tile{
+  position:relative;min-height:58px;gap:9px;background:#fff4e510;
+  border-color:var(--edge);font-weight:650;
+}
+#menu-dropdown .menu-tile:active,#menu-dropdown .menu-tile[aria-pressed=true],#menu-dropdown .menu-tile.active{background:#b562394d;border-color:#ffcf89}
+#menu-dropdown .menu-tile span{display:block;line-height:1.25}
+#menu-dropdown .menu-tile small{
+  display:block;color:#f1cfaa;margin-top:3px;font-size:12.5px;font-weight:500;
+}
+#menu-setup .menu-tile,#menu-tools .menu-tile{justify-content:flex-start;padding:5px 0 5px 13px;text-align:left}
+#menu-toggle-btn{position:relative}
+#menu-dropdown-wrap.mn-open{z-index:140}
+/* Leave the compass in place while enlarging the thumb target. */
+#menu-toggle-btn::before{content:"";position:absolute;inset:-7px 0}
+.mn-ready #post-btn::after,.mn-ready #menu-toggle-btn:not(.open)::after,.mn-ready #tab-play[aria-selected=false]::after{
+  content:"";display:block;position:absolute;top:6px;right:6px;width:8px;height:8px;
+  background:#ff685d;box-shadow:0 0 0 1px #ffe2c3,0 1px 5px #542329;border-radius:50%;pointer-events:none;
+}
+.mn-ready #menu-toggle-btn:not(.open)::after{top:1px;right:1px}
+.mn-head{justify-content:space-between;margin:0 0 4px;padding:0 2px 5px;background:none;border-radius:0;border-bottom:1px solid var(--edge)}
+#menu-tools .mn-head{justify-content:flex-start;gap:20px;margin-bottom:9px}
+#menu-dropdown .mn-back{padding-right:7px;gap:1px;color:var(--gold)}
+#menu-dropdown .mn-back svg{width:18px;stroke-width:2.3}
+#menu-dropdown #mix-reset{min-width:48px;font-size:13px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ede1dd61}
+#menu-dropdown #audio-btn{padding:0 1px 0 5px;gap:6px}
+#audio-btn i{display:block;position:relative;border-radius:17px;width:39px;height:23px;background:#716779}
+#audio-btn i::before{content:"";position:absolute;top:3px;left:3px;background:#fff9ea;border-radius:50%;width:17px;height:17px}
+#audio-btn[aria-checked=true] i{background:#f4af68}
+#audio-btn[aria-checked=true] i::before{left:19px;background:#482a25}
+.mn-level{
+  display:grid;align-items:center;grid-template-columns:4.2em minmax(0,1fr) 3.3em;
+  column-gap:6px;min-height:46px;padding:0 3px;font-size:14px;
+}
+.mn-level span{color:var(--gold);font-variant-numeric:tabular-nums;font-size:13.5px;text-align:right}
+.mn-level input{
+  --value:100%;appearance:none;-webkit-appearance:none;display:block;
+  background:none;cursor:pointer;min-width:0;width:100%;height:46px;touch-action:none;
+}
+.mn-level input::-webkit-slider-runnable-track{
+  height:6px;border-radius:5px;background:linear-gradient(to right,#ffce84 var(--value),#746176 var(--value));
+}
+.mn-level input::-moz-range-track{
+  height:6px;border-radius:5px;background:linear-gradient(to right,#ffce84 var(--value),#746176 var(--value));
+}
+.mn-level input::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;border-radius:50%;width:23px;height:23px;
+  margin-top:-8.5px;border:2px solid #ffcc81;background:#fff5dd;box-shadow:0 2px 5px #210d2077;
+}
+.mn-level input::-moz-range-thumb{
+  border-radius:50%;width:19px;height:19px;border:2px solid #ffcc81;background:#fff5dd;
+}
+@media(hover:hover){
+  #menu-dropdown .menu-tile:hover,#menu-tabs button[aria-selected=false]:hover{background-color:#f7c79122;border-color:#ffca82a1}
+}
+@media(max-height:420px){
+  #menu-dropdown{top:42px;padding:8px;--pads:calc(70px + var(--island-top,env(safe-area-inset-top,0px)) + var(--island-bottom,env(safe-area-inset-bottom,0px)))}
+  #menu-dropdown .menu-tile{min-height:51px}
+  .mn-grid{gap:6px}
+  .mn-level,.mn-level input{min-height:44px;height:44px}
+  #menu-tabs{margin-bottom:7px}
+}
+@media(orientation:landscape) and (max-width:735px){
+  #menu-dropdown{width:min(260px,var(--safe-w))}
+  #menu-dropdown .menu-tile{gap:6px}
+  #menu-setup .menu-tile,#menu-tools .menu-tile{padding-left:8px}
+}
+@media(max-height:335px){
+  #menu-dropdown{top:38px;padding:6px}
+  #menu-dropdown .menu-tile{min-height:46px}
+  #menu-tabs,.mn-head{margin-bottom:4px;padding:0 1px 2px}
+  .mn-grid{gap:4px}
+}
+
+@media(orientation:landscape) and (max-width:615px){
+  #menu-dropdown{width:min(240px,var(--safe-w))}
+  #menu-dropdown .menu-tile{font-size:13.5px}
+  .mn-level{column-gap:4px;padding:0 1px;grid-template-columns:4.2em minmax(0,1fr) 2.9em}
 }

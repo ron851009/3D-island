@@ -6,7 +6,7 @@ const islandPower=(()=>{
   const mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches;
   const key='island-power-v1', period=1000/30;
   const modes=['auto','cool','native'];
-  const titles=['自動','省電','原速'],icons=['🌿','🔋','⚡'];
+  const titles=['自動','省電','原速'];
   const tips=[mobile?'自動節能 · 靜止 4 秒後以 30 FPS 顯示，操作即恢復原速':'自動節能 · 電腦保留原速',
     '省電 · 遊戲上限 30 FPS，畫質不變','原速 · 依裝置更新率顯示'];
   let index=0,lastAction=-Infinity,deadline=0,away=false,paused=false,wasStarted=false;
@@ -15,7 +15,7 @@ const islandPower=(()=>{
   // 30 fps setting during a drag or pinch.
   function wake(){lastAction=performance.now();if(index!==1)deadline=0}
   function label(){
-    button.innerHTML=icons[index]+'<span>'+titles[index]+'</span>';
+    document.getElementById('menu-power-state').textContent=titles[index];
     button.title=tips[index];
     button.setAttribute('aria-label',tips[index]+'。點按切換至'+titles[(index+1)%3])
   }
@@ -23,7 +23,7 @@ const islandPower=(()=>{
   button.addEventListener('click',()=>{
     index=(index+1)%3;
     try{trialStorage.setItem(key,modes[index])}catch{}
-    label();deadline=0;wake();closeMenuDropdown();showToast(tips[index],2600)
+    label();deadline=0;wake();showToast(tips[index],2600)
   });
   window.addEventListener('pagehide',()=>{away=paused=true});
   window.addEventListener('pageshow',()=>{away=false;wake()});

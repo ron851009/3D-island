@@ -106,7 +106,10 @@ function setDebugVisMode(on) {
         if (debugVisEnabled) buildDebugVisualizer();
         if (debugVisGroup) debugVisGroup.visible = debugVisEnabled;
         if (debugVisHudEl) debugVisHudEl.style.display = debugVisEnabled ? 'block' : 'none';
-        if (debugVisBtnEl) debugVisBtnEl.style.borderColor = debugVisEnabled ? '#38ff7a' : '';
+        if(debugVisBtnEl){
+          debugVisBtnEl.setAttribute('aria-pressed',String(debugVisEnabled));
+          document.getElementById('menu-debug-vis-state').textContent=debugVisEnabled?'開啟':'關閉';
+        }
         showToast(debugVisEnabled ? '🛠️ 已開啟碰撞與定位除錯顯示 (F9 關閉)' : '🛠️ 已關閉除錯顯示', 2000);
       }
 if (debugVisBtnEl) {

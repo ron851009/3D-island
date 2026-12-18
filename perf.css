@@ -110,7 +110,6 @@
   #perf-scroll { padding-inline: 10px }
 }
 @media (max-height: 360px) {
-  #menu-dropdown.open { max-height: calc(100dvh - 66px); overflow-y: auto; touch-action: pan-y }
   #perf-panel header, #perf-panel footer { padding-block: 4px }
 }
 @media (min-width: 700px) and (max-height: 560px) {

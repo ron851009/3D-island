@@ -102,13 +102,29 @@ const islandPost=window.islandPost=(()=>{
   const needsKey=k=>k==='captain'&&!state.hasRustyKey&&!state.chestOpened;
   // Any ready letter beats an unfinished starter. Keep the captain's
   // original key hand-off available even with a full board.
+  const postButton=document.getElementById('post-btn');
+  let hasReady=null,watchFirst=false;
   function sync(){
     signals.clear();
+    let readyAny=false;
+    watchFirst=false;
+    for(const starter of first){
+      if(state.questState[starter.id]!=='active')continue;
+      watchFirst=true;
+      if(status(starter)==='ready')readyAny=true;
+    }
     for(const q of jobs){
       if(data.jobs[q.id]!=='active')continue;
       const prior=signals.get(q.who),ready=status(q)==='ready';
+      if(ready)readyAny=true;
       if(!prior||(+ready*2+Number(isFocused(q)))>prior.rank)
         signals.set(q.who,{q,rank:+ready*2+Number(isFocused(q)),ready});
+    }
+    if(readyAny!==hasReady){
+      hasReady=readyAny;
+      postButton.setAttribute('aria-label',hasReady?'委託板，有委託可回報':'委託板');
+      menuToggleBtn.setAttribute('aria-label',hasReady?'功能選單，有委託可回報':'功能選單');
+      menuDropdownWrapEl.classList.toggle('mn-ready',hasReady);
     }
     const q=pin();
     let text='';
@@ -140,7 +156,7 @@ const islandPost=window.islandPost=(()=>{
     if(!state.started)return;
     if(!marks.night&&state.currentSkyMix>.78)mark('night');
     if(!marks.wish&&completedWishes.size)mark('wish');
-    if(signals.size||data.pin)sync();
+    if(signals.size||watchFirst||data.pin)sync();
   }
   function track(id){
     const q=cards.get(id);

@@ -29,6 +29,9 @@ const ISLAND_CUES={
   creak:[18.073,0.69],
   burner:[18.838,1.222]
 };
+// Only playback routing changes. Preserve cue gains, pitch and voice limits.
+const footCues=new Set(['sand','grass','board','room','stone','wet','paw']);
+const weatherCues=new Set(['foam','leaves','insect','gull','pool','embers']);
 class IslandSoundscape {
   constructor(owner){
     this.audio=owner;
@@ -88,6 +91,9 @@ class IslandSoundscape {
   }
   one(key,amount,balance=0,rate=1){
     if(!this.data||!this.audio.audible()||amount<.002||this.voices.size>=6)return false;
+    const a=this.audio,group=footCues.has(key)?'steps':weatherCues.has(key)?'ambience':'effects';
+    if(!a.levels[group])return false;
+    const output=group==='steps'?a.stepsGain:group==='ambience'?a.ambientCues:a.sfxGain;
     const ctx=this.ctx,now=ctx.currentTime,[start,duration]=this.clips[key];
     const node=ctx.createBufferSource(),gain=ctx.createGain();
     const pan=Math.abs(balance)>.04&&ctx.createStereoPanner?ctx.createStereoPanner():null;
@@ -97,8 +103,8 @@ class IslandSoundscape {
     node.connect(gain);
     if(pan){
       pan.pan.value=balance;
-      gain.connect(pan);pan.connect(this.audio.sfxGain)
-    }else gain.connect(this.audio.sfxGain);
+      gain.connect(pan);pan.connect(output)
+    }else gain.connect(output);
     const v={node,gain,pan};
     this.voices.add(v);
     node.onended=()=>this.release(v);

@@ -258,10 +258,7 @@ vistaToggleBtn.onclick=(e)=>{
  if(e&&e.stopPropagation)e.stopPropagation();
  const willOpen=!vistaPanel.classList.contains('open');
  if(willOpen){
-  const md=document.getElementById('menu-dropdown');
-  if(md)md.classList.remove('open');
-  const mt=document.getElementById('menu-toggle-btn');
-  if(mt)mt.setAttribute('aria-expanded','false');
+  closeMenuDropdown();
   const ep=document.getElementById('emote-popover');
   if(ep)ep.classList.remove('open');
   const eb=document.getElementById('emote-btn');
@@ -299,7 +296,6 @@ const timeButtons=timeSpecs.map(spec=>{
  b.onclick=()=>{
   skyModeIdx=spec.idx;
   state.skyMode=spec.id;
-  skyBtn.innerHTML=skyModes[skyModeIdx].icon+'<span>天色</span>';
   // Both time controls follow the same gradual transition in updateAtmosphere.
   closeVistaPanel();
  };
