@@ -127,6 +127,18 @@ const CoastArt=(()=>{
     ball(indigo,0,1.078,1.581,.274,.032,.202);
     ball(gold,0,1.116,1.643,.05,.05,.042);
   }
+  // Workerless WebViews build the three long sweeps on separate ticks.
+  // Use the same staging cache so neither path has a different model.
+  const sweeps=[['coast-rail',railway],['coast-gallery',gallery],['coast-shell',canopy]];
+  function prepare(){
+    const cache=TideArt.staged;
+    for(const [key,draw] of sweeps){
+      if(cache.has(key))continue;
+      cache.set(key,art(key,draw).geometry);
+      return false;
+    }
+    return true;
+  }
   function build(root){
     station(root);
     const track=at(root,art('coast-rail',railway));
@@ -150,7 +162,8 @@ const CoastArt=(()=>{
     lock(0);
     function move(s){frame(s,car.position,car.quaternion)}
     move(0);
+    root.traverse(o=>{if(o.isMesh)o.castShadow=true});
     return {track,tunnel,roof,body,car,seats,move,gates,lock};
   }
-  return {build,from,to};
+  return {build,from,to,prepare};
 })();

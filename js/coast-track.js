@@ -52,7 +52,7 @@ const CoastTrack=(()=>{
     if(h>1.1)marineWalls.push({x:pole.x,z:pole.z,r:pole.r});
   }
   boxWall('coast-platform',x,z,1.76,3.16,0,y-.36,y+2.82);
-  for(const side of [-1,1])boxWall('coast-gate',173.75,gz+side*1.18,.13,.13,0,y-.1,y+2.9);
+  for(const side of [-1,1])boxWall('coast-gate',173.75,gz+side*1.18,.15,.15,0,y-.1,y+.92);
   // Match low rails at the approach. Sailing boats keep their existing lane.
   const p0=new THREE.Vector3(),p1=p0.clone();
   for(let i=0;i<48;i++){
@@ -81,9 +81,18 @@ const CoastTrack=(()=>{
         for(let j=0;j<16;j++)block(j%2?honey:0xeeb17a,X,.336,(j-7.5)*.389,.72,.15,.38);
         for(const end of [-1,1]){
           const u=2.92*end;
-          tube(blue,X,1.866,u,.088,3.05,.095,12);
-          for(const h of [.57,2.96])tube(gold,X,h,u,.136,.16,.136,12);
-          line(cream,X,2.65,u,X,3.32,u-end*.58,.099);
+          // A cantilever keeps the boarding edge open to the ride camera.
+          if(side>0){
+            tube(blue,X,1.866,u,.132,3.05,.121,12);
+            for(const h of [.57,2.96])tube(gold,X,h,u,.167,.16,.167,12);
+            line(cream,X,2.65,u,X,3.32,u-end*.58,.099);
+            line(blue,X,3.32,u,-X,3.32,u,.125);
+            line(gold,X,2.32,u,.37,3.32,u,.125);
+            line(cream,.37,3.32,u,-.48,3.68,u,.095);
+          }else{
+            tube(blue,X,.511,u,.091,.211,.091,12);
+            ball(gold,X,.648,u,.114,.092,.114);
+          }
         }
         block(blue,X,3.32,0,.24,.22,6.45);
         for(let j=0;j<14;j++){
@@ -95,26 +104,28 @@ const CoastTrack=(()=>{
       block(gold,0,3.97,0,.185,.17,6.61);
       for(const side of [-1,1]){
         const Z=3.4+1.18*side;
-        tube(blue,-2.25,1.26,Z,.112,2.52);
+        tube(blue,-2.25,.436,Z,.112,.827);
+        ball(gold,-2.25,.828,Z,.127,.117,.127);
+        line(blue,-1.44,3.32,side<0?2.22:3.14,-2.25,3.36,Z,.148);
         tube(cream,-2.25,.185,Z,.18,.37);
-        ball(gold,-2.25,2.72,Z,.168,.236,.168);
+        ball(gold,-2.25,3.60,Z,.168,.236,.168);
         block(cream,0,3.36,3.14*side,3.1,.174,.15);
         block(wood,1.66,1.04,1.47*side,.103,.122,2.96);
       }
-      block(blue,-2.25,2.48,3.4,.257,.38,2.57);
+      block(blue,-2.25,3.36,3.4,.257,.38,2.57);
       // Enamel station crest, visible on the walk up from the lawn.
-      ball(blue,-2.25,2.554,3.4,.19,.463,.463);
+      ball(blue,-2.25,3.434,3.4,.19,.463,.463);
       for(const d of [-1,1]){
-        ball(cream,-2.4,2.636,3.4+d*.532,.078,.12,.41,0,0,-d*.32);
-        ball(cream,-2.4,2.512,3.4+d*.526,.074,.081,.278,0,0,-d*.25);
-        ball(rose,-2.4,2.5,3.4+d*1.063,.066,.106,.106);
+        ball(cream,-2.4,3.516,3.4+d*.532,.078,.12,.41,0,0,-d*.32);
+        ball(cream,-2.4,3.392,3.4+d*.526,.074,.081,.278,0,0,-d*.25);
+        ball(rose,-2.4,3.38,3.4+d*1.063,.066,.106,.106);
       }
       for(let j=0;j<5;j++){
         const a=j*2*Math.PI/5;
-        line(gold,-2.45,2.58,3.4,-2.45,2.58+.324*Math.cos(a),3.4+.324*Math.sin(a),.12);
+        line(gold,-2.45,3.46,3.4,-2.45,3.46+.324*Math.cos(a),3.4+.324*Math.sin(a),.12);
       }
-      ball(cream,-2.495,2.58,3.4,.066,.108,.108);
-      for(const d of [-1,1])block(gold,-2.25,2.48+.193*d,3.4,.291,.057,2.63);
+      ball(cream,-2.495,3.46,3.4,.066,.108,.108);
+      for(const d of [-1,1])block(gold,-2.25,3.36+.193*d,3.4,.291,.057,2.63);
     }),0,.026,0);
   }
   function reserved(u,v,r){

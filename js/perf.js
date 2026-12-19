@@ -259,7 +259,7 @@ const islandPerf = (() => {
     byId('env').textContent = config.env;
     byId('rows').innerHTML = labels.map((label,i) =>
       '<tr><th scope="row">' + label + '</th><td>' + a[i] + '</td><td>' + b[i] + '</td></tr>').join('');
-    byId('text').value = ['夢之島 V6.10.85 · A 原版 / B 輕盈', config.env,
+    byId('text').value = ['夢之島 V6.10.86 · A 原版 / B 輕盈', config.env,
       '天色 ' + config.sky + ' · 天氣 ' + config.weather, ...labels.map((label,i) => label + '  ' + a[i] + ' / ' + b[i]),
       '自動待機與省電的 30 FPS 可能計入超過 33.3 ms，測原速可在選單切換。',
       '主表各組保留最近 7,200 幀。觸控採每幀首筆滑動，接收前含事件時間戳與派送差異。另列末筆供比對。接收→送繪直接計時，不含實際顯示。各項 P95 不能相加。',

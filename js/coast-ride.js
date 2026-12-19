@@ -83,7 +83,7 @@ const CoastRide=(()=>{
     return Object.assign(model,{pose,stop,start,tap});
   }
   const ride={id:'coaster',name:'海岸小飛車',label:'🎢 搭乘海岸小飛車',action:'鳴笛',
-    x,y,z,gx,gz,reach:2.57,yaw:-1.93,pitch:.223,range:4.72,duration,build};
+    x,y,z,gx,gz,reach:2.57,yaw:-1.93,pitch:.223,range:4.72,duration,build,prepare:CoastArt.prepare,staticAtRest:true};
   StarRides.add(ride);
   // Keep the wardrobe-specific seat support shared with the island train.
   // The seat origin is the cushion centre. Its front seam supports the knees.
@@ -105,8 +105,12 @@ const CoastRide=(()=>{
     run.drag+=Math.atan2(Math.sin(manual),Math.cos(manual))*k;
     run.tilt+=(state.camPitch-ride.pitch-run.tilt)*k;
     const yaw=ride.yaw+1.78*pan+run.drag;
-    const pitch=THREE.MathUtils.clamp(ride.pitch-.218*low-(cam.aspect<1?.081:0)*(smooth(t,15.4,16.1)-smooth(t,16.26,17.08))+run.tilt,-.125,1.09);
-    const reach=cam.aspect<1?7.95-2.2*low:ride.range;
+    const portrait=cam.aspect<1;
+    const dip=portrait?.081*(smooth(t,15.4,16.1)-smooth(t,16.26,17.08)):0;
+    const pitch=THREE.MathUtils.clamp(ride.pitch-.218*low-dip+run.tilt,-.125,1.09);
+    // Come inside the neighbouring wheel's rail at the station in portrait.
+    const station=1-smooth(t,3.6,6.9)+smooth(t,20.25,23.1);
+    const reach=portrait?7.95-2.2*low-1.8*station:ride.range;
     const car=ride.model.car;
     focus.set(.152,1.176,.221).applyQuaternion(car.quaternion).add(car.position);
     focus.x+=x;focus.y+=y;focus.z+=z;

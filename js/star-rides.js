@@ -39,11 +39,13 @@ const StarRides=(()=>{
       }
       if(!r.model){
         if(built||!BayWorkshop.ready(r.id))continue;
-        load(r);built=true;
+        built=true;
+        if(r.prepare&&!r.prepare())continue;
+        load(r);
       }
       if(!r.root.parent)scene.add(r.root);
       const run=active?.ride===r?active:null;
-      if(!run&&d>52*52)continue;
+      if(!run&&(r.staticAtRest||d>52*52))continue;
       if(!run&&d>25*25&&t-r.last<.135)continue;
       const delta=run?dt:Math.min(.15,t-r.last);
       r.last=t;r.clock+=delta;

@@ -18,9 +18,10 @@ self.onmessage=({data})=>{
       buffers.push(part.index.buffer);
       for(const attr of part.attributes)buffers.push(attr[1].buffer);
     }
-    self.postMessage({id,parts},buffers);
+    self.postMessage({id,parts,total:tasks.length},buffers);
   }
-  const tasks=data.parkFirst?['whale','tea','cruise',0,1,2,3,4,5]:[0,1,2,3,'whale','tea','cruise',4,5];
+  const rides=['whale','tea','cruise','coaster'];
+  const tasks=data.parkFirst?[...rides,0,1,2,3,4,5]:[0,1,2,3,...rides,4,5];
   for(const id of tasks){
     const parts=[];
     if(typeof id==='string'){

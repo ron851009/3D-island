@@ -4,7 +4,7 @@
 const BayWorkshop=(()=>{
   const url=document.currentScript?.dataset.worker;
   const ready=new Set(),cache=TideArt.staged;
-  const modules=['three.min','village-parts','keeper-motion','village-trio','bay-steps','tide-art','market-craft','star-rides','petal-cups','lantern-cruise'];
+  const modules=['three.min','village-parts','keeper-motion','village-trio','bay-steps','tide-art','market-craft','star-rides','petal-cups','lantern-cruise','coast-track','coast-art','coast-ride'];
   let worker=null,timer=null,waiting=!!(url&&window.Worker);
   // Recreate typed views in the renderer realm without copying the transferred buffers.
   function view(a,type){return new type(a.buffer,a.byteOffset,a.length)}
@@ -31,7 +31,7 @@ const BayWorkshop=(()=>{
           cache.set(key,geometry);
         }
         ready.add(data.id);
-        if(ready.size===9)stop();
+        if(ready.size===data.total)stop();
       };
       worker.postMessage({urls,portraits:DreamMarket.portraits,parkFirst:state.pos.x>134});
       timer=setTimeout(stop,8000);
