@@ -61,6 +61,28 @@ function restoreAdventure(d) {
           if (Array.isArray(done)) state.wishes.done=[...new Set(done)];
         }
       }
+// Record experiences, not a progression score. Two distinct shrine cats share
+// a species unlock, but only the one from the sundial remembers this walk.
+function restoreFriends(raw){
+  const result={};
+  if(raw?.painter?.scene==='petalWind')result.painter={scene:'petalWind'};
+  const walk=raw?.dialCat;
+  if(walk?.scene==='walk'&&[walk.x,walk.z].every(Number.isFinite)&&
+     Math.hypot(walk.x+76,walk.z-12)<=13){
+    result.dialCat={scene:'walk',x:walk.x,z:walk.z};
+  }
+  return result;
+}
+function rememberFriend(id,moment){
+  const old=state.friendMemories;
+  const next=restoreFriends({...old,[id]:moment});
+  if(!Object.hasOwn(next,id))return false;
+  if(old[id]?.scene===moment.scene&&old[id]?.x===moment.x&&old[id]?.z===moment.z)return true;
+  state.friendMemories=next;
+  if(saveJournalProgress())return true;
+  state.friendMemories=old;
+  return false;
+}
 function saveJournalProgress() {
         try {
           trialStorage.setItem(JOURNAL_SAVE_KEY, JSON.stringify({
@@ -96,6 +118,7 @@ function saveJournalProgress() {
             market:state.market,
             dishBag: state.dishBag,
             npcAffinity: state.npcAffinity,
+            friendMemories: state.friendMemories,
             dishesCooked: state.dishesCooked,
             giftsGiven: state.giftsGiven,
             dailyChestDate: state.dailyChestDate
@@ -109,6 +132,7 @@ function loadJournalProgress() {
           if (!raw) return;
           const d = JSON.parse(raw);
           restoreAdventure(d);
+          state.friendMemories=restoreFriends(d.friendMemories);
           if (d.fishLog) state.fishLog = d.fishLog;
           if (Array.isArray(d.bottlesLog)) state.bottlesLog = d.bottlesLog;
           if (d.stampsLog) state.stampsLog = Object.assign({ village: true }, d.stampsLog);

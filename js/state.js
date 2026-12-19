@@ -87,6 +87,7 @@ const state = {
         market:{stock:{},work:{},stamps:{},family:{},hair:'',hand:''},
         dishBag: {},
         npcAffinity: {},
+        friendMemories: {},
         dishesCooked: 0,
         giftsGiven: 0,
         activeBuff: null,
