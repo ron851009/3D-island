@@ -254,6 +254,11 @@ class IslandSoundscape {
       if(train.wait>0)this.stopped=true;
       else if(v>.22)this.stopped=false
     }
+    const cart=StarRides.active;
+    if(cart?.ride.id==='coaster'&&cart.speed>.4){
+      const speed=cart.speed/14.4;
+      this.nearby('rail',p.x,p.y,p.z,8,.031+.042*speed,.74-.38*speed,.038,'coast-rail',.89+.48*speed);
+    }
     this.nearby('wheel',ferrisX,ferrisY+5,ferrisZ,22,.083,1.47,1.84);
     if(state.balloonRiding){
       this.nearby('burner',p.x,p.y+2,p.z,8,.098,2.94,3.6)

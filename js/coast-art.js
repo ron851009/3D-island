@@ -144,7 +144,8 @@ const CoastArt=(()=>{
       }
       block(gold,0,.193,-.182,1.705,.07,.07);
     });
-    for(const row of [.626,-.633])gates.push(at(car,restraint.clone(),0,.94,row+.538));
+    gates.push(at(car,restraint,0,.94,1.164));
+    gates.push(at(car,restraint.clone(),0,1.135,-.038));
     function lock(f){for(const bar of gates)bar.rotation.x=1.27*(1-f)}
     lock(0);
     function move(s){frame(s,car.position,car.quaternion)}

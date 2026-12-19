@@ -87,6 +87,7 @@ const StarRides=(()=>{
       state._smoothCamTarget=null;state.vel.set(0,0,0);
       state.nearestInteract=null;state.grounded=true;state.inWater=false;
     }
+    if(r.id==='coaster')playerGroup.rotation.set(0,state.facing,0);
     updateView();wakeView();
     if(finished){
       audio.playShardCollect(4);

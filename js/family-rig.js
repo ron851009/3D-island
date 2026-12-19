@@ -428,7 +428,8 @@ const familyRig=(()=>{
     const f=islandFamily,actors=f.actors;
     if(!started){
       const p=state.pos;
-      const boarding=state.market.family.go&&p.distanceToSquared(hotAirBalloon.position)<24*24;
+      const boarding=state.market.family.go&&(p.distanceToSquared(hotAirBalloon.position)<24*24||
+        (p.x-CoastTrack.gx)**2+(p.z-CoastTrack.gz)**2<100);
       // The sky dock overlaps the home's preload circle on the map. A solo
       // overflight should not start three portraits. Invited riders still load.
       if(!boarding&&!state.inHouse&&(state.balloonRiding||aboveSkyIsland(p.x,p.y,p.z)||

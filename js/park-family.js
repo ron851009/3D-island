@@ -5,6 +5,14 @@ const ParkFamily=window.ParkFamily=(()=>{
   const {sin,cos}=Math,spot=new THREE.Vector3(),dir=new THREE.Vector3();
   const picture=document.getElementById('star-picture');
   let posing=false;
+  const tilted=new Set();
+  function unseat(){
+    for(const a of tilted){
+      a.mesh.rotation.set(0,state.facing,0);a.mesh.visible=false;
+      a.trip='';a.path=null;
+    }
+    tilted.clear();
+  }
   function frame(active,groupShot){
     // A lawn portrait belongs to one explicit photo session. The saved
     // ride invitation must never recruit people just for crossing the lawn.
@@ -20,8 +28,13 @@ const ParkFamily=window.ParkFamily=(()=>{
     const all=posing||state.market.family.go;
     if(!all&&!follow)return false;
     const yaw=posing?-.21:state.facing;
-    function put(a,x,y,z,angle,mode){
-      a.mesh.position.set(x,y,z);a.mesh.rotation.y=angle;a.mesh.visible=true;
+    function put(a,x,y,z,angle,mode,chair){
+      a.mesh.position.set(x,y,z);
+      if(chair){
+        chair.getWorldQuaternion(a.mesh.quaternion);
+        tilted.add(a);
+      }else a.mesh.rotation.y=angle;
+      a.mesh.visible=true;
       a.mode=mode;a.trip='park';a.stuck=0;
       familyMotion.pose(a,mode,t+a.offset,dt,0,.12*sin(t*1.337+a.offset));
     }
@@ -31,6 +44,17 @@ const ParkFamily=window.ParkFamily=(()=>{
       if(wheel||trip){
         const next=dog?0:side;
         const chairs=trip?.ride.model.seats;
+        if(trip?.ride.id==='coaster'){
+          const chair=chairs[dog?3:side<0?1:2];
+          chair.updateWorldMatrix(true,false);
+          // Different knee lengths and support heights on the loaded rigs.
+          if(dog)spot.set(0,-.002,a.portrait?.126:0);
+          else if(!a.portrait)spot.set(0,side<0?-.35:-.28,.042);
+          else spot.set(0,side<0?-.332:-.35,side<0?-.092:-.101);
+          chair.localToWorld(spot);
+          put(a,spot.x,spot.y,spot.z,0,dog?'sit':'seat',chair);
+          continue;
+        }
         const chair=wheel?ferrisGondolas[(state.ferrisGondolaIdx+next+8)%8].userData.seatAnchor:
           chairs[trip.ride.id==='cruise'?(dog?3:side<0?1:2):dog?3:side<0?chairs.length-1:1];
         chair.getWorldPosition(spot);chair.getWorldDirection(dir);
@@ -49,5 +73,5 @@ const ParkFamily=window.ParkFamily=(()=>{
     if(posing){playerGroup.rotation.y=yaw;state.facing=yaw}
     return true;
   }
-  return {frame,arrange,get posing(){return posing}};
+  return {frame,arrange,unseat,get posing(){return posing}};
 })();

@@ -51,20 +51,36 @@ const CoastRide=(()=>{
     const smooth=THREE.MathUtils.smoothstep;
     function start(run){
       run.prevZoom=state.camZoom;state.camZoom=1;
-      run.drag=run.tilt=0;
+      run.drag=run.tilt=run.stars=0;
+      run.chime=run.whistle=-2;
+    }
+    // Optional call-and-response, one gold star at each landmark.
+    function cue(s){return s>=10&&s<22?1:s>=35&&s<47?2:s>=67&&s<89?4:0}
+    function tap(run){
+      if(run.t-run.whistle<.74)return;
+      run.whistle=run.t;
+      const bit=cue(run.s);
+      if(bit&&!(run.stars&bit)){
+        run.stars|=bit;run.chime=run.t;run.score++;
+      }
+      if(audio.audible()&&audio.levels.effects&&!audio.field?.one('whistle',.065,0,1.21+run.score*.06))
+        audio._playTone(659+run.score*55,.29,'sine',.065,audio.sfxGain);
     }
     function pose(clock,dt,run){
       if(!run)return;
       sample(run.t,run);
       model.move(run.s);
       model.lock(smooth(run.t,.14,1.02)*(1-smooth(run.t,stopAt+.12,stopAt+.96)));
-      run.hint=stage(run.s);
+      const bit=cue(run.s),ready=bit&&!(run.stars&bit);
+      run.action=run.t-run.chime<.88?'★ 收到了！':ready?'★ 快鳴笛！':'鳴笛';
+      run.hint=stage(run.s)+'　★ '+run.score+'/3';
     }
     function stop(run){
       if(run?.prevZoom!==undefined)state.camZoom=run.prevZoom;
+      if(run&&typeof ParkFamily!=='undefined')ParkFamily.unseat();
       model.move(0);model.lock(0);
     }
-    return Object.assign(model,{pose,stop,start});
+    return Object.assign(model,{pose,stop,start,tap});
   }
   const ride={id:'coaster',name:'海岸小飛車',label:'🎢 搭乘海岸小飛車',action:'鳴笛',
     x,y,z,gx,gz,reach:2.57,yaw:-1.93,pitch:.223,range:4.72,duration,build};
