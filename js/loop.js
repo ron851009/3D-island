@@ -1531,6 +1531,7 @@ function animate(now) {
 
         // V6: Animate Orange Island Foxes (Guide toward nearest shard when petted!)
         foxes.forEach((fx) => {
+          if(fx.islandFriend?.pose(dt))return;
           const distToPlayer = Math.hypot(fx.x - state.pos.x, fx.z - state.pos.z);
           if (distToPlayer < bestAnimalDist) {
             bestAnimalDist = distToPlayer;
@@ -1644,6 +1645,7 @@ function animate(now) {
 
         // V6: Animate Scuttling Beach Crabs
         crabs.forEach((cr) => {
+          if(cr.islandFriend?.pose(dt))return;
           const distToPlayer = Math.hypot(cr.x - state.pos.x, cr.z - state.pos.z);
           if (distToPlayer < bestAnimalDist) {
             bestAnimalDist = distToPlayer;
@@ -1683,7 +1685,7 @@ function animate(now) {
         // V11: Animate West Blossom Ruins Shrine Cats
         cats.forEach((ct) => {
           const distToPlayer = Math.hypot(ct.x - state.pos.x, ct.z - state.pos.z);
-          const visiting=ct===CalicoVisit.cat&&CalicoVisit.control(dt);
+          const visiting=ct===CalicoVisit.cat?CalicoVisit.control(dt):ct.islandFriend?.pose(dt);
           if (!visiting && distToPlayer < bestAnimalDist) {
             bestAnimalDist = distToPlayer;
             bestAnimal = { species: 'cat', label: '🐱 撫摸遺跡花貓', obj: ct };
@@ -1718,6 +1720,7 @@ function animate(now) {
 
         // V10: Animate Coral Island Sea Turtles
         turtles.forEach((tu) => {
+          if(tu.islandFriend?.pose(dt))return;
           const distToPlayer = Math.hypot(tu.x - state.pos.x, tu.z - state.pos.z);
           if (distToPlayer < bestAnimalDist + 0.3) {
             bestAnimalDist = distToPlayer;

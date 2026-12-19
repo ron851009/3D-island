@@ -23,6 +23,8 @@ const WildFriends=(()=>{
   }
   function add(a,key,name,style,speed,stop,when,shy=false){
     const home=FriendNotes.homes.get(key),kind=home.kind,where=spots[key],p=state.pos;
+    if(kind==='cat')a.greeting={sit:0,rub:0,ears:0,look:0};
+    if(kind==='crab')a.yaw=0;
     const path=makeFriendPath(a,a.radius7,home),feedable=kind!=='crab'&&kind!=='turtle';
     const start={},first={};
     let phase='',t=0,total=0,repeat=0,memory=null,prevX=a.x,prevZ=a.z,clock=0;
@@ -52,6 +54,12 @@ const WildFriends=(()=>{
         start.x=p.x;start.z=p.z;first.x=a.x;first.z=a.z;repeat=0;
         state.facing=atan2(a.x-p.x,a.z-p.z);
         if(feed){set('meal');return}
+        if(style==='play'&&kind==='crab')state.friendWave=1.72;
+        if(style==='play'&&kind==='rabbit'&&typeof triggerJump==='function'){
+          triggerJump();
+          // A small matching hop, using the player's normal landing physics.
+          state.vel.y=Math.min(5.15,state.vel.y);
+        }
         if(style==='find'){
           const end=memory?.waiting&&gap(memory,p)>2.5?memory:home;
           if(gap(end,p)>2.45&&path.route(end,.34)){set('lead');return}
@@ -64,6 +72,7 @@ const WildFriends=(()=>{
     }
     function step(dt){
       t+=dt;total+=dt;
+      if(state.friendWave>0)state.friendWave=max(0,state.friendWave-dt);
       const d=gap(a,p);
       if(d>10.5||total>42||path.stuck>1.1)return 'ignored';
       if(phase==='watch'){
@@ -105,6 +114,7 @@ const WildFriends=(()=>{
       }
     }
     function close(){
+      if(kind==='crab')state.friendWave=0;
       a.happyTimer=0;
       const old=FriendNotes.read(key);
       if((old?.waiting&&path.route(old,.44))||path.route(home,.18)){
@@ -113,6 +123,7 @@ const WildFriends=(()=>{
     }
     function release(){
       set('');a.wanderTimer=1.6;
+      if(kind==='crab')a.group.rotation.y=0;
       if(a.greeting)Object.assign(a.greeting,{sit:0,ears:0,rub:0,look:0});
       return true;
     }
@@ -148,6 +159,23 @@ const WildFriends=(()=>{
           a.head.rotation.z=sit()?.145*sin(clock*3.3):0;
           a.tail.rotation.y=.49*sin(clock*(happy?11:5));
         }
+      }else if(kind==='cat'){
+        const s=a.greeting,k=1-Math.exp(-dt*6);
+        s.sit+=((phase==='offer'||phase==='part'?1:0)-s.sit)*k;
+        s.rub+=((phase==='share'?sin(Math.PI*min(1,t/2.32)):0)-s.rub)*k;
+        s.look=.24*sin(clock*2.2);s.ears+=((phase==='return'?0:1)-s.ears)*k;
+      }else if(kind==='crab'){
+        // Travel perpendicular to the carapace. Keep foot sampling in world space.
+        if(moving)a.dir=dx<0?-1:1;
+        const yaw=moving?atan2(-dz*a.dir,dx*a.dir):atan2(p.x-a.x,p.z-a.z);
+        a.group.rotation.y+=wrapAngle(yaw-a.group.rotation.y)*min(1,dt*8);
+        a.rig.update({time:clock,dt,phase:a.phase,dir:a.dir,travel,yaw:a.group.rotation.y,
+          speed:travel/max(.001,dt),happy:happy||phase==='offer'?1:0,ground:treeGround,x:a.x,z:a.z});
+      }else if(kind==='turtle'){
+        const paddle=sin(clock*(happy?7:3))*(moving?.34:.13);
+        a.flippers[0].rotation.y=paddle;a.flippers[1].rotation.y=-paddle;
+        a.flippers[2].rotation.y=-.7*paddle;a.flippers[3].rotation.y=.7*paddle;
+        a.head.rotation.x=(sit()?.17:.06)*sin(clock*2);
       }
       return true;
     }
@@ -167,5 +195,13 @@ const WildFriends=(()=>{
   });
   deers.forEach((a,i)=>add(a,'deer'+i,['陪小鹿散步','摸摸小鹿','陪小鹿歇腳'][i],
     ['walk','pet','rest'][i],[1.08,1.58,1.25][i],1.68,[evening,light,null][i],i!==1));
-  return {add,unlock,light,evening};
+  foxes.forEach((a,i)=>add(a,'fox'+i,['跟狐狸去看看','陪狐狸散步','摸摸狐狸'][i],
+    ['find','walk','pet'][i],[1.96,2.15,1.42][i],1.09,[null,light,t=>t>.53][i],i===2));
+  add(cats[0],'blossomCat','摸摸花樹下的貓','pet',1.72,.73,null);
+  turtles.forEach((a,i)=>add(a,'turtle'+i,i?'跟海龜找貝殼':'陪海龜曬太陽',
+    i?'find':'rest',i?.84:.73,1.28,i?evening:light,i===1));
+  crabs.forEach((a,i)=>add(a,'crab'+i,['和小螃蟹揮手','跟螃蟹找貝殼','陪小螃蟹歇歇','和小螃蟹揮手','跟螃蟹找貝殼'][i],
+    ['play','find','rest','play','find'][i],[1.7,1.48,1.1,1.97,1.31][i],.97,
+    [null,evening,t=>t>.56,light,light][i],i===2||i===4));
+  return {unlock};
 })();
