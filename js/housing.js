@@ -122,6 +122,7 @@ function reason57(b,skip=null,inside=state.inHouse,loading=false){
              Math.hypot(a.x-160,a.z+65.5)<5.95+r||
              Math.hypot(a.x-146,a.z+75)<4.45+r||
              (Math.abs(a.x-163)<10+r&&Math.abs(a.z+80.5)<6+r)||
+             CoastTrack.reserved(a.x,a.z,r)||
              StarRides.rides.some(v=>v.radius&&Math.hypot(a.x-v.x,a.z-v.z)<v.radius+1.38+r))return '請讓出遊樂設施、海橋與合照草坪';
         }
         const conflict=Villa.buildCheck(a,b.y,inside);
