@@ -359,7 +359,7 @@ const DreamMarket=window.DreamMarket=(()=>{
     if(handItem&&hand==='windmill'){
       handItem.children[0].rotation.z-=dt*(Math.hypot(state.vel.x,state.vel.z)>1?7:2.2);
     }
-    if(handItem)handItem.visible=!state.inWater&&!state.gliding&&state.fishingPhase==='idle'&&!state.sittingSpot&&!state.sailing&&!state.trainRiding&&!state.balloonRiding&&!state.ferrisRiding&&!state.lanternHeld&&!state.emote&&!islandFete.active;
+    if(handItem)handItem.visible=!window.IslandFriends?.active?.carrying&&!state.inWater&&!state.gliding&&state.fishingPhase==='idle'&&!state.sittingSpot&&!state.sailing&&!state.trainRiding&&!state.balloonRiding&&!state.ferrisRiding&&!state.lanternHeld&&!state.emote&&!islandFete.active;
   }
   // Two shoppers follow different routes, stopping to exchange a gift and to rest.
   const routes=[
