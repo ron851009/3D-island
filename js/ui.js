@@ -631,6 +631,8 @@ function getQuestStatus(npcId) {
         if (st === 'active' && p.cur >= p.goal) return 'ready';
         return st;
       }
+// One safe arrival on the promenade, shared by map and park bag.
+const wishArrival={icon:'🌟',name:'星願遊樂島',x:109.4,z:-93.35,id:'wishpark'};
 function teleportToSpot(name, x, z, fixedY, stampId) {
         if(state.cinematicTimer>0)return;
         islandPower.wake();
@@ -688,6 +690,10 @@ function teleportToSpot(name, x, z, fixedY, stampId) {
         }
         if(stampId==='carnival'){state.camYaw=-.95;state.camPitch=.17;state.facing=state.camYaw+Math.PI}
         if(stampId==='starpark'){state.camYaw=-.43;state.camPitch=.17;state.facing=state.camYaw+Math.PI}
+        if(stampId===wishArrival.id){
+          state.camYaw=Math.atan2(x-WishSite.x,z-WishSite.z);
+          state.camPitch=.23;state.facing=state.camYaw+Math.PI;
+        }
         const skyArrival55=ty>32 && Math.hypot(x-SKY_ISLAND_X,z-SKY_ISLAND_Z)<14.3;
         if (skyArrival55 && ty>=SKY_ISLAND_Y-.1) recordWish('sky');
         balloonState.atSky=skyArrival55;
@@ -718,7 +724,8 @@ function populateMapTeleports() {
           { icon: '🚢', name: '每日星光商船', x: 37, z: 55, fixedY: undefined, id: 'starship' },
           { icon: '🚂', name: '海灣小火車車站', x: window.__trainStations[0].x, z: window.__trainStations[0].z, fixedY: undefined, id: 'village' },
           ...ISLAND_STAMPS.filter((s) => s.id !== 'carnival' && s.id !== 'hometerrace'),
-          {icon:'🎡',name:'星潮遊樂島',x:154,z:-62,id:'starpark'}
+          {icon:'🎡',name:'星潮遊樂島',x:154,z:-62,id:'starpark'},
+          wishArrival
         ];
         spots.forEach((st) => {
           const btn = document.createElement('button');

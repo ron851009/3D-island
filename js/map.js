@@ -8,7 +8,10 @@ mapBgImg.onload = () => {
         if (mapModal.classList.contains('open')) drawMinimap();
       };
 mapBgImg.src = MAP_BG_DATA_URI;
+const wishPin={id:wishArrival.id,label:wishArrival.name,name:wishArrival.name,
+  wx:wishArrival.x,wz:wishArrival.z,u:.446,v:.104,lu:.446,lv:.184,skipIdw:true};
 const MAP_LANDMARKS = [
+        wishPin,
         { id: 'skyisland',   label: '雲端浮空島', name: '雲端浮空島',       wx: -48,  wz: 44,   fixedY: 44.8, u: 0.175, v: 0.19,  lu: 0.175, lv: 0.29,  skipIdw: true },
         { id: 'crystal',     label: '水晶洞',     name: '星光水晶洞窟島',   wx: 146,  wz: -138, u: 0.65,  v: 0.13,  lu: 0.65,  lv: 0.215 },
         { id: 'waterfall',   label: '飛瀑峰',     name: '北峰飛瀑懸崖',     wx: -8,   wz: -72,  u: 0.44,  v: 0.28,  lu: 0.44,  lv: 0.355 },
@@ -65,6 +68,13 @@ function worldToIllustratedMap(wx, wz, w, h, wy) {
         if (near) {
           const t=THREE.MathUtils.smoothstep(Math.sqrt(nearSq),3,14);
           return {x:(near.u+(finalU-near.u)*t)*w,y:(near.v+(finalV-near.v)*t)*h};
+        }
+        // Local correction only. Existing islands keep their exact chart projection.
+        const r=WishSite.radius(wx,wz);
+        if(r<38){
+          const k=1-smoothstep(24,38,r);
+          return {x:w*(finalU+k*(wishPin.u+(wx-WishSite.x)*.0014-finalU)),
+            y:h*(finalV+k*(wishPin.v+(wz-WishSite.z)*.0011-finalV))};
         }
         return { x: finalU * w, y: finalV * h };
       }
@@ -191,6 +201,19 @@ function drawMinimap() {
           mapCtx.beginPath();mapCtx.moveTo(x,y);mapCtx.lineTo(X,Y);
           mapCtx.strokeStyle=color;mapCtx.lineWidth=width;mapCtx.stroke();
         }
+        // The star, outer promenade and four lawns echo the terrain below.
+        const cx=880*wishPin.u,cy=880*wishPin.v;
+        disk(cx,cy+18,62,27,'#89c9bf','#ffefc5');
+        disk(cx,cy+12,55,25,'#ad7856');disk(cx,cy+6,55,24,'#a5ca76');
+        disk(cx,cy+6,43,17,'#82bb7c',sand,5);
+        for(const s of [-1,1])for(const t of [-1,1])beam(cx,cy+6,cx+s*30,cy+6+t*12,sand,3);
+        mapCtx.beginPath();
+        for(let j=0;j<10;j++){
+          const r=j%2?13:28,a=j*Math.PI/5;
+          mapCtx.lineTo(cx+r*Math.sin(a),cy-10-r*Math.cos(a));
+        }
+        mapCtx.closePath();mapCtx.fillStyle='#ffd368';mapCtx.fill();
+        mapCtx.lineWidth=3;mapCtx.strokeStyle=ink;mapCtx.stroke();
         // A light dotted route bends west of the shipwreck's hit area.
         for(let i=0;i<18;i++){
           const u=i/18;

@@ -172,6 +172,7 @@ class IslandSoundscape {
       return b.file==='harbor-arch.glb'?'stone':'board'
     }
     if(y<1.6)return 'sand';
+    if(x>72&&x<155&&z< -73&&z> -119&&WishPaths.paved(x,z))return 'stone';
     return y>27||getPathDistance(x,z)<1.32?'stone':'grass'
   }
   step(wet){

@@ -255,7 +255,8 @@ const DreamMarket=window.DreamMarket=(()=>{
   }
   function trip(x,z,target='starpark'){
     if(!free55()){note.textContent='先結束目前的活動，再出發吧。';return false}
-    close();teleportToSpot(target==='starpark'?'星潮遊樂島':'夢想市集',x,z,undefined,target);return true;
+    const name=target===wishArrival.id?wishArrival.name:target==='starpark'?'星潮遊樂島':'夢想市集';
+    close();teleportToSpot(name,x,z,undefined,target);return true;
   }
   function passport(){
     page('遊園護照　'+total()+'/'+parkBook.length,'集 1 章送氣球髮箍，3 章送星潮遊園裙，5 章開啟合照框。愛心代表和家人一起坐過。');
@@ -305,6 +306,7 @@ const DreamMarket=window.DreamMarket=(()=>{
     if(!n&&!total())note.textContent='夢想市集在主島東邊。搭上環島小火車，或從地圖傳送過去吧。';
     button('前往夢想市集',()=>trip(102,-38,'carnival'));
     button('前往星潮遊樂島',()=>trip(154,-62));
+    button('前往'+wishArrival.name,()=>trip(wishArrival.x,wishArrival.z,wishArrival.id));
   }
   function bag(){current=null;launch();bagPage()}
   function flower(npc){

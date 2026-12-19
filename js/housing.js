@@ -121,7 +121,7 @@ function reason57(b,skip=null,inside=state.inHouse,loading=false){
         if(!inside&&!loading&&a.x>84&&a.z< -19){
           if(DreamMarket.shops.some(s=>overlaps57(a,{x:s.x+Math.sin(s.yaw),z:s.z+Math.cos(s.yaw),w:1.91,d:2.41,c:Math.cos(s.yaw),t:Math.sin(s.yaw)})))return '請留出攤位和客人排隊的空間';
           const r=Math.hypot(a.w,a.d);
-          if(distToSeg(a.x,a.z,wishBridge.ax,wishBridge.az,wishBridge.bx,wishBridge.bz)<3.4+r)return '請讓出星願景觀橋與橋頭';
+          if(WishPaths.onApproach(a.x,a.z,r)||distToSeg(a.x,a.z,wishBridge.ax,wishBridge.az,wishBridge.bx,wishBridge.bz)<3.4+r)return '請讓出星願景觀橋與橋頭';
           if((a.x>=119-r&&a.x<=144+r&&Math.abs(a.z+48+(a.x-120)*11/23)<2.42+r)||
              (Math.abs(a.x-170)<1.83+r&&a.z>=-53-r&&a.z<=-36+r)||
              Math.hypot(a.x-160,a.z+65.5)<5.95+r||
