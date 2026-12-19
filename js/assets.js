@@ -55,7 +55,8 @@ function clearOfPier(x,z,yaw){
     const px=x+1.72*i*fx,pz=z+1.72*i*fz;
     for(let j=1;j<crossings.length;j++){
       const b=crossings[j];
-      if(distToSeg(px,pz,b.ax,b.az,b.bx,b.bz)<b.width*.5+1.1)return false;
+      const s=(px-b.ax)*b.sin+(pz-b.az)*b.cos;
+      if(distToSeg(px,pz,b.ax,b.az,b.bx,b.bz)<b.halfAt(s)+1.1)return false;
     }
     for(const marker of seaBuoys){
       const p=marker.group.position;

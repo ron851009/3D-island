@@ -88,7 +88,7 @@ function vistaMovingAndRoutes(reach){
  }
  for(const b of crossings){
   const dx=x-b.ax,dz=z-b.az,t=(dx*b.sin+dz*b.cos)/b.length;
-  if(t>=-.035 && t<=1.035 && Math.abs(dx*b.cos-dz*b.sin)<b.width*.5+.45 &&
+  if(t>=-.035 && t<=1.035 && Math.abs(dx*b.cos-dz*b.sin)<b.halfAt(t*b.length)+.45 &&
      y>b.top(Math.max(0,Math.min(1,t)))-.68)continue;
   vistaNearGroup(b.root,reach+b.length+1);
  }

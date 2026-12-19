@@ -62,6 +62,8 @@ function refreshBuildGhost() {
 function getCurrentIslandName() {
         if (state.inHouse) return '海景別墅' + (Villa.level()===Villa.U?'・二樓':'・一樓');
         if (typeof ISLAND_STAMPS === 'undefined') return '海灣開放島嶼';
+        const b=wishBridge,dx=state.pos.x-b.ax,dz=state.pos.z-b.az,s=dx*b.sin+dz*b.cos;
+        if(s>=0&&s<=b.length&&Math.abs(dx*b.cos-dz*b.sin)<b.halfAt(s)&&state.pos.y>5.5)return '星願景觀橋';
         if(WishSite.radius(state.pos.x,state.pos.z)<25.5)return '星願遊樂島';
         if(state.sittingSpot?.star||Math.hypot(state.pos.x-160,state.pos.z+67)<28.3)return '星潮遊樂島';
         if(state.pos.x>=120&&state.pos.x<143&&Math.abs(state.pos.z+48+(state.pos.x-120)*11/23)<2.2)return '星光海橋';
@@ -119,6 +121,7 @@ function reason57(b,skip=null,inside=state.inHouse,loading=false){
         if(!inside&&!loading&&a.x>84&&a.z< -19){
           if(DreamMarket.shops.some(s=>overlaps57(a,{x:s.x+Math.sin(s.yaw),z:s.z+Math.cos(s.yaw),w:1.91,d:2.41,c:Math.cos(s.yaw),t:Math.sin(s.yaw)})))return '請留出攤位和客人排隊的空間';
           const r=Math.hypot(a.w,a.d);
+          if(distToSeg(a.x,a.z,wishBridge.ax,wishBridge.az,wishBridge.bx,wishBridge.bz)<3.4+r)return '請讓出星願景觀橋與橋頭';
           if((a.x>=119-r&&a.x<=144+r&&Math.abs(a.z+48+(a.x-120)*11/23)<2.42+r)||
              (Math.abs(a.x-170)<1.83+r&&a.z>=-53-r&&a.z<=-36+r)||
              Math.hypot(a.x-160,a.z+65.5)<5.95+r||

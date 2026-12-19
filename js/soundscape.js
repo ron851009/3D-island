@@ -168,7 +168,7 @@ class IslandSoundscape {
        (Math.abs(x-springDeck.x)<2.35&&Math.abs(z-springDeck.z)<2.12))return 'board';
     for(const b of crossings){
       const dx=x-b.ax,dz=z-b.az,t=(dx*b.sin+dz*b.cos)/b.length;
-      if(t<0||t>1||Math.abs(dx*b.cos-dz*b.sin)>b.width*.5+.06||Math.abs(y-b.top(t))>.55)continue;
+      if(t<0||t>1||Math.abs(dx*b.cos-dz*b.sin)>b.halfAt(t*b.length)+.06||Math.abs(y-b.top(t))>.55)continue;
       return b.file==='harbor-arch.glb'?'stone':'board'
     }
     if(y<1.6)return 'sand';

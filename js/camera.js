@@ -137,7 +137,7 @@ function clampCameraAgainstObstacles(origin,camPos,dt=1/30,onDeck=false) {
   // in the raised view across the approach instead of at the first plank.
   for(const b of crossings){
     const u=origin.x-b.ax,v=origin.z-b.az,along=u*b.sin+v*b.cos;
-    const outside=Math.max(-along,along-b.length,Math.abs(u*b.cos-v*b.sin)-b.width*.5,0);
+    const outside=Math.max(-along,along-b.length,Math.abs(u*b.cos-v*b.sin)-b.halfAt(along),0);
     if(outside>4)continue;
     const above=origin.y-1.65-b.top(Math.max(0,Math.min(1,along/b.length)));
     const k=(1-smoothstep(.05,4,outside))*smoothstep(-.90,-.26,above)*(1-smoothstep(.7,3.7,above));

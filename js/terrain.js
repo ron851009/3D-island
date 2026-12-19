@@ -273,21 +273,31 @@ function makeCrossing(file,ax,az,bx,bz,width,a,b,arc,extension=0) {
   const sin=dx/base,cos=dz/base,length=base+extension;
   ax-=extension*sin;az-=extension*cos;
   return {file,ax,az,bx,bz,width,length,sin,cos,yaw:Math.atan2(dx,dz),
+    halfAt(s){return width*.5},
     top(t){return a+(b-a)*t+arc*Math.sin(Math.PI*t)}};
 }
 const landingDepth = .48, landingRise = .205;
+// Twelve rail bays. Widen just the middle two into a viewing deck,
+// with one splayed bay at either end. Distances are measured from the west.
+const wishBridge=makeCrossing('wish-bridge',111.3,-92.8,145.5,-82.35,3.8,6.05,6.05,1.48);
+wishBridge.span=(wishBridge.length-1.08)/12;
+wishBridge.halfAt=function(s){
+  const scale=Math.max(0,Math.min(1,2-Math.abs(s-this.length*.5)/this.span));
+  return this.width*.5+1.34*scale;
+};
 const crossings=[
   makeCrossing('rope-bridge.glb',11.5,31,18,49,2.9,7.50,5.52,-.55),
   makeCrossing('harbor-arch.glb',72,-24,91,-34,3.8,.74,4.96,2.48,9),
   makeCrossing('flower-bridge.glb',-52,56,-70,71,3.8,.90,4.82,2.22,9),
-  makeCrossing('starlight-walk',120,-48,143,-59,3.8,6.45,6.05,1.38)
+  makeCrossing('starlight-walk',120,-48,143,-59,3.8,6.45,6.05,1.38),
+  wishBridge
 ];
 
 function underCrossing(x,z){
   for(const b of crossings){
     const dx=x-b.ax,dz=z-b.az;
-    if(Math.abs(dx*b.cos-dz*b.sin)>b.width*.5+.48)continue;
     const along=dx*b.sin+dz*b.cos;
+    if(Math.abs(dx*b.cos-dz*b.sin)>b.halfAt(along)+.48)continue;
     if(along>-.5 && along<b.length+.5)return true;
   }
   return false;
@@ -329,13 +339,13 @@ function getWalkableHeight(x, z, curY = 0, walking54=false, stepUp=.48) {
         }
         for(const b of crossings){
           const dx=x-b.ax,dz=z-b.az;
-          if(Math.abs(dx*b.cos-dz*b.sin)>b.width*.5)continue;
+          const s=dx*b.sin+dz*b.cos;
+          if(Math.abs(dx*b.cos-dz*b.sin)>b.halfAt(s))continue;
           // End boards share the same step-up limit as the rest of the span.
           // Approaching from below must never teleport the player onto a deck.
-          const s=dx*b.sin+dz*b.cos;
           if(s < -landingDepth || s>b.length+landingDepth)continue;
-          const by=s<0 ? b.top(0)-landingRise :
-            s>b.length ? b.top(1)-landingRise : b.top(s/b.length);
+          const by=s< -1e-7 ? b.top(0)-landingRise :
+            s>b.length+1e-7 ? b.top(1)-landingRise : b.top(s/b.length);
           if(!walking54 || curY>=by-stepUp)h=Math.max(h,by);
         }
         // A ramped approach behind the peak, open take-off to the south.
