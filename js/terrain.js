@@ -280,6 +280,9 @@ const landingDepth = .48, landingRise = .205;
 // Twelve rail bays. Widen just the middle two into a viewing deck,
 // with one splayed bay at either end. Distances are measured from the west.
 const wishBridge=makeCrossing('wish-bridge',111.3,-92.8,145.5,-82.35,3.8,6.05,6.05,1.48);
+// The two approach paths reach +.046 m. Leave the visible tread clear
+// of both paths and use its exact height for the step collision.
+wishBridge.rise=.15;
 wishBridge.span=(wishBridge.length-1.08)/12;
 wishBridge.halfAt=function(s){
   const scale=Math.max(0,Math.min(1,2-Math.abs(s-this.length*.5)/this.span));
@@ -344,8 +347,9 @@ function getWalkableHeight(x, z, curY = 0, walking54=false, stepUp=.48) {
           // End boards share the same step-up limit as the rest of the span.
           // Approaching from below must never teleport the player onto a deck.
           if(s < -landingDepth || s>b.length+landingDepth)continue;
-          const by=s< -1e-7 ? b.top(0)-landingRise :
-            s>b.length+1e-7 ? b.top(1)-landingRise : b.top(s/b.length);
+          const rise=b.rise??landingRise;
+          const by=s< -1e-7 ? b.top(0)-rise :
+            s>b.length+1e-7 ? b.top(1)-rise : b.top(s/b.length);
           if(!walking54 || curY>=by-stepUp)h=Math.max(h,by);
         }
         // A ramped approach behind the peak, open take-off to the south.

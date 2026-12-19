@@ -38,8 +38,11 @@ const WishArt=(()=>{
     const {line,tube,block,add}=p;
     for(const s of [-1,1]){
       const z=s<0?-landingDepth/2:L+landingDepth/2;
-      block(oak,0,-landingRise-.21,z,b.width,.42,landingDepth);
-      block(brass,0,-landingRise-.034,z,b.width+.035,.068,landingDepth);
+      // Separate edge caps rather than a second face over the entire tread.
+      const rim=.097;
+      block(oak,0,-b.rise-.21,z,b.width-2*rim,.42,landingDepth);
+      for(const side of [-1,1])
+        block(brass,side*(b.width-rim)/2,-b.rise-.21,z,rim,.42,landingDepth);
     }
     // Cut tapered boards to the same cross-sections used for foot contact.
     const wood=[0xe6a373,0xefbc85,0xeeb37e,0xe2a272,0xeab080];
