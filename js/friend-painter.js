@@ -41,7 +41,7 @@ const PetalVisit=(()=>{
   }
   function seated(){return guest&&state.sittingSpot===seat}
   function available(){
-    return F.active===visit&&!guest&&['ask','lead','wait','settle','bench'].includes(stage)&&
+    return F.active===visit&&!guest&&['hello','ask','lead','wait','settle','bench'].includes(stage)&&
       reach55(bench,2.85)&&!state.emote&&state.fishingPhase==='idle';
   }
   const action={type:'friend',label:'一起坐下等風',valid55:available,use(){
@@ -79,7 +79,10 @@ const PetalVisit=(()=>{
       }
     }else if(stage==='hello'){
       path.aim(p,dt);
-      if(t>4.5)return 'shared';
+      if(guest){
+        if(!path.route(front))return 'interrupt';
+        phase('lead','今天的風，會吹向哪裡呢？');
+      }else if(t>4.5)return 'shared';
     }else if(stage==='ask'){
       path.aim(p,dt);
       if(t>=3.6||guest){
@@ -102,7 +105,7 @@ const PetalVisit=(()=>{
       if(t>3.1&&!done){
         done=true;
         n.motion.react('talk');
-        line='妳看，花瓣在半空轉了個彎。';
+        line=state.friendMemories.painter?'這回，花瓣停在妳肩上了。':'妳看，花瓣在半空轉了個彎。';
         if(rememberFriend('painter',{scene:'petalWind'}))reveal();
       }
       if(t>7.25)return 'shared';

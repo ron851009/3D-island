@@ -338,7 +338,7 @@ function eveningPose617(role,j,reach,links,torso,origin){
     else clock+=dt;
     const t=clock%15.6,ease=1-exp(-dt*6);
     const settle=delta=>Math.max(-1.4*dt,delta*ease);
-    observe+=settle(pulse(t,.69,2.05,3.85,5.14)-observe);
+    observe+=settle((n.stargazing?1:pulse(t,.69,2.05,3.85,5.14))-observe);
     read+=settle(pulse(t,5.38,6.92,8.92,10.13)-read);
     adjust+=settle(pulse(t,10.5,11.95,13.23,14.48)-adjust);
     page+=settle(pulse(t,7.26,8.27,9.51,10.18)-page);
