@@ -1,18 +1,26 @@
 'use strict';
-// Short local walks around the sundial. Build a route only on a change of
+// Short local walks around a single meeting place. Build a route only on a change of
 // destination. The actor, collider and prompt always use the same coordinates.
-function makeFriendPath(actor,radius){
+function makeFriendPath(actor,radius,home=null){
   const {hypot,atan2,min,abs,cos,sin}=Math;
   let points=[],next=0,stuck=0;
   const gap=IslandFriends.distance;
-  const blocks=(x,z,c)=>c!==actor.collider&&c.minY<11.98&&c.maxY>10.26&&overlapsFoot7(x,z,c,radius);
+  const origin=home||{x:-76,z:12};
+  const floorAt=home&&!actor.collider?treeGround:getWalkableHeight;
+  const height=actor.collider?1.76:actor.height7||1;
+  function blocks(x,z,c){
+    if(c===actor.collider||!overlapsFoot7(x,z,c,radius))return false;
+    if(!home)return c.minY<11.98&&c.maxY>10.26;
+    const y=floorAt(x,z);
+    return y+.025<c.maxY&&y+height>c.minY;
+  }
   function face(angle,dt){
     const key=actor.collider?'curYaw':'yaw';
     actor[key]=wrapAngle(actor[key]+wrapAngle(angle-actor[key])*(1-Math.exp(-dt*8)));
     if(actor.collider)actor.group.rotation.y=actor.curYaw;
   }
   function aim(at,dt){face(atan2(at.x-actor.x,at.z-actor.z),dt)}
-  function place(x,z,y=getWalkableHeight(x,z)){
+  function place(x,z,y=floorAt(x,z)){
     actor.x=x;actor.z=z;
     if(actor.collider){
       actor.baseY=y;
@@ -24,9 +32,14 @@ function makeFriendPath(actor,radius){
     const goal={x:to.x,z:to.z};
     points=[];next=0;stuck=0;
     if(gap(actor,goal)<=stop)return true;
-    collectContacts7({x:-76,z:12},false,16);
-    const walls=contacts7.filter(c=>c!==actor.collider&&c.minY<11.98&&c.maxY>10.26);
-    const walkable=(x,z)=>!walls.some(c=>blocks(x,z,c));
+    collectContacts7(origin,false,16);
+    const span=gap(actor,goal)+3;
+    const walls=contacts7.filter(c=>{
+      if(c===actor.collider)return false;
+      const r=c.type==='box'?c.hx+c.hz:c.r;
+      return abs(c.x-actor.x)<=span+r&&abs(c.z-actor.z)<=span+r;
+    });
+    const walkable=(x,z)=>!walls.some(c=>blocks(x,z,c))&&(!home||floorAt(x,z)>.18);
     if(stop===0&&!walkable(goal.x,goal.z))return false;
     function clear(a,b){
       const n=Math.ceil(gap(a,b)/.17);
@@ -61,7 +74,7 @@ function makeFriendPath(actor,radius){
       for(let i=0;i<8;i++){
         const dx=Math.round(sin(i*Math.PI/4))*.5,dz=Math.round(cos(i*Math.PI/4))*.5;
         const x=v.x+dx,z=v.z+dz,key=Math.round(x*2)*128+Math.round(z*2);
-        if(seen.has(key)||hypot(x+76,z-12)>14.8)continue;
+        if(seen.has(key)||hypot(x-origin.x,z-origin.z)>14.8||hypot(x-start.x,z-start.z)>span)continue;
         if(!walkable(x,z)||!walkable(v.x+dx*.5,v.z+dz*.5))continue;
         seen.add(key);
         const cost=v.cost+hypot(dx,dz),rank=cost+hypot(x-goal.x,z-goal.z);
@@ -82,10 +95,9 @@ function makeFriendPath(actor,radius){
     }
     collectContacts7(actor,false,radius+.18);
     for(const c of contacts7)if(blocks(x,z,c)){stuck+=dt;return false}
-    stuck=0;
-    const floor=getWalkableHeight(x,z);
-    if(abs(floor-actor.group.position.y)>.42){stuck+=dt;return false}
-    place(x,z,floor);if(k===1)next++;
+    const floor=floorAt(x,z);
+    if(abs(floor-actor.group.position.y)>.42||home&&floor<.18){stuck+=dt;return false}
+    stuck=0;place(x,z,floor);if(k===1)next++;
     return next>=points.length;
   }
   return {aim,place,face,walk,route,get stuck(){return stuck}};

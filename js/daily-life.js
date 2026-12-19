@@ -38,6 +38,7 @@ const islandDay=(()=>{
     }
   }
   function visitClock(v,dt){
+    if(v.members.some(n=>n.friendVisit))return;
     const duo=v.members===pair;
     if(!v.phase){
       if(night||rain||(!duo&&!evening))return;
@@ -153,7 +154,7 @@ const islandDay=(()=>{
     n.rainLift=n.rainLift||0;
     if(!state.started)return;
     cover(n,dt);
-    if(n.windVisit)return;
+    if(n.windVisit||n.friendVisit)return;
     const a=n.outing;
     const walking=a?.direction&&!a.arrived;
     const near=d<(a?.direction?3.5:4.6)&&abs(state.pos.y-n.baseY)<2.3;

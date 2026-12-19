@@ -383,6 +383,11 @@ function giftDishToNPC(npc) {
 if (giftBtn) {
         giftBtn.addEventListener('click', () => {
           audio.init();
+          const action=state.nearestInteract;
+          if(action?.type==='friend'){
+            if(action.alt&&action.valid55())action.use(true);
+            return;
+          }
           if(!state.nearestInteract&&state.nearestAnimal){
             petIslandAnimal(state.nearestAnimal,true);return;
           }

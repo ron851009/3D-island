@@ -503,7 +503,7 @@ function trioPose616(role,j){
   function pose(n,d,time,dt,near,wave,talk,bow,swing,breath,pace){
     if(previous<0||time-previous>.35)clock=0;
     previous=time;
-    const paused=n.windVisit||wave+talk+bow>.03||state.inHouse;
+    const paused=n.windVisit||n.friendVisit||wave+talk+bow>.03||state.inHouse;
     if(paused)clock=0;
     else clock+=dt;
     const t=clock%15.6,blend=1-Math.exp(-dt*12);

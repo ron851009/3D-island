@@ -2128,7 +2128,7 @@ function animate(now) {
 
           const qStatus = islandPost.signal(npc.id);
           if (npc.qMarker) {
-            if (npc.windVisit || qStatus === 'done') {
+            if (npc.windVisit || npc.friendVisit || qStatus === 'done') {
               npc.qMarker.visible = false;
             } else {
               npc.qMarker.visible = true;
@@ -2151,7 +2151,7 @@ function animate(now) {
             }
           }
 
-          if ((!npc.windVisit||npc===islandDay.guest) && dNow < 3.4 && (npc===islandDay.guest||dNow < bestInterDist) && reach55(npc,3.4)) {
+          if ((!(npc.windVisit||npc.friendVisit)||npc===islandDay.guest) && dNow < 3.4 && (npc===islandDay.guest||dNow < bestInterDist) && reach55(npc,3.4)) {
             bestInterDist = dNow;
             const qLabel = qStatus === 'ready'
               ? `🎉 向${npc.name}回報委託`
@@ -2321,8 +2321,10 @@ function animate(now) {
         }
 
         const snack=canOfferSnack(state.nearestAnimal);
-        const showGiftBtn = snack || !!(uiAllowed && state.nearestInteract && state.nearestInteract.type === 'npc' && (getTotalDishesCount()>0||state.market.hand==='flowers'));
-        if(showGiftBtn)hudText(giftBtn,snack?'🌻 餵點心':state.market.hand==='flowers'?'💐 送花束':'🎁 送料理禮物');
+        const alt=state.nearestInteract?.type==='friend'&&state.nearestInteract.alt;
+        const showGiftBtn = alt || snack || !!(uiAllowed && state.nearestInteract && state.nearestInteract.type === 'npc' && (getTotalDishesCount()>0||state.market.hand==='flowers'));
+        if(showGiftBtn)hudText(giftBtn,alt|| (snack?'🌻 餵點心':state.market.hand==='flowers'?'💐 送花束':'🎁 送料理禮物'));
+        if(petPromptEl.classList.contains('sharing')!==!!alt)petPromptEl.classList.toggle('sharing',!!alt);
         if (giftBtn) giftBtn.style.display = showGiftBtn ? 'inline-block' : 'none';
         const sidePrompt=(state.inHouse || (Math.abs(state.pos.x-Villa.X)<13 && state.pos.z>Villa.Z-39 && state.pos.z<Villa.Z+12)) && !state.sittingSpot && !state.sailing;
         if(petPromptEl.classList.contains('by-villa')!==sidePrompt)petPromptEl.classList.toggle('by-villa',sidePrompt);

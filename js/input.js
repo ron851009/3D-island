@@ -377,6 +377,7 @@ document.getElementById('start-btn').addEventListener('click', () => {
             if (!state.shardsCollected) showToast('🐠 海灣旁有星光生態池與回歸小禮物，快去逛逛吧！', 2800);
           }
         })();
+        window.IslandFriends?.start();
       });
 const photoFilterBtn = document.getElementById('photo-filter-btn');
 const photoFilters = [

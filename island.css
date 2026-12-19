@@ -3009,3 +3009,21 @@ body.gear-up #view-fade { visibility:hidden !important; }
   color:#fffbe4; background:#20595b; border-color:#8ae6cb;
   box-shadow:inset 4px 0 0 #80ebce, inset 0 1px 3px #ffffff17;
 }
+/* Two voluntary replies share the existing contextual controls. */
+#pet-prompt.sharing {
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  gap: 7px;
+}
+#pet-prompt.sharing #gift-btn, #pet-prompt.sharing #pet-btn {
+  min-height: 44px;
+  padding: 9px clamp(9px,3.3vw,16px);
+  font-size: clamp(13px,3.7vw,14px);
+  white-space: nowrap;
+}
+#pet-prompt.sharing #gift-btn {
+  color: #493023;
+  background: linear-gradient(168deg,#fff4cf,#f0c08a);
+  box-shadow: 0 4px 11px #48260942;
+  border-color: #ffe9bf;
+}
