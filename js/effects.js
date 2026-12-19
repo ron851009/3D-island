@@ -71,7 +71,7 @@ function vistaMovingAndRoutes(reach){
  if(state.pos.x>75&&!state.inHouse){
   vistaNearGroup(StallArt.root,reach+2);
   for(const s of DreamMarket.shops)vistaNearGroup(s.g,reach+2);
-  if(state.pos.x>125)StarRides.sightline(reach);
+  if(state.pos.x>125||WishSite.radius(state.pos.x,state.pos.z)<32)StarRides.sightline(reach);
  }
  // These groups can replace their children on GLB load. Look only at nearby
  // live children. Single-piece bridge/deck meshes include the walking surface.

@@ -25,8 +25,10 @@ const ParkFamily=window.ParkFamily=(()=>{
     if(posing&&(riding||!state.grounded||state.inWater||(p.x-160)**2+(p.z+65.5)**2>=4.72**2))posing=false;
     if(state.inHouse||state.buildMode||islandFete.active){posing=false;return false}
     if(!riding&&!posing)return false;
-    const all=posing||state.market.family.go;
-    if(!all&&!follow)return false;
+    const party=trip?.party;
+    const all=party?party==='all':posing||state.market.family.go;
+    if(party==='solo')follow=null;
+    if(!party&&!all&&!follow)return false;
     const yaw=posing?-.21:state.facing;
     function put(a,x,y,z,angle,mode,chair){
       a.mesh.position.set(x,y,z);
@@ -44,7 +46,7 @@ const ParkFamily=window.ParkFamily=(()=>{
       if(wheel||trip){
         const next=dog?0:side;
         const chairs=trip?.ride.model.seats;
-        if(trip?.ride.id==='coaster'){
+        if(trip?.ride.id==='coaster'||trip?.ride.id==='carousel'){
           const chair=chairs[dog?3:side<0?1:2];
           chair.updateWorldMatrix(true,false);
           // Different knee lengths and support heights on the loaded rigs.

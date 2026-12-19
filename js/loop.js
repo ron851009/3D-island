@@ -1276,9 +1276,9 @@ function animate(now) {
           // A jump or landing just before boarding must not lift the seated rig.
           state.squashY=state.squashXZ=1;
           IslandRail.seatRider(window.__trainCarriage,playerGroup);
-        }else if(StarRides.active?.ride===CoastRide.ride){
+        }else if(StarRides.active?.ride===CoastRide.ride||StarRides.active?.ride===Carousel.ride){
           state.squashY=state.squashXZ=1;
-          CoastRide.seatHero(CoastRide.ride.model,playerGroup);
+          CoastRide.seatHero(StarRides.active.ride.model,playerGroup);
         }else if(state.sittingSpot?.station)playerGroup.rotation.set(0,state.facing,0,'YXZ');
 
         // V28: Elastic Squash-and-Stretch recovery on traveler
@@ -1338,7 +1338,7 @@ function animate(now) {
         const targetFov = baseFov + glideBoost;
         // Optical zoom leaves the orbit, terrain clearance and room walls alone.
         // Compose it with the glide FOV and update the projection at most once.
-        const targetZoom = islandFete.active ? camera.zoom : state.cinematicTimer > 0 ? 1 : state.camZoom;
+        const targetZoom = islandFete.active ? camera.zoom : state.cinematicTimer > 0 ? 1 : Carousel.zoom(camera.aspect);
         const changingFov = Math.abs(camera.fov - targetFov) > .08;
         if (changingFov || camera.zoom !== targetZoom) {
           if (changingFov) camera.fov += (targetFov - camera.fov) * (1-Math.exp(-dt*5.45));
@@ -2476,6 +2476,13 @@ function animate(now) {
           updateTowerFade(null,dt);
           updateVistaOccluders(dt);
           if (measure) measure.occlusion += performance.now() - mark;
+        } else if(StarRides.active?.ride===Carousel.ride||Carousel.picking()){
+          if(measure)mark=performance.now();
+          if(!StarRides.active)playerGroup.visible=false;
+          const target=Carousel.view(StarRides.active,camera,dt);
+          updateTowerFade(target,dt);
+          updateVistaOccluders(dt);
+          if(measure)measure.occlusion+=performance.now()-mark;
         } else if(StarRides.active?.ride===CoastRide.ride){
           if(measure)mark=performance.now();
           const target=CoastRide.view(StarRides.active,camera,dt);

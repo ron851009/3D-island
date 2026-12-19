@@ -19,7 +19,7 @@ const StarRides=(()=>{
       Math.hypot(state.pos.x-r.gx,state.pos.z-r.gz)<r.reach;
   }
   function prompt(){
-    if(active||!state.started||state.pos.x<141||DreamMarket.open)return;
+    if(active||!state.started||state.pos.x<90||DreamMarket.open)return;
     for(const r of rides)if(r.model&&available(r))
       return {type:'starRide',ride:r,valid55:()=>available(r),label:r.label};
   }
@@ -33,12 +33,12 @@ const StarRides=(()=>{
     let built=false;
     for(const r of rides){
       const d=(state.pos.x-r.x)**2+(state.pos.z-r.z)**2;
-      if(active?.ride!==r&&(state.inHouse||d>118*118)){
+      if(active?.ride!==r&&(state.inHouse||d>(r.streamRadius??118)**2)){
         if(r.root?.parent)scene.remove(r.root);
         continue;
       }
       if(!r.model){
-        if(built||!BayWorkshop.ready(r.id))continue;
+        if(built||(!r.localBuild&&!BayWorkshop.ready(r.id)))continue;
         built=true;
         if(r.prepare&&!r.prepare())continue;
         load(r);
@@ -64,12 +64,13 @@ const StarRides=(()=>{
       if(run.t>=r.duration-1e-6)leave(true);
     }
   }
-  function begin(r){
-    if(!available(r)||active)return;
+  function begin(r,booking){
+    if(!r.model||!available(r)||active||DreamMarket.open)return;
+    if(r.choose&&!booking)return r.choose();
     if(state.fishingPhase!=='idle')stopFishing(true);
     cancelIslandTouches();input.jumpHeld=false;state.emote=null;state.nearestInteract=null;
     state.sittingSpot={star:true,name:r.name};
-    active={ride:r,t:0,score:0,action:r.action,hint:r.name,prevYaw:state.camYaw,prevPitch:state.camPitch};
+    active={ride:r,booking,t:0,score:0,action:r.action,hint:r.name,prevYaw:state.camYaw,prevPitch:state.camPitch};
     state.vel.set(0,0,0);state.camYaw=r.yaw;state.camPitch=r.pitch??.33;
     state._smoothCamTarget=null;
     release();r.model.start?.(active);
@@ -89,11 +90,11 @@ const StarRides=(()=>{
       state._smoothCamTarget=null;state.vel.set(0,0,0);
       state.nearestInteract=null;state.grounded=true;state.inWater=false;
     }
-    if(r.id==='coaster')playerGroup.rotation.set(0,state.facing,0);
+    if(r.id==='coaster'||r.id==='carousel')playerGroup.rotation.set(0,state.facing,0);
     updateView();wakeView();
     if(finished){
       audio.playShardCollect(4);
-      const award=DreamMarket.stamp(r.id,run.score);
+      const award=DreamMarket.stamp(r.id,run.score,run.together);
       showToast(award||r.name+'　'+run.hint,3350);
     }
   }
@@ -247,12 +248,13 @@ const StarRides=(()=>{
   function sightline(reach){
     for(const r of rides){
       const root=r.root;
+      if(r.id==='carousel'&&(active?.ride===r||Carousel.picking()))continue;
       if(!root?.parent||Math.hypot(state.pos.x-r.x,state.pos.z-r.z)>reach+(r.radius||25))continue;
       root.updateWorldMatrix(true,true);
       if(!r.shields){
         r.shields=[];
         root.traverse(o=>{
-          if(o.isMesh&&/wave-platform|rose-garden|petal-cup-|little-whale-|starlit-arch|star-lantern-pier|coast-platform|coast-gallery|coast-shell/.test(o.name))r.shields.push(o);
+          if(o.isMesh&&/wave-platform|rose-garden|petal-cup-|little-whale-|starlit-arch|star-lantern-pier|coast-platform|coast-gallery|coast-shell|carousel-/.test(o.name))r.shields.push(o);
         });
       }
       for(const o of r.shields){

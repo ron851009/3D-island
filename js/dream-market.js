@@ -226,10 +226,15 @@ const DreamMarket=window.DreamMarket=(()=>{
     ['cruise','星燈小船',170,-50.54,'途經燈橋、螢火花園、小鯨魚，搭完全程收到許願燈。'],
     ['coaster','海岸小飛車',null,null,'坐上海鷗號，在海上兜一圈！首次搭完全程就送海鷗船長髮夾。看到「快鳴笛」時輕點一次，最多收集三顆星。']
   ];
+  function registerRide(ride){
+    const {id,name,gx,gz,passport}=ride;
+    parkBook.push([id,name,gx,gz,passport.tip,passport]);
+  }
   const total=()=>parkBook.filter(([id])=>m.stamps[id]).length;
   let message='',wheel=0;
-  function stamp(id,score=0){
-    const first=!m.stamps[id],together=m.family.go||islandFamily.status.follow;
+  function stamp(id,score=0,party){
+    const entry=parkBook.find(row=>row[0]===id)?.[5];
+    const first=!m.stamps[id],together=party??(m.family.go||islandFamily.status.follow);
     if(!first&&(!together||m.family[id])&&score<=(m.stamps[id].score||0))return '';
     if(!use(()=>{
       m.stamps[id]={score:Math.max(m.stamps[id]?.score||0,score)};
@@ -241,11 +246,12 @@ const DreamMarket=window.DreamMarket=(()=>{
         if(id==='tea')m.stock.petal=1;
         if(id==='cruise')m.stock.wishlamp=1;
         if(id==='coaster')m.stock.gullpin=1;
+        if(entry?.prize)m.stock[entry.prize]=1;
       }
     }))return '儲存失敗，這次無法留章。';
     const n=total();
     if(!first)return '';
-    const gift={wheel:'找阿榆領小摩天輪',balloon:'雲端旅程',whale:'小鯨魚玩偶',tea:'茶花髮箍',cruise:'許願燈',coaster:'海鷗船長髮夾'}[id];
+    const gift=entry?items.get(entry.prize).name:{wheel:'找阿榆領小摩天輪',balloon:'雲端旅程',whale:'小鯨魚玩偶',tea:'茶花髮箍',cruise:'許願燈',coaster:'海鷗船長髮夾'}[id];
     return '護照 '+n+'/'+parkBook.length+' · '+gift+({1:'、氣球髮箍',3:'、星潮遊園裙',5:'、星潮合照框'}[n]||'');
   }
   function wheelProgress(dt){
@@ -261,12 +267,19 @@ const DreamMarket=window.DreamMarket=(()=>{
   function passport(){
     page('遊園護照　'+total()+'/'+parkBook.length,'集 1 章送氣球髮箍，3 章送星潮遊園裙，5 章開啟合照框。愛心代表和家人一起坐過。');
     for(const entry of parkBook){
-      const [id,name,x,z,tip]=entry,v=m.stamps[id];
+      const [id,name,x,z,tip,extra]=entry,v=m.stamps[id];
       button((v?'✓ ':'○ ')+name+(m.family[id]?' ♡':''),()=>{
-        const rec=v&&(id==='whale'||id==='coaster')?'　最高 '+v.score+' 顆星。':v&&id==='tea'?'　最多 '+v.score+' 圈。':v&&id==='cruise'?'　最多點亮 '+v.score+' 盞。':'';
+        const rec=v&&(id==='whale'||id==='coaster'||extra?.stars)?'　最高 '+v.score+' 顆星。':v&&id==='tea'?'　最多 '+v.score+' 圈。':v&&id==='cruise'?'　最多點亮 '+v.score+' 盞。':'';
         page(name,tip+rec);
         if(id==='wheel'&&v&&!m.stock.merry)button('前往阿榆木作',()=>trip(111.1,-50.1,'carnival'),true);
         button('前往搭乘區',()=>{
+          if(extra){
+            if(trip(x,z,extra.island)){
+              state.camYaw=extra.yaw;state.camPitch=.285;state.facing=state.camYaw+Math.PI;
+              state._smoothCamTarget=null;
+            }
+            return;
+          }
           if(id!=='coaster')return trip(x,z);
           if(trip(CoastTrack.gx,CoastTrack.gz)){
             state.camYaw=-.92;state.camPitch=.25;state.facing=Math.PI-.92;
@@ -459,6 +472,6 @@ const DreamMarket=window.DreamMarket=(()=>{
   by('bay-bag').addEventListener('click',bag);
   by('family-park').addEventListener('click',()=>{islandFamily.close();current=null;launch();goFamily()});
   window.addEventListener('keydown',e=>{if(open&&e.key==='Escape')close()});
-  return {sheet:{page,button,launch,close,note,trip,panel},portraits,stamp,passport,total,wheelProgress,get wheelNote(){return message},resetWheel(){wheel=0;message=''},tick,visitors,shops,prompt,bring,bag,close,flower,complete,get open(){return open},get fitting(){return !!preview&&free55()},
+  return {sheet:{page,button,launch,close,note,trip,panel},portraits,registerRide,stamp,passport,total,wheelProgress,get wheelNote(){return message},resetWheel(){wheel=0;message=''},tick,visitors,shops,prompt,bring,bag,close,flower,complete,get open(){return open},get fitting(){return !!preview&&free55()},
     get holding(){return !!handItem?.visible},get receiving(){return take},get eating(){return chew}};
 })();
