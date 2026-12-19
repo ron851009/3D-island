@@ -188,7 +188,7 @@ const blossomTreeCoords = [
         [-64, 21, 1.15], [-66, 1, 1.05], [-85, 22, 1.22],
         [-87, 2, 1.18], [-76, 26, 1.10], [-75, -2, 1.08]
       ];
-blossomTreeCoords.forEach(([tx, tz, sc], idx) => {
+function addBlossomTree(tx,tz,sc,idx){
         const ty = treeGround(tx,tz);
         shadeRoot(tx,tz,2.48*sc);
         const tg = new THREE.Group();
@@ -219,7 +219,8 @@ blossomTreeCoords.forEach(([tx, tz, sc], idx) => {
         islandTrees.push({group:tg,kind:"sakura-"+"abc"[idx%3],height:5.65*sc});
         colliders.push({ x: tx, z: tz, r: 0.55 * sc });
         canopyZones.push({ x: tx, y: ty + 3.9 * sc, z: tz, r: 2.8 * sc, halfH: 1.65 * sc });
-      });
+      }
+blossomTreeCoords.forEach(([tx,tz,sc],idx)=>addBlossomTree(tx,tz,sc,idx));
 const blossomPetals = [];
 detailZone(RUINS_X,RUINS_Z,root=>{
 

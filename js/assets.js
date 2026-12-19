@@ -1027,6 +1027,7 @@ function batchFar(key,mesh){
   farGroups.get(key).items.push(mesh);
 }
 function updateDetails(){
+  WishGarden.view(camera.position);
   if(state.inHouse){
     streamScenery(state.pos.x,state.pos.z);
     // Keep outdoor distance levels frozen, but use the indoor camera for visibility.
