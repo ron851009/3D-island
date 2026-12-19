@@ -67,6 +67,14 @@ const CoastTrack=(()=>{
     at(root,art('coast-platform',p=>{
       const {block,tube,line,ball}=p;
       path(p,-7.5,8.3,-2.5,3.4,1.96);
+      path(p,-2.64,3.4,-1.17,2.34,1.91);
+      for(const k of [-1,1]){
+        for(const end of [-1,1]){
+          const X=k*1.51,Z=end*2.72;
+          tube(wood,X,-2.9,Z,.153,6.04,.159,12);
+          tube(gold,X,-.33,Z,.189,.087,.189,12);
+        }
+      }
       block(wood,0,.108,0,3.55,.31,6.3);
       for(const side of [-1,1]){
         const X=side*1.44;
@@ -94,6 +102,18 @@ const CoastTrack=(()=>{
         block(wood,1.66,1.04,1.47*side,.103,.122,2.96);
       }
       block(blue,-2.25,2.48,3.4,.257,.38,2.57);
+      // Enamel station crest, visible on the walk up from the lawn.
+      ball(blue,-2.25,2.554,3.4,.19,.463,.463);
+      for(const d of [-1,1]){
+        ball(cream,-2.4,2.636,3.4+d*.532,.078,.12,.41,0,0,-d*.32);
+        ball(cream,-2.4,2.512,3.4+d*.526,.074,.081,.278,0,0,-d*.25);
+        ball(rose,-2.4,2.5,3.4+d*1.063,.066,.106,.106);
+      }
+      for(let j=0;j<5;j++){
+        const a=j*2*Math.PI/5;
+        line(gold,-2.45,2.58,3.4,-2.45,2.58+.324*Math.cos(a),3.4+.324*Math.sin(a),.12);
+      }
+      ball(cream,-2.495,2.58,3.4,.066,.108,.108);
       for(const d of [-1,1])block(gold,-2.25,2.48+.193*d,3.4,.291,.057,2.63);
     }),0,.026,0);
   }
