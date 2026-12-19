@@ -25,6 +25,7 @@ function currentView(){
         return state.emote==='sit'?'ground':'';
       }
 function restText(name){
+        if(StarRides.active?.ride.id==='dolphin')return [name,'⚓ 靠岸'];
         if(state.sittingSpot?.star)return [name,'提早離開'];
         if(state.sittingSpot?.villa)return [state.sittingSpot.name,state.sittingSpot.leave||'站起來'];
         if(state.sittingSpot?.station)return ['🚂 在'+state.sittingSpot.station.name+'候車','站起來'];
@@ -53,10 +54,11 @@ function updateView(){
           viewMode=mode;
           if(!mode)statusChipEl.classList.remove('show');
           classes.toggle('viewing',!!mode);
-          classes.toggle('steering',mode==='boat');
+          const steering=mode==='boat'||StarRides.active?.ride.id==='dolphin';
+          classes.toggle('steering',steering);
           classes.toggle('flying',mode==='flight');
           classes.remove('quiet','immersed');
-          if(mode && mode!=='boat')hideFloatingJoystick();
+          if(mode && !steering)hideFloatingJoystick();
           lastViewInput=performance.now();
         }
         if(!mode)return;
@@ -476,7 +478,7 @@ function animate(now) {
             state.gliding = false;
           }
 
-          StarRides.step(elapsed,dt);
+          StarRides.step(elapsed,dt,moveDir);
           if (!state.ferrisRiding && typeof playerGroup !== 'undefined' && !playerGroup.visible) {
             playerGroup.visible = true;
           }
@@ -1276,7 +1278,7 @@ function animate(now) {
           // A jump or landing just before boarding must not lift the seated rig.
           state.squashY=state.squashXZ=1;
           IslandRail.seatRider(window.__trainCarriage,playerGroup);
-        }else if(StarRides.active?.ride===CoastRide.ride||StarRides.active?.ride===Carousel.ride){
+        }else if(StarRides.active?.ride===CoastRide.ride||StarRides.active?.ride===Carousel.ride||StarRides.active?.ride===DolphinRide.ride){
           state.squashY=state.squashXZ=1;
           CoastRide.seatHero(StarRides.active.ride.model,playerGroup);
         }else if(state.sittingSpot?.station)playerGroup.rotation.set(0,state.facing,0,'YXZ');
@@ -1338,7 +1340,8 @@ function animate(now) {
         const targetFov = baseFov + glideBoost;
         // Optical zoom leaves the orbit, terrain clearance and room walls alone.
         // Compose it with the glide FOV and update the projection at most once.
-        const targetZoom = islandFete.active ? camera.zoom : state.cinematicTimer > 0 ? 1 : Carousel.zoom(camera.aspect);
+        const targetZoom = islandFete.active ? camera.zoom : state.cinematicTimer > 0 ? 1 :
+          StarRides.active?.ride===DolphinRide.ride?DolphinRide.zoom(camera.aspect):Carousel.zoom(camera.aspect);
         const changingFov = Math.abs(camera.fov - targetFov) > .08;
         if (changingFov || camera.zoom !== targetZoom) {
           if (changingFov) camera.fov += (targetFov - camera.fov) * (1-Math.exp(-dt*5.45));
@@ -2488,9 +2491,10 @@ function animate(now) {
           updateTowerFade(target,dt);
           updateVistaOccluders(dt);
           if(measure)measure.occlusion+=performance.now()-mark;
-        } else if(StarRides.active?.ride===CoastRide.ride){
+        } else if(StarRides.active?.ride===CoastRide.ride||StarRides.active?.ride===DolphinRide.ride){
           if(measure)mark=performance.now();
-          const target=CoastRide.view(StarRides.active,camera,dt);
+          const rideCamera=StarRides.active.ride===DolphinRide.ride?DolphinRide:CoastRide;
+          const target=rideCamera.view(StarRides.active,camera,dt);
           updateTowerFade(target,dt);
           updateVistaOccluders(dt);
           if(measure)measure.occlusion+=performance.now()-mark;

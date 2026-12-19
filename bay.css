@@ -48,3 +48,19 @@ body.star-riding .v41-mini-stack,body.photo-mode #ride-pad,body.star-riding #sta
 @media(orientation:portrait){#bay-sheet section:has(.mount-go){max-height:56vh;max-height:56dvh}}
 @media(orientation:landscape) and (max-width:710px){#bay-sheet section:has(.mount-go){width: min(268px,45vw);padding-inline:9px}}
 @media(orientation:landscape) and (max-height:345px){#bay-sheet #bay-content button.mount-choice{min-height:54px}#bay-sheet section:has(.mount-go) p{display:none}}
+/* Leave the left half of the pool open for the floating stick. */
+body.dolphin-riding #ride-pad:not([hidden]){
+  left:auto;right:max(20px,calc(var(--island-right,env(safe-area-inset-right)) + 10px));
+  bottom:max(94px,calc(var(--island-bottom,env(safe-area-inset-bottom)) + 84px));
+}
+body.dolphin-riding #ride-go{min-width:102px;color:#12475a;background:#cef8e9;border-color:#ffeba9;box-shadow:0 4px #28777f}
+body.dolphin-riding #ride-go.pressed{background:#fff2a9;box-shadow:0 2px #28777f}
+body.dolphin-riding #ride-score{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;
+  bottom:max(19px,calc(var(--island-bottom,env(safe-area-inset-bottom)) + 10px))}
+body.dolphin-riding #wish-stack{visibility:hidden}
+@media(max-height:520px){
+  body.dolphin-riding #ride-pad:not([hidden]){right:max(44px,calc(var(--island-right,env(safe-area-inset-right)) + 24px))}
+}
+@media(orientation:portrait){
+  body.dolphin-riding #ride-score{bottom:auto;top:max(64px,calc(var(--island-top,env(safe-area-inset-top)) + 56px))}
+}

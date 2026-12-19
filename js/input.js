@@ -100,7 +100,7 @@ canvas.addEventListener('touchstart', (e) => {
         if (!state.started || state.cinematicTimer > 0) return;
         audio.init();
         const width = window.innerWidth, height = window.innerHeight;
-        const canMove = !currentView() || state.sailing;
+        const canMove = !currentView() || state.sailing || StarRides.active?.ride.id==='dolphin';
         // A two-thumb grip uses the lower left corner for walking. A pair
         // placed together near the middle may straddle the floating stick zone.
         const thumb = (x,y) => x < width * .32 && y > height * .55;
