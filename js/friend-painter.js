@@ -11,6 +11,13 @@ const PetalVisit=(()=>{
   seat.quaternion=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw);
   seat.userData={seatEdge:new THREE.Vector3(0,0,.264)};
   const point=new THREE.Vector3();
+  let picture=null;
+  function reveal(){
+    if(!picture&&state.friendMemories.painter&&n.motion?.easel){
+      picture=paintPetalWind(n.motion.easel);
+    }
+  }
+  reveal();
   let stage='',t=0,total=0,line='',guest=false,done=false;
   function near(p,far){
     return distance(p,bench)<(far?10:5.95)&&p.z>12.3&&p.x>=-76.4&&
@@ -52,9 +59,17 @@ const PetalVisit=(()=>{
     if(stage==='approach'){
       if(path.walk(1.23,dt)||distance(n,p)<1.98){
         if(distance(n,p)>3.85)return 'ignored';
-        n.motion.react('talk');
-        phase('ask','夢夢，陪我等一陣風好嗎？');
+        if(state.friendMemories.painter){
+          n.motion.react('wave');
+          phase('hello','夢夢，上次那陣風，我畫進去了。');
+        }else{
+          n.motion.react('talk');
+          phase('ask','夢夢，陪我等一陣風好嗎？');
+        }
       }
+    }else if(stage==='hello'){
+      path.aim(p,dt);
+      if(t>4.5)return 'shared';
     }else if(stage==='ask'){
       path.aim(p,dt);
       if(t>=3.6||guest){
@@ -78,7 +93,7 @@ const PetalVisit=(()=>{
         done=true;
         n.motion.react('talk');
         line='妳看，花瓣在半空轉了個彎。';
-        rememberFriend('painter',{scene:'petalWind'});
+        if(rememberFriend('painter',{scene:'petalWind'}))reveal();
       }
       if(t>7.25)return 'shared';
     }
@@ -125,6 +140,7 @@ const PetalVisit=(()=>{
     el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px';el.hidden=false;return true;
   }
   const visit={near,begin,step,seated,close,prompt,caption,leave,actor:n,
+    gust(){if(stage==='wind')petalsByBench(bench,t)},
     get phase(){return stage},get line(){return line}};
   F.register(visit);
   return visit;

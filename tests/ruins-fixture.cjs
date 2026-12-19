@@ -22,7 +22,7 @@ module.exports=(search,memories={})=>{
   run('const npcs=[];'+part('village','function createVillagerNPC','createVillagerNPC({')+
     part('village',"createVillagerNPC({\n        id: 'painter'","createVillagerNPC({\n        id: 'scholar'"));
   c.colliders.push({x:-70,z:12,r:1});
-  load('friend-path');load('friend-painter');
+  load('friend-path');load('friend-art');load('friend-painter');
   const P=run('PetalVisit'),n=P.actor,cats=run('cats'),bench=run('restSpots[0]');
   const refresh=run('contactGrid7.refresh');
   const pos=(x,z)=>state.pos.set(x,c.getWalkableHeight(x,z),z);

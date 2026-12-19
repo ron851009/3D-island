@@ -1676,6 +1676,8 @@ function animate(now) {
           bp.mesh.rotation.set(ph * 1.3, ph * 0.9, Math.sin(ph) * 0.7);
         }
 
+        PetalVisit.gust();
+
         // V11: Animate West Blossom Ruins Shrine Cats
         cats.forEach((ct) => {
           const distToPlayer = Math.hypot(ct.x - state.pos.x, ct.z - state.pos.z);

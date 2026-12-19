@@ -58,6 +58,8 @@ const GirlFace=(()=>{
       p=r.t-r.chime<.87?delight:s<32?curious:s<46?awe:s<68?laugh:
         s<CoastArt.to?awe:s<101?delight:smile;
       shut=p===laugh&&sin(t*4.72)>.57?1:0;
+    }else if(state.sittingSpot?.friend){
+      p=tender;
     }else if(mode==='hug'||mode==='pet'){
       p=tender;shut=mode==='hug'||sin(t*2.55)>.12 ? 1 : 0;
     }else if(ride==='whale'||ride==='tea'||mode==='dance'||mode==='play'||spot==='swing'||spot==='horse'){

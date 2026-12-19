@@ -253,7 +253,10 @@ function rigIslandVillager(parts,role='grandpa',prepared=null){
   let calmYaw=0;
   let wave=0,talk=0,bow=0,inspect=0;
   const envelope=(t,r,hold,end)=>ss(t,0,r)*(1-ss(t,hold,end));
-  function react(kind){reply=0;gift=kind==='thanks';}
+  function react(kind){
+    if(artist&&kind==='wave'){greet=0;reply=20;return}
+    reply=0;gift=kind==='thanks';
+  }
   function update(n,d,time,dt){
     if(prevTime>=0&&time-prevTime>.35){near=false;greet=reply=20;wave=talk=bow=inspect=0;}
     if(artist){
