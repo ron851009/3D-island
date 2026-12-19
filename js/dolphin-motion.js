@@ -75,6 +75,22 @@ const DolphinMotion=(()=>{
       if(!contact)break;
     }
   }
+  // Each invited parent steers toward a different, slowly moving waypoint.
+  // Take turns coming over for a nudge. Empty craft only drift after contact.
+  function pilot(run){
+    const t=run.t,player=run.fleet[0];
+    for(let i=1;i<=2;i++){
+      if(!run.drivers[i])continue;
+      const b=run.fleet[i],dad=i===1,phase=dad?t*.69-2.09:2.09-t*.57;
+      const r=2.83+.39*sin(t*.85+i);
+      const visit=Math.max(0,Math.cos(t*.56+(dad?-2.17:Math.PI-2.17)))**5;
+      const x=r*sin(phase)*(1-visit)+player.x*visit;
+      const z=r*cos(phase)*(1-visit)+player.z*visit;
+      const dx=x-b.x,dz=z-b.z;
+      const speed=(dad?.687:.574)/Math.max(.91,hypot(dx,dz));
+      b.dx=dx*speed;b.dz=dz*speed;
+    }
+  }
   function step(run,dt,move,boost){
     const n=Math.max(1,Math.ceil(dt*90)),h=dt/n;
     for(let tick=0;tick<n;tick++){
@@ -87,5 +103,5 @@ const DolphinMotion=(()=>{
       resolve(run);
     }
   }
-  return {limit,fleet,step,steer,collide,wall,resolve};
+  return {limit,fleet,pilot,step,steer,collide,wall,resolve};
 })();

@@ -64,3 +64,9 @@ body.dolphin-riding #wish-stack{visibility:hidden}
 @media(orientation:portrait){
   body.dolphin-riding #ride-score{bottom:auto;top:max(64px,calc(var(--island-top,env(safe-area-inset-top)) + 56px))}
 }
+#bay-sheet #bay-content:has(.launch-boat){grid-template-columns:repeat(6,minmax(0,1fr))}
+#bay-sheet #bay-content button.crew-choice{grid-column:span 2;border:2px solid transparent;padding-inline:2px;font-size:14px}
+#bay-sheet #bay-content button.crew-pair{grid-column:span 3}
+#bay-sheet #bay-content button.crew-choice[aria-pressed=true]{background:#d5efe5;border-color:#26817a;color:#195e59}
+#bay-sheet #bay-content button.launch-boat{grid-column:1/-1}
+#bay-sheet section:has(.launch-boat) small{display:none}

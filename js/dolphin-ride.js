@@ -4,6 +4,30 @@ const DolphinRide=(()=>{
   const {sin,cos}=Math;
   const {clamp}=THREE.MathUtils;
   function prepare(){return DolphinBay.prepare()&&DolphinBoats.prepare()}
+  function choose(){
+    const ui=DreamMarket.sheet,follow=islandFamily.status.follow;
+    const ids=follow?['all','follow','solo']:['all','solo'];
+    const companion=({dad:'爸爸',mom:'媽媽',pup:'熊熊'})[follow];
+    const names={all:'全家同遊',solo:'自己搭乘',follow:'和'+companion};
+    let party=follow&&!state.market.family.go?'follow':'all';
+    ui.launch();
+    ui.page('海豚碰碰船','左手滑動轉向，右手按住加速。爸爸和媽媽各開一艘，熊熊坐在妳旁邊。');
+    const buttons=ids.map(id=>{
+      const b=ui.button(names[id],()=>{party=id;refresh()});
+      b.classList.add('crew-choice');
+      if(ids.length===2)b.classList.add('crew-pair');
+      return b;
+    });
+    function refresh(){
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(ids[i]===party)));
+    }
+    refresh();
+    function launch(){
+      ui.close();
+      StarRides.begin(ride,{party});
+    }
+    ui.button('自由遊玩',launch,true).classList.add('launch-boat');
+  }
   function build(root){
     const pool=DolphinBay.build(root),{boats,seats}=DolphinBoats.build(root);
     const idle=DolphinMotion.fleet(),spray=dolphinSpray(root);
@@ -18,13 +42,17 @@ const DolphinRide=(()=>{
       run.fleet=DolphinMotion.fleet();
       spray.start(run);
       run.prevZoom=state.camZoom;state.camZoom=1;
-      run.party='solo';run.together=false;
+      run.party=run.booking.party;
+      run.together=run.party!=='solo';
+      run.follow=islandFamily.status.follow;
+      run.drivers=[true,...['dad','mom'].map(id=>run.party==='all'||run.party==='follow'&&run.follow===id)];
       run.focus=new THREE.Vector3();
       run.readout='左手滑動轉向';
       document.body.classList.add('dolphin-riding');
     }
     function stop(run){
       spray.clear();
+      ParkFamily.unseat();
       document.body.classList.remove('dolphin-riding');
       cancelIslandTouches();state.camZoom=run.prevZoom;
       place(idle,ride.clock);
@@ -32,6 +60,7 @@ const DolphinRide=(()=>{
     function pose(t,dt,run,move,boost){
       pool.wave(t);
       if(run){
+        DolphinMotion.pilot(run);
         DolphinMotion.step(run,dt,move,boost);
         spray.update(run,dt);
         run.action=boost?'加速中':'按住加速';
@@ -43,7 +72,7 @@ const DolphinRide=(()=>{
   }
   const ride={id:'dolphin',name:'海豚碰碰船',label:'🐬 搭乘海豚碰碰船',action:'按住加速',
     x,y,z,gx,gz,reach:3.36,radius,top:y+3.36,yaw:0,pitch:.65,duration:Infinity,
-    build,prepare,localBuild:true,streamRadius:72};
+    choose,build,prepare,localBuild:true,streamRadius:72};
   StarRides.add(ride);
   // The orbit is independent of heading. Screen-up always drives away
   // from the lens, even after the player rotates the camera.
