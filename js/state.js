@@ -88,6 +88,7 @@ const state = {
         dishBag: {},
         npcAffinity: {},
         friendMemories: {},
+        friendNotes:null,
         dishesCooked: 0,
         giftsGiven: 0,
         activeBuff: null,

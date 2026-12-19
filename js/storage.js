@@ -119,6 +119,7 @@ function saveJournalProgress() {
             dishBag: state.dishBag,
             npcAffinity: state.npcAffinity,
             friendMemories: state.friendMemories,
+            friendNotes: state.friendNotes,
             dishesCooked: state.dishesCooked,
             giftsGiven: state.giftsGiven,
             dailyChestDate: state.dailyChestDate
@@ -133,6 +134,7 @@ function loadJournalProgress() {
           const d = JSON.parse(raw);
           restoreAdventure(d);
           state.friendMemories=restoreFriends(d.friendMemories);
+          if(typeof FriendNotes!=='undefined')state.friendNotes=FriendNotes.restore(d.friendNotes);
           if (d.fishLog) state.fishLog = d.fishLog;
           if (Array.isArray(d.bottlesLog)) state.bottlesLog = d.bottlesLog;
           if (d.stampsLog) state.stampsLog = Object.assign({ village: true }, d.stampsLog);
