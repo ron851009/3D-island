@@ -223,7 +223,8 @@ const DreamMarket=window.DreamMarket=(()=>{
     ['balloon','雲端熱氣球',149.3,-75,'抵達浮空島或搭回遊樂島。兩端都能搭乘。'],
     ['whale','飛鯨逐浪',167.85,-65.5,'按住升高，放開下降。完成飛行收到小鯨魚玩偶。'],
     ['tea','花瓣茶杯',156,-58.1,'左右滑控制杯子轉速，結束後收到茶花髮箍。'],
-    ['cruise','星燈小船',170,-50.54,'途經燈橋、螢火花園、小鯨魚，搭完全程收到許願燈。']
+    ['cruise','星燈小船',170,-50.54,'途經燈橋、螢火花園、小鯨魚，搭完全程收到許願燈。'],
+    ['coaster','海岸小飛車',null,null,'坐上海鷗號，在海上兜一圈！首次搭完全程就送海鷗船長髮夾。看到「快鳴笛」時輕點一次，最多收集三顆星。']
   ];
   const total=()=>parkBook.filter(([id])=>m.stamps[id]).length;
   let message='',wheel=0;
@@ -239,12 +240,13 @@ const DreamMarket=window.DreamMarket=(()=>{
         if(id==='whale')m.stock.plush=1;
         if(id==='tea')m.stock.petal=1;
         if(id==='cruise')m.stock.wishlamp=1;
+        if(id==='coaster')m.stock.gullpin=1;
       }
     }))return '儲存失敗，這次無法留章。';
     const n=total();
     if(!first)return '';
-    const gift={wheel:'找阿榆領小摩天輪',balloon:'雲端旅程',whale:'小鯨魚玩偶',tea:'茶花髮箍',cruise:'許願燈'}[id];
-    return '護照 '+n+'/5 · '+gift+({1:'、氣球髮箍',3:'、星潮遊園裙',5:'、星潮合照框'}[n]||'');
+    const gift={wheel:'找阿榆領小摩天輪',balloon:'雲端旅程',whale:'小鯨魚玩偶',tea:'茶花髮箍',cruise:'許願燈',coaster:'海鷗船長髮夾'}[id];
+    return '護照 '+n+'/'+parkBook.length+' · '+gift+({1:'、氣球髮箍',3:'、星潮遊園裙',5:'、星潮合照框'}[n]||'');
   }
   function wheelProgress(dt){
     wheel+=dt;
@@ -256,14 +258,20 @@ const DreamMarket=window.DreamMarket=(()=>{
     close();teleportToSpot(target==='starpark'?'星潮遊樂島':'夢想市集',x,z,undefined,target);return true;
   }
   function passport(){
-    page('遊園護照　'+total()+'/5','集 1 章送氣球髮箍，3 章送星潮遊園裙，5 章開啟合照框。愛心代表和家人一起坐過。');
+    page('遊園護照　'+total()+'/'+parkBook.length,'集 1 章送氣球髮箍，3 章送星潮遊園裙，5 章開啟合照框。愛心代表和家人一起坐過。');
     for(const entry of parkBook){
       const [id,name,x,z,tip]=entry,v=m.stamps[id];
       button((v?'✓ ':'○ ')+name+(m.family[id]?' ♡':''),()=>{
-        const rec=v&&id==='whale'?'　最高 '+v.score+' 顆星。':v&&id==='tea'?'　最多 '+v.score+' 圈。':v&&id==='cruise'?'　最多點亮 '+v.score+' 盞。':'';
+        const rec=v&&(id==='whale'||id==='coaster')?'　最高 '+v.score+' 顆星。':v&&id==='tea'?'　最多 '+v.score+' 圈。':v&&id==='cruise'?'　最多點亮 '+v.score+' 盞。':'';
         page(name,tip+rec);
         if(id==='wheel'&&v&&!m.stock.merry)button('前往阿榆木作',()=>trip(111.1,-50.1,'carnival'),true);
-        button('前往搭乘區',()=>trip(x,z),true);
+        button('前往搭乘區',()=>{
+          if(id!=='coaster')return trip(x,z);
+          if(trip(CoastTrack.gx,CoastTrack.gz)){
+            state.camYaw=-.92;state.camPitch=.25;state.facing=Math.PI-.92;
+            state._smoothCamTarget=null;
+          }
+        },true);
         button('回護照',passport);
       });
     }
@@ -279,14 +287,14 @@ const DreamMarket=window.DreamMarket=(()=>{
         setPhotoMode(true,true);
       }
     });
-    if(total()===5)button(m.family.noFrame?'開啟星潮合照框':'關閉星潮合照框',()=>{if(use(()=>m.family.noFrame=!m.family.noFrame))goFamily()});
+    if(total()>=5)button(m.family.noFrame?'開啟星潮合照框':'關閉星潮合照框',()=>{if(use(()=>m.family.noFrame=!m.family.noFrame))goFamily()});
     button('回遊園袋',bagPage);
   }
   function bagPage(){
     page('我的遊園袋','買過的手作與點心都在這裡。');
     const mine=MarketLedger.current();
     button((PlayerStall.near()?'我的攤位':'前往我的攤位')+(mine.open?' · '+MarketLedger.units(mine)+' 份':''),PlayerStall.visit,true);
-    button('遊園護照　'+total()+'/5',passport,true);
+    button('遊園護照　'+total()+'/'+parkBook.length,passport,true);
     button(m.family.go?'全家同遊中 · 合照':'全家同遊與合照',goFamily);
     if(m.stock.parkdress)button('星潮遊園裙 · 試穿',()=>{close();window.islandGear.open(false,'outfitId','parkdress')});
     let n=0;
@@ -318,7 +326,7 @@ const DreamMarket=window.DreamMarket=(()=>{
     if(hair!==visibleHair){
       if(headItem)headItem.parent?.remove(headItem);
       headItem=hair?MarketCraft.mesh(hair):null;
-      if(headItem)at(glbProtagonist.bones.head,headItem,0,hair==='clip'||hair==='daisy'?.325:.371,0);
+      if(headItem)at(glbProtagonist.bones.head,headItem,0,hair==='clip'||hair==='gullpin'||hair==='daisy'?.325:.371,0);
       visibleHair=hair;hatSlot.visible=!hair;
     }
     if(hand!==visibleHand){

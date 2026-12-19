@@ -17,7 +17,7 @@ const ParkFamily=window.ParkFamily=(()=>{
     // A lawn portrait belongs to one explicit photo session. The saved
     // ride invitation must never recruit people just for crossing the lawn.
     posing=!!(active&&groupShot);
-    picture.hidden=!(active&&DreamMarket.total()===5&&!state.market.family.noFrame);
+    picture.hidden=!(active&&DreamMarket.total()>=5&&!state.market.family.noFrame);
   }
   function arrange(group,t,dt,follow){
     const trip=StarRides.active,flight=state.balloonRiding,wheel=state.ferrisRiding;
