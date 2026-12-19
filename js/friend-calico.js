@@ -24,8 +24,9 @@ const CalicoVisit=(()=>{
   }
   function phase(name){stage=name;t=0}
   function begin(){
-    if(distance(cat,state.pos)>11||!path.route(state.pos,1.85))return false;
-    total=walked=0;called=false;phase('shy');
+    const known=!!state.friendMemories.dialCat;
+    if(distance(cat,state.pos)>11||!path.route(state.pos,known?.76:1.85))return false;
+    total=walked=0;called=false;phase(known?'welcome':'shy');
     return true;
   }
   function call(){
@@ -41,7 +42,7 @@ const CalicoVisit=(()=>{
     return false;
   }
   function available(){
-    return F.active===visit&&['pause','approach','nuzzle','rest'].includes(stage)&&
+    return F.active===visit&&['pause','approach','nuzzle','rest','back','wait'].includes(stage)&&
       reach55(cat.group.position,2.35,1.6)&&state.fishingPhase==='idle';
   }
   function accept(){
@@ -62,7 +63,23 @@ const CalicoVisit=(()=>{
     t+=dt;total+=dt;
     const p=state.pos,d=distance(cat,p);
     if(cat.snackFollowing||distance(p,centre)>13||d>12||total>42||path.stuck>2.5)return 'ignored';
-    if(stage==='shy'){
+    if(stage==='welcome'){
+      if(advance(dt,2.85,.77)){call();phase('back')}
+    }else if(stage==='back'){
+      path.aim(p,dt);
+      if(d>3.5)return 'ignored';
+      if(t>1.65){
+        const old=state.friendMemories.dialCat;
+        // If the old spot is blocked by new furniture, wait here instead.
+        const lead=distance(cat,old)>1.45&&distance(cat,old)<9&&path.route(old,.36);
+        phase(lead?'lead':'wait');
+      }
+    }else if(stage==='lead'){
+      if(path.walk(2.55,dt)||d>5.4||t>4.8)phase('wait');
+    }else if(stage==='wait'){
+      path.aim(p,dt);
+      if(t>8.5)return 'shared';
+    }else if(stage==='shy'){
       path.aim(p,dt);
       if(t>.65)phase('arrive');
     }else if(stage==='arrive'){
@@ -103,6 +120,9 @@ const CalicoVisit=(()=>{
         walkTrail7(cat,Math.min(d-1.14,dt*pace),1.2);
       }
       if(walked>=2.8&&distance(p,start)>1.9&&distance(cat,start)>1.65&&d<2.35){
+        // Only ground actually covered together counts. Save a small,
+        // bounded destination, never a movement trace or an absence time.
+        rememberFriend('dialCat',{scene:'walk',x:+p.x.toFixed(2),z:+p.z.toFixed(2)});
         phase('part');
       }
     }else if(stage==='part'){
@@ -119,12 +139,12 @@ const CalicoVisit=(()=>{
   // the same root. Remote cats are left alone unless returning from a walk.
   function control(dt){
     const live=F.active===visit;
-    const sit=stage==='pause'||stage==='rest'||stage==='part';
-    const rub=(stage==='nuzzle'||stage==='happy')&&distance(cat,state.pos)<1.15;
+    const sit=stage==='pause'||stage==='rest'||stage==='part'||stage==='wait';
+    const rub=(stage==='nuzzle'||stage==='happy'||stage==='back')&&distance(cat,state.pos)<1.15;
     pose.sit+=ease(sit?1:0,pose.sit,dt);
     pose.rub+=ease(rub?Math.sin(Math.min(1,t/1.15)*Math.PI):0,pose.rub,dt);
     pose.ears+=ease(live?1:0,pose.ears,dt);
-    pose.look=stage==='part'?Math.sin(t*1.8)*.32:0;
+    pose.look=stage==='part'?Math.sin(t*1.8)*.32:stage==='lead'?-.48*Math.max(0,Math.sin(t*4)):0;
     if(returning&&!live){
       if(cat.snackFollowing||path.walk(1.21,dt)||path.stuck>2.4)returning=false;
       return true;
