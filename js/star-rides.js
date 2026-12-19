@@ -19,7 +19,7 @@ const StarRides=(()=>{
       Math.hypot(state.pos.x-r.gx,state.pos.z-r.gz)<r.reach;
   }
   function prompt(){
-    if(active||!state.started||state.pos.x<90||DreamMarket.open)return;
+    if(active||!state.started||state.pos.x<89||DreamMarket.open)return;
     for(const r of rides)if(r.model&&available(r))
       return {type:'starRide',ride:r,valid55:()=>available(r),label:r.label};
   }
@@ -47,9 +47,9 @@ const StarRides=(()=>{
       const run=active?.ride===r?active:null;
       if(!run&&(r.staticAtRest||d>52*52))continue;
       if(!run&&d>25*25&&t-r.last<.135)continue;
-      const delta=run?dt:Math.min(.15,t-r.last);
+      const delta=run?Math.min(dt,run.duration-run.t):Math.min(.15,t-r.last);
       r.last=t;r.clock+=delta;
-      if(run)run.t=Math.min(run.t+dt,run.duration);
+      if(run)run.t+=delta;
       r.model.pose(r.clock,delta,run,move,held);
       if(!run)continue;
       const chair=r.model.seats[0];
@@ -93,7 +93,8 @@ const StarRides=(()=>{
     if(r.id==='coaster'||r.id==='carousel'||r.id==='dolphin')playerGroup.rotation.set(0,state.facing,0);
     updateView();wakeView();
     if(finished){
-      audio.playShardCollect(4);
+      if(r.model.finishSound)r.model.finishSound();
+      else audio.playShardCollect(4);
       const award=DreamMarket.stamp(r.id,run.score,run.together);
       const result=run.challenge?run.hint+(award?' · '+award:''):award||r.name+'　'+run.hint;
       showToast(result,run.challenge?4250:3350);

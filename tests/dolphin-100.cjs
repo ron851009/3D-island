@@ -18,7 +18,7 @@ Object.assign(sandbox,{state,window:sandbox,document:{body:el(),createElement:el
   islandFamily:{status:{follow:null}},ParkFamily:{unseat:noop},PlayerStall:{reset:noop},input:{},
   cancelIslandTouches:noop,closeMenuDropdown:noop,addEventListener:noop,updateCoinUI:noop,
   hideFloatingJoystick:noop,wakeView:noop,saveJournalProgress:()=>saved,
-  audio:{playShardCollect(){notes++},audible:()=>false}});
+  audio:{_playTone(){notes++},levels:{effects:true},audible:()=>true}});
 for(const k of ['market-craft','dream-market','carousel','dolphin-ride'])
   run(fs.readFileSync(path.join(__dirname,'../js/'+k+'.js'),'utf8'));
 const r=run('DolphinRide.ride'),D=sandbox.DreamMarket,model=r.model=r.build(root);

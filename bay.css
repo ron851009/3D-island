@@ -55,14 +55,19 @@ body.dolphin-riding #ride-pad:not([hidden]){
 }
 body.dolphin-riding #ride-go{min-width:102px;color:#12475a;background:#cef8e9;border-color:#ffeba9;box-shadow:0 4px #28777f}
 body.dolphin-riding #ride-go.pressed{background:#fff2a9;box-shadow:0 2px #28777f}
-body.dolphin-riding #ride-score{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;
-  bottom:max(19px,calc(var(--island-bottom,env(safe-area-inset-bottom)) + 10px))}
-body.dolphin-riding #wish-stack{visibility:hidden}
+/* Borrow the position of the progress pill until the boat docks. */
+body.dolphin-riding #ride-score{position:fixed;white-space:nowrap;font-variant-numeric:tabular-nums;
+  top:max(15px,calc(var(--island-top,env(safe-area-inset-top)) + 10px));
+  left:max(16px,calc(var(--island-left,env(safe-area-inset-left)) + 10px))}
+body.dolphin-riding .hud-row>.pill,body.dolphin-riding #wish-stack{visibility:hidden}
+@media(max-width:480px){
+  body.dolphin-riding #ride-score{font-size:12px;padding:8px 10px;left:max(12px,calc(env(safe-area-inset-left) + 6px))}
+}
 @media(max-height:520px){
   body.dolphin-riding #ride-pad:not([hidden]){right:max(44px,calc(var(--island-right,env(safe-area-inset-right)) + 24px))}
 }
-@media(orientation:portrait){
-  body.dolphin-riding #ride-score{bottom:auto;top:max(64px,calc(var(--island-top,env(safe-area-inset-top)) + 56px))}
+@media(orientation:portrait) and (max-height:700px){
+  #bay-sheet section:has(.launch-boat){max-height:53dvh}
 }
 #bay-sheet #bay-content:has(.launch-boat){grid-template-columns:repeat(6,minmax(0,1fr))}
 #bay-sheet #bay-content button.crew-choice{grid-column:span 2;border:2px solid transparent;padding-inline:2px;font-size:14px}

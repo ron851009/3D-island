@@ -5,6 +5,7 @@ const DolphinRide=(()=>{
   const {clamp}=THREE.MathUtils;
   function prepare(){return DolphinBay.prepare()&&DolphinBoats.prepare()}
   const duration=45;
+  const prize='海豚泡泡髮夾';
   let picker;
   const picking=()=>!!picker&&DreamMarket.open&&DreamMarket.sheet.panel.contains(picker);
   function choose(){
@@ -15,8 +16,8 @@ const DolphinRide=(()=>{
     let party=follow&&!state.market.family.go?'follow':'all';
     ui.launch();
     const best=state.market.stamps.dolphin;
-    ui.page('海豚碰碰船','左手滑動轉向，右手按住加速。開藍船碰星星，完成挑戰'+
-      (best?'會記錄成績。最高 '+best.score+' 顆星。':'就送海豚泡泡髮夾。'));
+    ui.page('海豚碰碰船','左手滑動轉向，右手按住加速。開藍船碰星星！'+
+      (best?'最高紀錄 '+best.score+' 顆星。':'完成挑戰送'+prize+'。'));
     const buttons=ids.map(id=>{
       const b=ui.button(names[id],()=>{party=id;refresh()});
       b.classList.add('crew-choice');
@@ -39,6 +40,10 @@ const DolphinRide=(()=>{
   function build(root){
     const pool=DolphinBay.build(root),{boats,seats}=DolphinBoats.build(root);
     const idle=DolphinMotion.fleet(),spray=dolphinSpray(root),tokens=dolphinStars(root);
+    const note=()=>{if(audio.audible()&&audio.levels.effects){
+      audio._playTone(659,.31,'sine',.038,audio.sfxGain);
+      audio._playTone(988,.56,'sine',.034,audio.sfxGain);
+    }};
     function place(fleet,t){
       for(let i=0;i<boats.length;i++){
         const b=fleet[i],pod=boats[i];
@@ -59,9 +64,9 @@ const DolphinRide=(()=>{
         run.best=state.market.stamps.dolphin?.score||0;
       }
       run.together=run.party!=='solo';
-      run.follow=islandFamily.status.follow;
-      run.drivers=[true,...['dad','mom'].map(id=>run.party==='all'||run.party==='follow'&&run.follow===id)];
-      run.focus=new THREE.Vector3();
+      const follow=islandFamily.status.follow;
+      run.drivers=[true,...['dad','mom'].map(id=>run.party==='all'||run.party==='follow'&&follow===id)];
+      run.focus=new THREE.Vector3(x,y+water+.51,z);
       run.readout='左手滑動轉向';
       document.body.classList.add('dolphin-riding');
     }
@@ -88,13 +93,13 @@ const DolphinRide=(()=>{
       }
       place(run?.fleet||idle,t);
     }
-    return {pose,start,stop,seats,boats,tokens};
+    return {pose,start,stop,seats,boats,tokens,finishSound:note};
   }
   const ride={id:'dolphin',name:'海豚碰碰船',label:'🐬 搭乘海豚碰碰船',action:'按住加速',
     x,y,z,gx,gz,reach:3.36,radius,top:y+3.36,yaw:0,pitch:.65,duration:Infinity,
     choose,build,prepare,localBuild:true,streamRadius:72,
     passport:{prize:'dolphinpin',stars:true,island:'wishpark',yaw:.69,
-      tip:'自由遊玩不限時。星星挑戰限時 45 秒，開藍船碰星星。首次玩完挑戰就能集章並獲得海豚泡泡髮夾。'}};
+      tip:'自由遊玩不限時。星星挑戰限時 '+duration+' 秒，開藍船碰星星。首次玩完挑戰就能集章並獲得'+prize+'。'}};
   DreamMarket.registerRide(ride);
   StarRides.add(ride);
   // The orbit is independent of heading. Screen-up always drives away
@@ -105,12 +110,12 @@ const DolphinRide=(()=>{
       const tall=cam.aspect<1;
       const d=tall?Math.max(4.2,2.36/cam.aspect):Math.max(3.05,4.22/cam.aspect);
       const side=tall?0:Math.min(.48,.208*cam.aspect)*d;
-      cam.position.set(x+.27*d,y+1.16+.46*d,z+3.54-d);
-      preview.set(x-side,y+(tall?-.41:.95),z+3.54-.27*side);
+      cam.position.set(x+.27*d,y+1.15+.56*d,z+3.54-d);
+      preview.set(x-side,y+(tall?-.24:.95),z+3.54-.27*side);
       cam.lookAt(preview);
       return preview;
     }
-    const b=run.fleet[0],yaw=state.camYaw,d=run.challenge?10.84:7.35;
+    const b=run.fleet[0],yaw=state.camYaw,d=run.challenge?11.35:7.35;
     const pitch=state.camPitch=clamp(state.camPitch,run.challenge?.76:.22,1.27);
     const zoom=state.camZoom;
     const pull=run.challenge?0:clamp(.54+.46*(zoom-1),.38,.96),focus=run.focus;

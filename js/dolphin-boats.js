@@ -42,17 +42,19 @@ const DolphinBoats=(()=>{
     ball(brass,cx,.635,.28,.046,.046,.046);
     // The nose is shorter than the bumper so two boats meet rubber first.
     ball(coat,0,.359,.661,.619,.303,.325);
-    ball(coat,0,.534,.725,.459,.331,.282);
-    ball(sky,0,.543,.768,.424,.305,.24);
-    ball(pearl,0,.379,.795,.436,.149,.209);
-    ball(pearl,0,.366,.94,.233,.086,.16);
-    ball(deep,0,.4,.944,.239,.066,.159);
-    ball(sky,0,.438,.942,.245,.072,.163);
+    // One smooth forehead. An inset lighter sphere used to intersect the
+    // outer skin in the close-up. Keep highlights well clear of that skin.
+    ball(coat,0,.533,.696,.449,.342,.294);
+    star(p,cream,0,.751,.928,.061);
+    ball(pearl,0,.385,.778,.416,.139,.195);
+    ball(pearl,0,.382,.932,.205,.08,.17);
+    ball(deep,0,.419,.939,.21,.059,.17);
+    ball(sky,0,.46,.932,.219,.07,.178);
     for(const s of [-1,1]){
-      const u=s*.288;
-      ball(eye,u,.597,.944,.057,.074,.045,0,.43*s);
-      ball(pearl,u+.007,.622,.982,.018,.021,.017);
-      ball(blush,s*.355,.487,.891,.052,.028,.033,0,s*.67);
+      const u=s*.278;
+      ball(eye,u,.597,.919,.057,.074,.045,0,.43*s);
+      ball(pearl,u+.007,.622,.958,.018,.021,.017);
+      ball(blush,s*.35,.487,.864,.052,.028,.033,0,s*.67);
       // Pectoral fins, flank inlays and grab rails.
       ball(coat,s*.624,.393,.533,.263,.081,.146,-s*.245,s*.469);
       ball(sky,s*.765,.393,.221,.146,.164,.346,s*.176,s*.286);

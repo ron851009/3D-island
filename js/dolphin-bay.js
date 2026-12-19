@@ -65,7 +65,7 @@ const DolphinBay=(()=>{
   }
   function pool(p){
     // A continuous gradient across a single opaque water surface.
-    p.add(new THREE.CircleGeometry(4.945,80),0x36aecc,0,water,0,1,1,1,0,0,-Math.PI/2);
+    p.add(new THREE.CircleGeometry(4.945,80),0x218fca,0,water,0,1,1,1,0,0,-Math.PI/2);
   }
   function glints(p){
     // Tapered wavelets, drawn in a single pass with no alpha sorting.
@@ -74,7 +74,7 @@ const DolphinBay=(()=>{
       const v=[],ix=[];
       for(let j=0;j<=10;j++){
         const t=j/10,b=a+(t-.5)*1.15/r;
-        for(const s of [-1,1])v.push(...polar(b,r+.039*sin(t*tau)+.024*s*sin(t*Math.PI),0));
+        for(const s of [-1,1])v.push(...polar(b,r+.039*sin(t*tau)+s*(.003+.021*sin(t*Math.PI)),0));
         if(j){const k=2*j;ix.push(k-2,k-1,k,k,k-1,k+1)}
       }
       p.add(WishArt.geometry(v,ix),i%3?0x83e2e0:0xc1fff2,0,0,0);
@@ -96,7 +96,7 @@ const DolphinBay=(()=>{
     at(root,shining(id('lights'),lights));
     const surface=at(root,art(id('pool'),pool));
     const {position,color}=surface.geometry.attributes;
-    for(let i=1;i<position.count;i++)color.setXYZ(i,.39,.88,.802);
+    for(let i=1;i<position.count;i++)color.setXYZ(i,.19,.798,.872);
     const ripples=at(root,art(id('glints'),glints),0,water+.014,0);
     ripples.castShadow=surface.castShadow=false;
     function wave(t){

@@ -4,6 +4,7 @@
 function dolphinStars(root){
   const {tau,sin,cos,at,art,cream}=TideArt;
   const {star}=WishArt;
+  const notes=[523,659,784,880,1046];
   const model=art('dolphin-star',p=>{
     star(p,0xe07e28,0,0,0,.412);
     star(p,0xffcf36,0,0,.047,.352);
@@ -58,7 +59,8 @@ function dolphinStars(root){
       if(Math.hypot(b.x-q.x,b.z-q.z)<1.19){
         m.visible=false;q.ready=t+.61;
         run.score++;run.lastStar=t;
-        audio.playShardCollect(1+(run.score-1)%5);
+        if(audio.audible()&&audio.levels.effects)
+          audio._playTone(notes[(run.score-1)%5],.225,'sine',.044,audio.sfxGain);
         continue;
       }
       m.position.set(q.x,DolphinBay.water+.628+.081*sin(3.8*t+i),q.z);
