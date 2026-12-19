@@ -49,7 +49,7 @@ const StarRides=(()=>{
       if(!run&&d>25*25&&t-r.last<.135)continue;
       const delta=run?dt:Math.min(.15,t-r.last);
       r.last=t;r.clock+=delta;
-      if(run)run.t=Math.min(run.t+dt,r.duration);
+      if(run)run.t=Math.min(run.t+dt,run.duration);
       r.model.pose(r.clock,delta,run,move,held);
       if(!run)continue;
       const chair=r.model.seats[0];
@@ -59,9 +59,9 @@ const StarRides=(()=>{
       spot.facing=Math.atan2(look.x,look.z);
       state.pos.copy(seat);state.facing=spot.facing;
       state.inWater=state.gliding=false;state.grounded=true;state.vel.set(0,0,0);
-      hudText(status,run.readout??(Math.ceil(r.duration-run.t)+' 秒　'+run.hint));
+      hudText(status,run.readout??(Math.ceil(run.duration-run.t)+' 秒　'+run.hint));
       hudText(pad,run.action);
-      if(run.t>=r.duration-1e-6)leave(true);
+      if(run.t>=run.duration-1e-6)leave(true);
     }
   }
   function begin(r,booking){
@@ -70,7 +70,7 @@ const StarRides=(()=>{
     if(state.fishingPhase!=='idle')stopFishing(true);
     cancelIslandTouches();input.jumpHeld=false;state.emote=null;state.nearestInteract=null;
     state.sittingSpot={star:true,name:r.name};
-    active={ride:r,booking,t:0,score:0,action:r.action,hint:r.name,prevYaw:state.camYaw,prevPitch:state.camPitch};
+    active={ride:r,booking,duration:r.duration,t:0,score:0,action:r.action,hint:r.name,prevYaw:state.camYaw,prevPitch:state.camPitch};
     state.vel.set(0,0,0);state.camYaw=r.yaw;state.camPitch=r.pitch??.33;
     state._smoothCamTarget=null;
     release();r.model.start?.(active);
@@ -95,7 +95,8 @@ const StarRides=(()=>{
     if(finished){
       audio.playShardCollect(4);
       const award=DreamMarket.stamp(r.id,run.score,run.together);
-      showToast(award||r.name+'　'+run.hint,3350);
+      const result=run.challenge?run.hint+(award?' · '+award:''):award||r.name+'　'+run.hint;
+      showToast(result,run.challenge?4250:3350);
     }
   }
   function release(){held=false;pointer=null;pad.classList.remove('pressed')}
@@ -248,7 +249,7 @@ const StarRides=(()=>{
   function sightline(reach){
     for(const r of rides){
       const root=r.root;
-      if(r.id==='dolphin'&&active?.ride===r)continue;
+      if(r.id==='dolphin'&&(active?.ride===r||DolphinRide.picking()))continue;
       if(r.id==='carousel'&&(active?.ride===r||Carousel.picking()))continue;
       if(!root?.parent||Math.hypot(state.pos.x-r.x,state.pos.z-r.z)>reach+(r.radius||25))continue;
       root.updateWorldMatrix(true,true);

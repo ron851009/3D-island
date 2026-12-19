@@ -341,7 +341,7 @@ const DreamMarket=window.DreamMarket=(()=>{
     if(hair!==visibleHair){
       if(headItem)headItem.parent?.remove(headItem);
       headItem=hair?MarketCraft.mesh(hair):null;
-      if(headItem)at(glbProtagonist.bones.head,headItem,0,hair==='clip'||hair==='gullpin'||hair==='daisy'?.325:.371,0);
+      if(headItem)at(glbProtagonist.bones.head,headItem,0,hair==='clip'||hair==='gullpin'||hair==='dolphinpin'||hair==='daisy'?.325:.371,0);
       visibleHair=hair;hatSlot.visible=!hair;
     }
     if(hand!==visibleHand){

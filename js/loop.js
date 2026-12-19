@@ -25,7 +25,7 @@ function currentView(){
         return state.emote==='sit'?'ground':'';
       }
 function restText(name){
-        if(StarRides.active?.ride.id==='dolphin')return [name,'⚓ 靠岸'];
+        if(StarRides.active?.ride.id==='dolphin')return [name,StarRides.active.challenge?'放棄挑戰':'⚓ 靠岸'];
         if(state.sittingSpot?.star)return [name,'提早離開'];
         if(state.sittingSpot?.villa)return [state.sittingSpot.name,state.sittingSpot.leave||'站起來'];
         if(state.sittingSpot?.station)return ['🚂 在'+state.sittingSpot.station.name+'候車','站起來'];
@@ -1341,7 +1341,7 @@ function animate(now) {
         // Optical zoom leaves the orbit, terrain clearance and room walls alone.
         // Compose it with the glide FOV and update the projection at most once.
         const targetZoom = islandFete.active ? camera.zoom : state.cinematicTimer > 0 ? 1 :
-          StarRides.active?.ride===DolphinRide.ride?DolphinRide.zoom(camera.aspect):Carousel.zoom(camera.aspect);
+          StarRides.active?.ride===DolphinRide.ride||DolphinRide.picking()?DolphinRide.zoom(camera.aspect,StarRides.active):Carousel.zoom(camera.aspect);
         const changingFov = Math.abs(camera.fov - targetFov) > .08;
         if (changingFov || camera.zoom !== targetZoom) {
           if (changingFov) camera.fov += (targetFov - camera.fov) * (1-Math.exp(-dt*5.45));
@@ -2479,7 +2479,7 @@ function animate(now) {
           updateTowerFade(null,dt);
           updateVistaOccluders(dt);
           if (measure) measure.occlusion += performance.now() - mark;
-        } else if(StarRides.active?.ride===Carousel.ride||Carousel.picking()){
+        } else if(StarRides.active?.ride===Carousel.ride||Carousel.picking()||DolphinRide.picking()){
           if(measure)mark=performance.now();
           if(!StarRides.active){
             // The trailing scarf is a separate world mesh. VillaLife.pose
@@ -2487,7 +2487,7 @@ function animate(now) {
             playerGroup.visible=false;
             scarfRibbon.visible=false;
           }
-          const target=Carousel.view(StarRides.active,camera,dt);
+          const target=DolphinRide.picking()?DolphinRide.view(null,camera,dt):Carousel.view(StarRides.active,camera,dt);
           updateTowerFade(target,dt);
           updateVistaOccluders(dt);
           if(measure)measure.occlusion+=performance.now()-mark;

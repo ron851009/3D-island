@@ -26,6 +26,7 @@ const MarketCraft=(()=>{
     ['starstick',3,'摘星棒',56,'hand','舉著小星星去海橋看夜色。','星光'],
     ['planter',1,'窗邊花盆',100,'home','放進別墅或前庭都能開花。'],
     ['unicornband',-1,'星羽獨角獸髮箍',0,'hair','在星願遊樂島轉完一圈，帶回一點木馬鬃毛的粉色和星光。'],
+    ['dolphinpin',-1,'海豚泡泡髮夾',0,'hair','藍色小海豚躍過星光，一路把池邊的笑聲帶回家。'],
     ['gullpin',-1,'海鷗船長髮夾',0,'hair','海岸小飛車的紀念品。歪歪的小藍帽上，還沾著一點海風。']
   ];
   function mesh(id){
@@ -167,6 +168,18 @@ const MarketCraft=(()=>{
         tube(gold,0,.261,.012,.049,.203,.003,12);
         for(let j=0;j<3;j++)ring(cream,0,.217+.044*j,.036-.01*j,.006,16);
         bloom(0,.176,.057,.065,0xffa1af);
+      }else if(id==='dolphinpin'){
+        const x=-.173,y=.033,z=.196,sea=0x378bc4;
+        ball(gold,x,y-.024,z-.016,.113,.024,.022,.31);
+        ball(sea,x,y,z,.082,.049,.039,-.18);
+        ball(0x7ddcf3,x+.036,y+.009,z+.009,.059,.044,.037);
+        ball(cream,x+.032,y-.017,z+.019,.052,.018,.026,-.16);
+        ball(0x7ddcf3,x+.087,y,z+.014,.034,.014,.018);
+        ball(0x293857,x+.051,y+.012,z+.044,.009,.011,.008);
+        ball(cream,x+.053,y+.016,z+.05,.003,.004,.003);
+        ball(sea,x-.019,y+.039,z,.017,.032,.019,.42);
+        for(const s of [-1,1])ball(sea,x-.084,y+.023*s,z-.012,.032,.014,.017,-s*.64);
+        for(let j=0;j<3;j++)ball(j===1?gold:cream,x+.025+.032*j,y+.085-.014*(j%2),z,.014,.014,.014);
       }else if(id==='gullpin'){
         // A miniature of the gull on the front of the car.
         const x=-.185,y=.026,z=.188,ink=0x314568;

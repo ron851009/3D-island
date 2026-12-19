@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {sandbox,run,root,B,THREE:T}=require('./dolphin-fixture.cjs')('dolphin-boats','dolphin-motion','dolphin-spray');
+const {sandbox,run,root,B,THREE:T}=require('./dolphin-fixture.cjs')('dolphin-boats','dolphin-motion','dolphin-spray','dolphin-stars');
 const state={pos:new T.Vector3(),camZoom:1.45,market:{family:{go:false}}};
 const noop=()=>{};
 Object.assign(sandbox,{window:sandbox,document:{body:{classList:{add:noop,remove:noop}},getElementById:noop},
