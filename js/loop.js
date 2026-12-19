@@ -1276,6 +1276,9 @@ function animate(now) {
           // A jump or landing just before boarding must not lift the seated rig.
           state.squashY=state.squashXZ=1;
           IslandRail.seatRider(window.__trainCarriage,playerGroup);
+        }else if(StarRides.active?.ride===CoastRide.ride){
+          state.squashY=state.squashXZ=1;
+          CoastRide.seatHero(CoastRide.ride.model,playerGroup);
         }else if(state.sittingSpot?.station)playerGroup.rotation.set(0,state.facing,0,'YXZ');
 
         // V28: Elastic Squash-and-Stretch recovery on traveler
@@ -2472,6 +2475,12 @@ function animate(now) {
           updateTowerFade(null,dt);
           updateVistaOccluders(dt);
           if (measure) measure.occlusion += performance.now() - mark;
+        } else if(StarRides.active?.ride===CoastRide.ride){
+          if(measure)mark=performance.now();
+          const target=CoastRide.view(StarRides.active,camera,dt);
+          updateTowerFade(target,dt);
+          updateVistaOccluders(dt);
+          if(measure)measure.occlusion+=performance.now()-mark;
         } else {
           // Smooth cinematic camera pull-back when sitting/riding, or cozy close-up inside house!
           const homeView=VillaCamera.track(state,dt);

@@ -54,16 +54,16 @@ const CoastArt=(()=>{
     const a=(reverse?16-i:i)*Math.PI/16;
     return [cos(a)*r,.45+sin(a)*r];
   });
-  const from=69,to=81;
+  const from=72,to=82;
   function gallery({add,line,ball}){
     for(const k of [-1,1]){
       const side=[[k*1.72,-.52],[k*2.06,-.52],[k*2.06,.52],[k*1.72,.52],[k*1.72,-.52]];
       sweep(add,indigo,k>0?side:side.reverse(),from,to,40);
       sweep(add,gold,pipe(k*1.69,.46,.054),from,to,40);
     }
-    for(let i=0;i<=6;i++){
+    for(let i=0,n=(to-from)/2;i<=n;i++){
       frame(from+i*2,p,q);
-      const end=i===0||i===6,r=end?1.77:1.84;
+      const end=i===0||i===n,r=end?1.77:1.84;
       for(let j=0;j<16;j++){
         const at=h=>local(r*cos(h*Math.PI/16),.45+r*sin(h*Math.PI/16));
         line(end?gold:cream,...at(j),...at(j+1),end?.17:.093);
@@ -133,9 +133,23 @@ const CoastArt=(()=>{
     const tunnel=at(root,art('coast-gallery',gallery)),roof=at(root,art('coast-shell',canopy));
     const car=group(root),body=at(car,art('coast-gull',gull));
     const seats=[[.43,.626],[.43,-.633],[-.43,-.633],[-.43,.626]].map(([u,w])=>group(car,u,.85,w));
+    const gates=[];
+    const restraint=art('coast-harness',({line,block,ball,tube})=>{
+      for(const side of [-1,1]){
+        const u=side*.823;
+        tube(gold,u,0,0,.073,.099,.073,12,Math.PI/2);
+        line(indigo,u,0,0,u,.193,-.182,.055);
+        block(0x324a62,side*.424,.193,-.182,.744,.117,.12);
+        for(const x of [.144,.697])ball(gold,side*x,.193,-.182,.024,.07,.07);
+      }
+      block(gold,0,.193,-.182,1.705,.07,.07);
+    });
+    for(const row of [.626,-.633])gates.push(at(car,restraint.clone(),0,.94,row+.538));
+    function lock(f){for(const bar of gates)bar.rotation.x=1.27*(1-f)}
+    lock(0);
     function move(s){frame(s,car.position,car.quaternion)}
     move(0);
-    return {track,tunnel,roof,body,car,seats,move};
+    return {track,tunnel,roof,body,car,seats,move,gates,lock};
   }
   return {build,from,to};
 })();

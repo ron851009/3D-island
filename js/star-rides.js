@@ -249,7 +249,7 @@ const StarRides=(()=>{
       if(!r.shields){
         r.shields=[];
         root.traverse(o=>{
-          if(o.isMesh&&/wave-platform|rose-garden|petal-cup-|little-whale-|starlit-arch|star-lantern-pier/.test(o.name))r.shields.push(o);
+          if(o.isMesh&&/wave-platform|rose-garden|petal-cup-|little-whale-|starlit-arch|star-lantern-pier|coast-platform|coast-gallery|coast-shell/.test(o.name))r.shields.push(o);
         });
       }
       for(const o of r.shields){

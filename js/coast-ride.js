@@ -48,17 +48,56 @@ const CoastRide=(()=>{
   }
   function build(root){
     const model=CoastArt.build(root);
+    const smooth=THREE.MathUtils.smoothstep;
+    function start(run){
+      run.prevZoom=state.camZoom;state.camZoom=1;
+      run.drag=run.tilt=0;
+    }
     function pose(clock,dt,run){
       if(!run)return;
       sample(run.t,run);
       model.move(run.s);
+      model.lock(smooth(run.t,.14,1.02)*(1-smooth(run.t,stopAt+.12,stopAt+.96)));
       run.hint=stage(run.s);
     }
-    function stop(){model.move(0)}
-    return Object.assign(model,{pose,stop});
+    function stop(run){
+      if(run?.prevZoom!==undefined)state.camZoom=run.prevZoom;
+      model.move(0);model.lock(0);
+    }
+    return Object.assign(model,{pose,stop,start});
   }
   const ride={id:'coaster',name:'海岸小飛車',label:'🎢 搭乘海岸小飛車',action:'鳴笛',
-    x,y,z,gx,gz,reach:2.57,yaw:-1.16,pitch:.23,range:5.7,duration,build};
+    x,y,z,gx,gz,reach:2.57,yaw:-1.93,pitch:.223,range:4.72,duration,build};
   StarRides.add(ride);
-  return {ride,sample,stopAt,dispatch,stage};
+  // Keep the wardrobe-specific seat support shared with the island train.
+  // The seat origin is the cushion centre. Its front seam supports the knees.
+  const anchor={position:new THREE.Vector3(),quaternion:new THREE.Quaternion(),
+    userData:{seatEdge:new THREE.Vector3(0,0,.181)}};
+  function seatHero(model,rider){
+    const chair=model.seats[0];
+    chair.getWorldPosition(anchor.position);chair.getWorldQuaternion(anchor.quaternion);
+    IslandRail.seatRider(anchor,rider);
+  }
+  const focus=new THREE.Vector3();
+  // Deliberately keep the horizon level through banked turns. Two gentle
+  // pans, independent of track heading, line up the view through the tunnel.
+  function view(run,cam,dt){
+    const smooth=THREE.MathUtils.smoothstep,t=run.t;
+    const pan=smooth(t,8.1,15.7)-smooth(t,17.85,24.1);
+    const low=smooth(t,14.2,15.9)-smooth(t,17.49,19.7);
+    const manual=state.camYaw-ride.yaw-run.drag,k=1-Math.exp(-dt*10);
+    run.drag+=Math.atan2(Math.sin(manual),Math.cos(manual))*k;
+    run.tilt+=(state.camPitch-ride.pitch-run.tilt)*k;
+    const yaw=ride.yaw+1.78*pan+run.drag;
+    const pitch=THREE.MathUtils.clamp(ride.pitch-.218*low-(cam.aspect<1?.081:0)*(smooth(t,15.4,16.1)-smooth(t,16.26,17.08))+run.tilt,-.125,1.09);
+    const reach=cam.aspect<1?7.95-2.2*low:ride.range;
+    const car=ride.model.car;
+    focus.set(.152,1.176,.221).applyQuaternion(car.quaternion).add(car.position);
+    focus.x+=x;focus.y+=y;focus.z+=z;
+    const h=reach*Math.cos(pitch);
+    cam.position.set(focus.x+h*Math.sin(yaw),focus.y+reach*Math.sin(pitch),focus.z+h*Math.cos(yaw));
+    cam.lookAt(focus);
+    return focus;
+  }
+  return {ride,sample,stopAt,dispatch,stage,seatHero,view};
 })();
