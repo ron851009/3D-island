@@ -554,6 +554,7 @@ function fish55(){
           (state.sailing||(state.grounded&&state.pos.y<4.5))&&findFishingWaterPoint()!==null;
       }
 function clearTravel55(resetAll=false){
+        window.IslandFriends?.travel();
         waterMotion.reset();
         if(window.DreamMarket?.open)DreamMarket.close();
         if(state.sittingSpot?.star)StarRides.leave(false,true);

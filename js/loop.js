@@ -1471,6 +1471,7 @@ function animate(now) {
 
         // Animate Hopping Island Rabbits (Friendly after petting!)
         let bestAnimal = null;
+        IslandFriends.tick(dt);
         let bestAnimalDist = 4.2;
 
         if (measure) mark = performance.now();
