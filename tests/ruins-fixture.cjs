@@ -24,11 +24,22 @@ module.exports=(search,memories={})=>{
   c.colliders.push({x:-70,z:12,r:1});
   load('friend-path');load('friend-art');load('friend-painter');
   const P=run('PetalVisit'),n=P.actor,cats=run('cats'),bench=run('restSpots[0]');
+  function withCat(){
+    state.befriendedSpecies={cat:false};
+    Object.assign(c,{audio:{calls:0,playAnimalSound(){this.calls++}},islandPost:{mark(){}},
+      renderBuddyChips(){},cropSnacks:5});
+    run(part('animals','function clearTrail7','function scuttle7'));
+    for(const ct of cats){ct.radius7=.69;ct.height7=1.23;ct.group.rotation.y=ct.yaw}
+    load('friend-calico');
+    c.stepCats=run('(dt,elapsed)=>{let bestAnimalDist=4.2,bestAnimal=null;'+
+      part('loop','cats.forEach((ct) => {','// V10: Animate Coral Island Sea Turtles')+'}');
+    return run('CalicoVisit');
+  }
   const refresh=run('contactGrid7.refresh');
   const pos=(x,z)=>state.pos.set(x,c.getWalkableHeight(x,z),z);
   let time=0;
   function frame(dt=1/30){
-    time+=dt;refresh();F.tick(dt);P.leave(dt);
+    time+=dt;refresh();F.tick(dt);P.leave(dt);c.stepCats?.(dt,time);
     n.motion.update(n,F.distance(n,state.pos),time,dt);
     return time;
   }
@@ -37,5 +48,5 @@ module.exports=(search,memories={})=>{
     if(!check())throw Error('timeout '+P.phase+' '+n.x+' '+n.z+' '+JSON.stringify(state.pos));
   }
   function wait(t,hz=30){for(let i=0;i<Math.round(t*hz);i++)frame(1/hz)}
-  return {...base,scene,saved,part,frame,until,wait,pos,bench,P,n,cats};
+  return {...base,withCat,scene,saved,part,frame,until,wait,pos,bench,P,n,cats};
 };

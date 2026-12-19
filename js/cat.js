@@ -192,7 +192,7 @@ const createIslandCatRig=(()=>{
     mesh.add(body);
     mesh.bind(new THREE.Skeleton(nodes));
     let cycle=0,walk=0,trot=0,affection=0;
-    function update({time,dt,travel=0,speed=0,happy=0,ground,yaw=0,x=0,z=0,phase=0,scale=1}){
+    function update({time,dt,travel=0,speed=0,happy=0,ground,yaw=0,x=0,z=0,phase=0,scale=1,greeting}){
       dt=clamp(dt,0,.25);
       walk+=(ss(speed,.012,.44)-walk)*(1-Math.exp(-16*dt));
       trot+=(ss(speed,1.25,3.2)-trot)*(1-Math.exp(-10*dt));
@@ -209,9 +209,10 @@ const createIslandCatRig=(()=>{
       const stance=.63-.226*trot;
       cycle=(cycle+travel/(scale*stride))%1;
       const spin=cycle*2*PI+phase;
-      const pitch=tilt+.023*walk*sin(2*spin);
+      const sit=(greeting?.sit||0)*(1-walk),press=greeting?.rub||0,earsUp=greeting?.ears||0;
+      const pitch=tilt+.023*walk*sin(2*spin)-.422*sit;
       const bounce=.01+.019*trot;
-      body.position.y=.004*sin(3.1*t)-.021*affection+walk*(bounce*cos(2*spin)-.017);
+      body.position.y=.004*sin(3.1*t)-.116*sit-.021*affection+walk*(bounce*cos(2*spin)-.017);
       body.rotation.x=pitch;
       // Ankle target advances only on the swing. Solve for the wrist (front) or hock (rear).
       for(const l of legs){
@@ -219,11 +220,12 @@ const createIslandCatRig=(()=>{
         const fly=clamp((ph-stance)/(1-stance),0,1);
         const arc=walk*sin(PI*fly)**2;
         const reach=stride*walk*(.5*stance-ph+fly*fly*(3-2*fly));
-        const px=scale*l.side*l.x, pz=(l.fz+reach)*scale;
+        const foot=l.fz+reach-sit*(l.front?.086:.125);
+        const px=scale*l.side*l.x, pz=foot*scale;
         const pad=ground?clamp((ground(x+px*cz+pz*sx,z+pz*cz-px*sx)-h)/scale,-.235,.235):0;
         const lift=arc*(.073+.045*trot);
         const dy=body.position.y+cos(pitch)*l.y-sin(pitch)*l.z-l.fy-lift-pad-sole;
-        const dz=l.fz+reach-sin(pitch)*l.y-cos(pitch)*l.z;
+        const dz=foot-sin(pitch)*l.y-cos(pitch)*l.z;
         const sign=l.front?1:-1;
         const a=l.ra+atan2(dz,dy)-atan2(l.fz-l.z,l.y-l.fy)-sign*clamp((l.y-l.fy-dy)*4.3,0,.67);
         const uz=dz-l.a*sin(a);
@@ -241,16 +243,19 @@ const createIslandCatRig=(()=>{
         nodes[l.upper+2].rotation.x=l.rc-c-(l.rb-b);
         nodes[l.upper+3].rotation.set(tilt-(l.rc-c)+arc*(.31+.14*cos(PI*fly)),0,bank);
       }
-      neck.rotation.x=-.24*affection+.055*walk*sin(2*spin-.52);
+      neck.rotation.x=-.18*earsUp+.08*sit-.24*affection+.055*walk*sin(2*spin-.52);
       head.rotation.set(.045*sin(2.36*t)-pitch*.54+.061*affection*sin(6*t),
         .207*(1-.84*walk)*sin(1.15*t),.055*sin(1.9*t)+.18*affection*cos(5*t));
+      head.rotation.z+=press*.47;
+      head.rotation.y+=press*.38+(greeting?.look||0);
+      neck.rotation.z=.16*press;
       for(let i=0;i<2;i++){
         const flick=Math.max(0,cos(2.47*t+1.61*i))**24;
-        nodes[ears[i]].rotation.set(-.28*flick,0,(i?1:-1)*(-.18*flick-.18*affection+.035*sin(t*4+i)));
+        nodes[ears[i]].rotation.set(-.28*flick+.12*earsUp,0,(i?1:-1)*(-.18*flick-.18*affection+.035*sin(t*4+i)));
       }
       for(let i=0;i<tail.length;i++){
         const r=nodes[tail[i]].rotation, sway=.11*sin(3.2*t-i*.51);
-        r.z=sway*(1+affection);
+        r.z=sway*(1+affection+press)+sit*.095;
         r.y=.113*cos(t*2.74-i*.46);
         r.x=-.02*walk-.035*trot+.019*sin(2.33*t-i*.5)+.047*affection-(i===0?1.80*pitch:0);
       }

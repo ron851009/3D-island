@@ -384,6 +384,9 @@ function giftDishToNPC(npc) {
 if (giftBtn) {
         giftBtn.addEventListener('click', () => {
           audio.init();
+          if(!state.nearestInteract&&state.nearestAnimal){
+            petIslandAnimal(state.nearestAnimal,true);return;
+          }
           if (state.nearestInteract && state.nearestInteract.type === 'npc' && state.nearestInteract.valid55()) {
             if(state.market.hand==='flowers') DreamMarket.flower(state.nearestInteract.npc);
             else giftDishToNPC(state.nearestInteract.npc);
@@ -645,7 +648,10 @@ function teleportToSpot(name, x, z, fixedY, stampId) {
         if(stampId==='village' && z===22) z=24.5;
         if(stampId==='waterfall') x=-10;
         if(stampId==='lighthouse') z=-37.5;
-        if(stampId==='ruins') z=17.65;
+        if(stampId==='ruins'){
+          if(window.IslandFriends?.catLanding){x=-80.2;z=12.85}
+          else z=17.65;
+        }
         if(stampId==='flowerfield') z=-120.5;
         if(stampId==='teahouse') z=163.65;
         if(stampId==='jellyfish'){
@@ -689,7 +695,7 @@ function teleportToSpot(name, x, z, fixedY, stampId) {
           state.camPitch=stampId==='starship' ? .048 : .23;
         }
         if(stampId==='ruins'&&window.IslandFriends?.preview){
-          state.camYaw=Math.atan2(x+70,z-17);state.camPitch=.2;state.facing=state.camYaw+Math.PI;
+          state.camYaw=IslandFriends.catLanding?Math.atan2(x+79,z-8):Math.atan2(x+70,z-17);state.camPitch=.2;state.facing=state.camYaw+Math.PI;
         }
         if(stampId==='carnival'){state.camYaw=-.95;state.camPitch=.17;state.facing=state.camYaw+Math.PI}
         if(stampId==='starpark'){state.camYaw=-.43;state.camPitch=.17;state.facing=state.camYaw+Math.PI}
@@ -1352,23 +1358,26 @@ petBtn.addEventListener('click', () => {
             return;
           }
         }
-        const target = state.nearestAnimal;
-        if (!animal55(target)) return;
-        audio.playAnimalSound(target.species);
-        const pos = target.obj.group.position.clone().add(new THREE.Vector3(0, target.species === 'deer' ? 1.4 : 0.7, 0));
-        spawnHearts(pos, 6);
-
-        const canFeedSpecies = ['rabbit', 'fox', 'deer', 'cat'].includes(target.species);
-        let didFeed = false;
-        if (canFeedSpecies && cropSnacks > 0 && !target.obj.snackFollowing) {
+        petIslandAnimal(state.nearestAnimal,false);
+      });
+function canOfferSnack(target){
+        return !!target&&['rabbit','fox','deer','cat'].includes(target.species)&&cropSnacks>0&&!target.obj.snackFollowing;
+      }
+function petIslandAnimal(target,feed) {
+        if(!animal55(target)||feed&&!canOfferSnack(target))return;
+        const didFeed=!!feed;
+        if (didFeed) {
           cropSnacks--;
           state.animalsFed = (state.animalsFed || 0) + 1;
-          saveFarmProgress();
-          saveJournalProgress();
+          if(!savePurchase(FARM_KEY)){
+            state.animalsFed--;cropSnacks++;return;
+          }
           target.obj.snackFollowing = true;
-          didFeed = true;
-          spawnBurst(pos, 0xffe066, 14, 3.6);
         }
+        audio.playAnimalSound(target.species);
+        const pos=target.obj.group.position.clone().add(new THREE.Vector3(0,target.species==='deer'?1.4:.7,0));
+        spawnHearts(pos,6);
+        if(didFeed)spawnBurst(pos,0xffe066,14,3.6);
         const isNewSpecies = !state.befriendedSpecies[target.species];
         state.befriendedSpecies[target.species] = true;
         if (isNewSpecies) {
@@ -1401,7 +1410,7 @@ petBtn.addEventListener('click', () => {
         } else {
           showToast('🐇 小白兔不再害羞，開心地在你身邊跳躍！', 2600);
         }
-      });
+      }
 rekindleBtn.addEventListener('click', () => {
         if (!altar55()) return;
         state.lighthouseLit = true;

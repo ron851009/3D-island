@@ -6,11 +6,12 @@ const IslandFriends=window.IslandFriends=(()=>{
   const preview=(/^(?:[a-z0-9-]+\.)?3d-island-27b\.pages\.dev$/.test(host)&&
     !host.startsWith('main.')||host==='localhost'||host==='127.0.0.1')&&
     new URLSearchParams(location.search).get('friends')==='1';
+  const catLanding=preview&&new URLSearchParams(location.search).get('spot')==='cat';
   const turns=[];
   let active=null, last=null, candidate=null, still=0, delay=0, scan=0, quiet=false;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   function busy(){
-    return document.hidden||isVistaBarBlockedByUI()||menuDropdownEl.classList.contains('open')||
+    return document.hidden||isVistaBarBlockedByUI()||vistaPanel.classList.contains('open')||menuDropdownEl.classList.contains('open')||
       emotePopover.classList.contains('open')||DreamMarket.open||islandFete.active||
       islandFamily.busy||ParkFamily.posing||!!islandDay.guest||state.fishingPhase!=='idle'||
       state.whisperTimer>0||state.emote||window.islandGear?.active;
@@ -64,6 +65,6 @@ const IslandFriends=window.IslandFriends=(()=>{
     if(next.begin())active=next;
     else delay=1;
   }
-  return {tick,travel,register(v){turns.push(v)},distance,preview,
+  return {tick,travel,register(v){turns.push(v)},distance,preview,catLanding,
     get active(){return active}};
 })();

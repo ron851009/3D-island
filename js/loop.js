@@ -1681,29 +1681,32 @@ function animate(now) {
         // V11: Animate West Blossom Ruins Shrine Cats
         cats.forEach((ct) => {
           const distToPlayer = Math.hypot(ct.x - state.pos.x, ct.z - state.pos.z);
-          if (distToPlayer < bestAnimalDist) {
+          const visiting=ct===CalicoVisit.cat&&CalicoVisit.control(dt);
+          if (!visiting && distToPlayer < bestAnimalDist) {
             bestAnimalDist = distToPlayer;
             bestAnimal = { species: 'cat', label: '🐱 撫摸遺跡花貓', obj: ct };
           }
           if (ct.happyTimer > 0) ct.happyTimer -= dt;
-          ct.wanderTimer -= dt;
-          if (ct.wanderTimer <= 0) {
-            const toHome = Math.hypot(ct.homeX - ct.x, ct.homeZ - ct.z);
-            ct.yaw = toHome > 5.5 ? Math.atan2(ct.homeX - ct.x, ct.homeZ - ct.z) : Math.random() * Math.PI * 2;
-            ct.wanderTimer = 2.6 + Math.random() * 3.0;
+          if(!visiting){
+            ct.wanderTimer -= dt;
+            if (ct.wanderTimer <= 0) {
+              const toHome = Math.hypot(ct.homeX - ct.x, ct.homeZ - ct.z);
+              ct.yaw = toHome > (ct.walkSurface?2.8:5.5) ? Math.atan2(ct.homeX - ct.x, ct.homeZ - ct.z) : Math.random() * Math.PI * 2;
+              ct.wanderTimer = 2.6 + Math.random() * 3.0;
+            }
+            const catFollow = ct.snackFollowing && distToPlayer > 2.4 && distToPlayer < 26.0 && !state.inWater && !state.sailing;
+            if (catFollow) {
+              const toP = Math.atan2(state.pos.x - ct.x, state.pos.z - ct.z);
+              ct.yaw += wrapAngle(toP - ct.yaw) * Math.min(1, dt * 6);
+              walkTrail7(ct,3.8*dt,1.2);
+            } else if (distToPlayer < 4.0) {
+              const toP = Math.atan2(state.pos.x - ct.x, state.pos.z - ct.z);
+              ct.yaw += wrapAngle(toP - ct.yaw) * Math.min(1, dt * 4);
+            } else {
+              walkTrail7(ct,.55*dt,1.2);
+            }
           }
-          const catFollow = ct.snackFollowing && distToPlayer > 2.4 && distToPlayer < 26.0 && !state.inWater && !state.sailing;
-          if (catFollow) {
-            const toP = Math.atan2(state.pos.x - ct.x, state.pos.z - ct.z);
-            ct.yaw += wrapAngle(toP - ct.yaw) * Math.min(1, dt * 6);
-            walkTrail7(ct,3.8*dt,1.2);
-          } else if (distToPlayer < 4.0) {
-            const toP = Math.atan2(state.pos.x - ct.x, state.pos.z - ct.z);
-            ct.yaw += wrapAngle(toP - ct.yaw) * Math.min(1, dt * 4);
-          } else {
-            walkTrail7(ct,.55*dt,1.2);
-          }
-          const cy = treeGround(ct.x, ct.z);
+          const cy = (ct.walkSurface||treeGround)(ct.x,ct.z);
           const hop = ct.happyTimer > 0 ? Math.abs(Math.sin(elapsed * 11)) * 0.32 : 0;
           ct.group.position.set(ct.x, cy + hop, ct.z);
           turnTrail7(ct,dt);
@@ -2313,13 +2316,13 @@ function animate(now) {
           showPetBtn = true;
         } else if (state.nearestAnimal) {
           const na = state.nearestAnimal;
-          const feedable = ['rabbit', 'fox', 'deer', 'cat'].includes(na.species) && cropSnacks > 0 && !na.obj.snackFollowing;
-          hudText(petBtn,feedable ? `🌻 餵食點心結伴（剩 ${cropSnacks}）` : na.label);
+          hudText(petBtn,na.label);
           showPetBtn = true;
         }
 
-        const showGiftBtn = !!(uiAllowed && state.nearestInteract && state.nearestInteract.type === 'npc' && (getTotalDishesCount()>0||state.market.hand==='flowers'));
-        if(showGiftBtn)hudText(giftBtn,state.market.hand==='flowers'?'💐 送花束':'🎁 送料理禮物');
+        const snack=canOfferSnack(state.nearestAnimal);
+        const showGiftBtn = snack || !!(uiAllowed && state.nearestInteract && state.nearestInteract.type === 'npc' && (getTotalDishesCount()>0||state.market.hand==='flowers'));
+        if(showGiftBtn)hudText(giftBtn,snack?'🌻 餵點心':state.market.hand==='flowers'?'💐 送花束':'🎁 送料理禮物');
         if (giftBtn) giftBtn.style.display = showGiftBtn ? 'inline-block' : 'none';
         const sidePrompt=(state.inHouse || (Math.abs(state.pos.x-Villa.X)<13 && state.pos.z>Villa.Z-39 && state.pos.z<Villa.Z+12)) && !state.sittingSpot && !state.sailing;
         if(petPromptEl.classList.contains('by-villa')!==sidePrompt)petPromptEl.classList.toggle('by-villa',sidePrompt);

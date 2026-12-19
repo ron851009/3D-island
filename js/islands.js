@@ -294,6 +294,7 @@ const catEyeMat = new THREE.MeshBasicMaterial({ color: 0x261c18 });
         cg.position.set(cx, cy, cz);
         scene.add(cg);
         cats.push({
+          id: idx===1?'dialCat':'blossomCat',
           group: cg, headG, tailG,
           homeX: cx, homeZ: cz, x: cx, z: cz,
           yaw: idx * 2.2, wanderTimer: 1.5 + idx * 1.3,

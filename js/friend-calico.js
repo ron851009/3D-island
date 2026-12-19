@@ -1,0 +1,136 @@
+'use strict';
+// One particular cat, not the companion skin and not every cat of this species.
+const CalicoVisit=(()=>{
+  const F=IslandFriends,{distance}=F;
+  const cat=cats.find(a=>a.id==='dialCat');
+  const path=makeFriendPath(cat,.37),home={x:cat.homeX,z:cat.homeZ};
+  const pose=cat.greeting={sit:0,rub:0,ears:0,look:0};
+  const start={x:0,z:0},last={x:0,z:0};
+  const centre={x:-76,z:12};
+  let stage='',t=0,total=0,walked=0,called=false,returning=false;
+  function floor(x,z){
+    const d=Math.hypot(x+76,z-12);
+    if(d>12.1)return treeGround(x,z);
+    const smooth=THREE.MathUtils.smoothstep;
+    // Smooth toe contacts on the steps and the round bronze inlay.
+    const ring=Math.sqrt(Math.max(0,.14*.14-(d-4.4)**2));
+    return 10.2+.06*(1-smooth(d,11.46,11.8))+.09*(1-smooth(d,7,7.42))+
+      .28*(1-smooth(d,2,2.45))+(ring>0?ring+.01:0);
+  }
+  cat.walkSurface=floor;
+  function near(p,far){
+    return (far||!cat.snackFollowing&&!returning)&&distance(p,home)<(far?10:6.85)&&
+      (far||p.x<-77.3&&p.z<14.6||p.x<-73.5&&p.z<10.2);
+  }
+  function phase(name){stage=name;t=0}
+  function begin(){
+    if(distance(cat,state.pos)>11||!path.route(state.pos,1.85))return false;
+    total=walked=0;called=false;phase('shy');
+    return true;
+  }
+  function call(){
+    if(!called){called=true;audio.playAnimalSound('cat')}
+  }
+  function ease(to,k,dt){return (to-k)*(1-Math.exp(-dt*7))}
+  function advance(dt,speed,stop){
+    const d=distance(cat,state.pos);
+    if(d<=stop)return true;
+    if(!path.walk(speed,dt))return false;
+    if(distance(cat,state.pos)<=stop+.2)return true;
+    if(!path.route(state.pos,stop))return false;
+    return false;
+  }
+  function available(){
+    return F.active===visit&&['pause','approach','nuzzle','rest'].includes(stage)&&
+      reach55(cat.group.position,2.35,1.6)&&state.fishingPhase==='idle';
+  }
+  function accept(){
+    if(!available())return;
+    state.nearestInteract=null;state.nearestAnimal=null;
+    cat.befriended=true;
+    if(!state.befriendedSpecies.cat){
+      state.befriendedSpecies.cat=true;
+      if(saveJournalProgress())renderBuddyChips();
+      else state.befriendedSpecies.cat=false;
+    }
+    islandPost.mark('pet');
+    path.route(state.pos,.57);phase('pet');
+  }
+  const action={type:'friend',label:'摸摸花貓，陪牠走走',valid55:available,use:accept};
+  function prompt(other){return available()&&!other?action:other}
+  function step(dt){
+    t+=dt;total+=dt;
+    const p=state.pos,d=distance(cat,p);
+    if(cat.snackFollowing||distance(p,centre)>13||d>12||total>42||path.stuck>2.5)return 'ignored';
+    if(stage==='shy'){
+      path.aim(p,dt);
+      if(t>.65)phase('arrive');
+    }else if(stage==='arrive'){
+      if(advance(dt,1.32,1.85)){call();phase('pause')}
+    }else if(stage==='pause'){
+      path.aim(p,dt);
+      if(d>3.5)return 'ignored';
+      if(t>1.9){
+        if(!path.route(p,.58))return 'ignored';
+        phase('approach');
+      }
+    }else if(stage==='approach'||stage==='pet'){
+      if(d>3.7)return 'ignored';
+      if(advance(dt,stage==='pet'?2:.94,.59)){
+        if(stage==='pet')phase('happy');
+        else phase('nuzzle');
+      }
+    }else if(stage==='nuzzle'||stage==='happy'){
+      path.aim(p,dt);
+      if(d>1.3||t>1.14){
+        if(stage==='happy'){
+          start.x=last.x=p.x;start.z=last.z=p.z;
+          phase('walk');
+        }else phase('rest');
+      }
+    }else if(stage==='rest'){
+      path.aim(p,dt);
+      if(d>3.4||t>9)return 'ignored';
+    }else if(stage==='walk'){
+      if(d>7||t>19)return 'ignored';
+      const shift=distance(p,last);
+      if(shift>1)return 'interrupt';
+      if(d<3.85)walked+=shift;
+      last.x=p.x;last.z=p.z;
+      path.aim(p,dt);
+      if(d>1.14){
+        const pace=Math.min(4.85,1.5+(d-1.14)*2.2);
+        walkTrail7(cat,Math.min(d-1.14,dt*pace),1.2);
+      }
+      if(walked>=2.8&&distance(p,start)>1.9&&distance(cat,start)>1.65&&d<2.35){
+        phase('part');
+      }
+    }else if(stage==='part'){
+      path.aim(p,dt);
+      if(t>3.5||d>4.2)return 'shared';
+    }
+  }
+  function close(){
+    phase('');
+    called=false;
+    returning=!cat.snackFollowing&&distance(cat,home)>.3&&path.route(home);
+  }
+  // Run from the original cat loop so wandering and a visit never both move
+  // the same root. Remote cats are left alone unless returning from a walk.
+  function control(dt){
+    const live=F.active===visit;
+    const sit=stage==='pause'||stage==='rest'||stage==='part';
+    const rub=(stage==='nuzzle'||stage==='happy')&&distance(cat,state.pos)<1.15;
+    pose.sit+=ease(sit?1:0,pose.sit,dt);
+    pose.rub+=ease(rub?Math.sin(Math.min(1,t/1.15)*Math.PI):0,pose.rub,dt);
+    pose.ears+=ease(live?1:0,pose.ears,dt);
+    pose.look=stage==='part'?Math.sin(t*1.8)*.32:0;
+    if(returning&&!live){
+      if(cat.snackFollowing||path.walk(1.21,dt)||path.stuck>2.4)returning=false;
+      return true;
+    }
+    return live;
+  }
+  const visit={near,begin,step,close,prompt,control,cat,get phase(){return stage}};
+  F.register(visit);return visit;
+})();

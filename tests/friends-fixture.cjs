@@ -8,7 +8,7 @@ function setup(search='?friends=1',hostname='3d-island-27b.pages.dev'){
   const classes=new Set(),panel={classList:{contains:k=>classes.has(k)}};
   const c=vm.createContext({THREE,console,state,location:{search,hostname},URLSearchParams,
     isVistaBarBlockedByUI:()=>classes.has('modal'),document:{body:panel},menuDropdownEl:panel,
-    emotePopover:panel,DreamMarket:{},islandFamily:{},islandFete:{},ParkFamily:{},islandDay:{}});
+    emotePopover:panel,vistaPanel:panel,DreamMarket:{},islandFamily:{},islandFete:{},ParkFamily:{},islandDay:{}});
   c.window=c;
   const run=(s,filename)=>vm.runInContext(s,c,{filename}),load=name=>run(read(name),name+'.js');
   run(read('state').split('function free55()')[1].split('function clearLine55')[0].replace(/^/,'function free55()'));

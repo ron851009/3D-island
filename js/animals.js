@@ -44,7 +44,7 @@ function mountWildlife(kind,actors,gltf){
     root.add(mesh);
     for(const child of actor.group.children)child.visible=false;
     actor.group.add(root);
-    const pose={phase:index*1.7,scale,airborne,ground:airborne||kind==='sheep'?null:treeGround};
+    const pose={phase:index*1.7,scale,airborne,ground:airborne||kind==='sheep'?null:actor.walkSurface||treeGround,greeting:actor.greeting};
     const head=airborne||kind==='turtle'?null:mesh.getObjectByName('Head');
     const attention=head?{head,earL:mesh.getObjectByName('Ear.L'),earR:mesh.getObjectByName('Ear.R'),
       scan:0,target:null,glance:0,turn:0,doze:0,shelter:0}:null;
@@ -174,7 +174,7 @@ function updateWildlife(time){
     // Parent transforms also drive interaction tests and procedural fallbacks.
     // Cancel their old whole-body hops only for the visible skinned child.
     if(!airborne && kind!=='turtle'){
-      root.position.y=(kind==='sheep'?PASTURE_Y:treeGround(actor.x,actor.z))-p.y;
+      root.position.y=(kind==='sheep'?PASTURE_Y:(actor.walkSurface||treeGround)(actor.x,actor.z))-p.y;
     }
     if(far && item.last>=0 && time-item.last<.15)continue;
     const delta=item.last<0?1/60:Math.max(.001,time-item.last);
@@ -195,7 +195,7 @@ function updateWildlife(time){
       kind==='sheep'?THREE.MathUtils.smoothstep(Math.sin(time*1.4+pose.phase),-.3,.65):
       kind==='fox'?THREE.MathUtils.smoothstep(Math.sin(time*1.35+pose.phase),.44,.88):0;
     rig.update(pose);
-    if(item.attention&&distance<24)listenToIsland(item,p);
+    if(item.attention&&distance<24&&!(actor.greeting?.ears>.05))listenToIsland(item,p);
   }
 }
 
