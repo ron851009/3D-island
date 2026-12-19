@@ -1373,9 +1373,11 @@ function petIslandAnimal(target,feed) {
         if (didFeed) {
           cropSnacks--;
           state.animalsFed = (state.animalsFed || 0) + 1;
-          if(!savePurchase(FARM_KEY)){
-            state.animalsFed--;cropSnacks++;return;
-          }
+          const id=target.obj.islandFriend?.key||target.obj.id;
+          const stored=typeof FriendNotes!=='undefined'&&FriendNotes.homes.has(id)
+            ?FriendNotes.share(id,'share',state.pos,{food:'sunflower'},()=>savePurchase(FARM_KEY))
+            :savePurchase(FARM_KEY);
+          if(!stored){state.animalsFed--;cropSnacks++;return}
           target.obj.snackFollowing = true;
         }
         audio.playAnimalSound(target.species);

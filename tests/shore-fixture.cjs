@@ -10,7 +10,7 @@ module.exports=(key='',notes={},search='?friends=1&spot='+key)=>{
   const make=id=>"createVillagerNPC({\n        id: '"+id+"'";
   run(part('village',make('grandpa'),make('painter'))+part('village',make('scholar'),"const shopX =").trim().slice(0,-1));
   const people=Object.fromEntries(run('npcs').map(n=>[n.id,n]));
-  Object.assign(c,{ISLAND_STAMPS:[],cropSnacks:3,islandPost:{mark(){}},renderBuddyChips(){},
+  Object.assign(c,{ISLAND_STAMPS:[],FARM_KEY:"farm",cropSnacks:3,islandPost:{mark(){}},renderBuddyChips(){},
     camera:new T.PerspectiveCamera(62,390/844,.1,300),savePurchase:()=>true,
     teleportToSpot(name,x,z){F.travel();pos(x,z)},fish55:()=>true,findFishingWaterPoint:()=>({x:32,z:39,yaw:.5}),
     fishingRodGroup:new T.Group(),bobberGroup:new T.Group(),fishLine:new T.Group(),stopFishing(){state.fishingPhase='idle'},

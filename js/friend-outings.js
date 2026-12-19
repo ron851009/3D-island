@@ -26,10 +26,10 @@
         if(c.replan<=0){
           path.route(p,1.63);c.replan=.65;
         }
-        path.walk(2.08,dt);
+        path.walk(Math.min(3.36,1.5+.53*gap(p,n)),dt);
       }else path.aim(p,dt);
       c.item.rotation.z=.057*sin(5*t);
-      return gap(p,c.start)>2.35&&gap(n,c.from)>1.06&&gap(p,n)<2.72&&state.grounded;
+      return gap(p,c.start)>2.35&&gap(n,c.from)>1.06&&gap(p,n)<3.85&&state.grounded;
     }});
 
   // Two lines, one patch of water. Ordinary catches, bait and timers stay separate.

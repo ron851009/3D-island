@@ -1480,6 +1480,7 @@ function animate(now) {
 
         if (measure) mark = performance.now();
         rabbits.forEach((rb) => {
+          if(rb.islandFriend?.pose(dt))return;
           const distToPlayer = Math.hypot(rb.x - state.pos.x, rb.z - state.pos.z);
           if (distToPlayer < bestAnimalDist) {
             bestAnimalDist = distToPlayer;
@@ -1586,6 +1587,7 @@ function animate(now) {
 
         // V6: Animate Gentle Island Deer (Graze + Follow player after befriending)
         deers.forEach((dr) => {
+          if(dr.islandFriend?.pose(dt))return;
           const distToPlayer = Math.hypot(dr.x - state.pos.x, dr.z - state.pos.z);
           if (distToPlayer < bestAnimalDist + 0.5) {
             bestAnimalDist = distToPlayer;
