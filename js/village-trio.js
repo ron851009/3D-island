@@ -593,6 +593,10 @@ function trioPose616(role,j){
       R.lerp(faceAt(.191,.105,.19),c);
       right.multiply(offset.setFromEuler(angles.set(-1.76*b-1.53*c,.53*b,.49*c)));
       raiseR+=.13*(b+c);
+      if(n.angling){
+        R.set(.269,.996+.022*sin(2*time),.389);right.identity();
+        head.rotation.x+=.14;
+      }
     }else{
       // Palette face and bristle tip share one coordinate system when mixing.
       const work=b*facing;

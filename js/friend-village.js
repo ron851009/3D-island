@@ -34,7 +34,7 @@ const ShoreFriends=(()=>{
     function set(next,text=''){phase=next;line=text;time=0}
     function near(q,far){
       if(far)return gap(home,q)<10;
-      return !phase&&!n.outing?.direction&&gap(q,n)<6.7&&Math.abs(q.y-n.baseY)<1.65&&
+      return !phase&&!n.outing?.direction&&gap(q,n)<6.7&&Math.abs(q.y-n.baseY)<(spec.height||1.65)&&
         (F.preview||(!spec.when||spec.when()))&&(!spec.ready||spec.ready());
     }
     function begin(){

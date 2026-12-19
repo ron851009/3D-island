@@ -2260,7 +2260,7 @@ function animate(now) {
 
         // V16 Batch 2: Update Fishing Timer, Bobber & Line
         if (state.fishingPhase !== 'idle') {
-          state.fishingTimer -= dt;
+          if(state.fishingPhase!=='together')state.fishingTimer -= dt;
           const bobDip = state.fishingPhase === 'biting'
             ? -0.18 + Math.sin(elapsed * 28) * 0.12
             : Math.sin(elapsed * 3.0) * 0.05;
@@ -2287,7 +2287,7 @@ function animate(now) {
         }
 
         const nearFishableWater=uiAllowed && state.emote!=='sit' && fish55();
-        const showFishBtn = state.fishingPhase !== 'idle' || nearFishableWater;
+        const showFishBtn = state.fishingPhase !== 'idle' || (nearFishableWater && !(IslandFriends.active?.key==='captain'&&IslandFriends.active.phase==='offer'));
         let showPetBtn = false;
 
         if (uiAllowed && state.trainRiding) {
@@ -2334,6 +2334,9 @@ function animate(now) {
           if (state.fishingPhase === 'biting') {
             hudText(fishBtn,'🐟 咬鉤了！點擊收線！');
             fishBtn.classList.add('biting');
+          } else if (state.fishingPhase === 'together') {
+            hudText(fishBtn,'收起釣竿');
+            fishBtn.classList.remove('biting');
           } else if (state.fishingPhase === 'waiting') {
             hudText(fishBtn,'🎣 等待上鉤…（點擊收竿）');
             fishBtn.classList.remove('biting');

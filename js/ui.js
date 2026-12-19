@@ -935,6 +935,8 @@ fishBtn.addEventListener('click', () => {
           audio.playSplash();
           spawnExpandingRing(new THREE.Vector3(waterPt.x, WATER_LEVEL + 0.08, waterPt.z), 0xffffff, 0.25, 1.8, 0.7);
           showToast('🎣 拋竿完成！等浮標下沉起水花時點擊收線', 2600);
+        } else if (state.fishingPhase === 'together') {
+          stopFishing(true);
         } else if (state.fishingPhase === 'waiting') {
           stopFishing(false);
         } else if (state.fishingPhase === 'biting') {
