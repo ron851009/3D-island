@@ -153,6 +153,7 @@ const islandDay=(()=>{
     n.rainLift=n.rainLift||0;
     if(!state.started)return;
     cover(n,dt);
+    if(n.windVisit)return;
     const a=n.outing;
     const walking=a?.direction&&!a.arrived;
     const near=d<(a?.direction?3.5:4.6)&&abs(state.pos.y-n.baseY)<2.3;
@@ -217,6 +218,7 @@ const islandDay=(()=>{
     state.camPitch=.24
   }
   function caption(){
+    if(IslandFriends.active?.caption?.(aside))return;
     const note=islandFamily.remark;
     if(!(speaker||note)||!free55()||state.whisperTimer>0||state.emote||
        state.fishingPhase!=='idle'||isVistaBarBlockedByUI()){

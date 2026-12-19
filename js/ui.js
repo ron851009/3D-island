@@ -688,6 +688,9 @@ function teleportToSpot(name, x, z, fixedY, stampId) {
           state.facing=state.camYaw+Math.PI;
           state.camPitch=stampId==='starship' ? .048 : .23;
         }
+        if(stampId==='ruins'&&window.IslandFriends?.preview){
+          state.camYaw=Math.atan2(x+70,z-17);state.camPitch=.2;state.facing=state.camYaw+Math.PI;
+        }
         if(stampId==='carnival'){state.camYaw=-.95;state.camPitch=.17;state.facing=state.camYaw+Math.PI}
         if(stampId==='starpark'){state.camYaw=-.43;state.camPitch=.17;state.facing=state.camYaw+Math.PI}
         if(stampId===wishArrival.id){
@@ -1039,6 +1042,7 @@ petBtn.addEventListener('click', () => {
             state.emote=null;
             if(state.fishingPhase!=='idle')stopFishing(true);
           }
+          if(inter.type==='friend'){inter.use();return}
           if(inter.type==='starRide'){StarRides.begin(inter.ride);return}
           if(inter.type==='myStall'){PlayerStall.enter();return}
           if(inter.type==='stall'){DreamMarket.bring(inter.shop);return}

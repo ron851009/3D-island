@@ -503,7 +503,7 @@ function trioPose616(role,j){
   function pose(n,d,time,dt,near,wave,talk,bow,swing,breath,pace){
     if(previous<0||time-previous>.35)clock=0;
     previous=time;
-    const paused=wave+talk+bow>.03||state.inHouse;
+    const paused=n.windVisit||wave+talk+bow>.03||state.inHouse;
     if(paused)clock=0;
     else clock+=dt;
     const t=clock%15.6,blend=1-Math.exp(-dt*12);
@@ -597,6 +597,7 @@ function trioPose616(role,j){
       // Palette face and bristle tip share one coordinate system when mixing.
       const work=b*facing;
       R.set(.42-.26*a,.919+.08*a+.035*talk+.027*breath,.346+.058*a);
+      if(n.windSeat)R.lerp(A.set(.31,1.013,.403),n.windSeat);
       palette.position.copy(R);
       palette.rotation.set(.36-.19*a,-.27,.13+.11*c);
       right.copy(palette.quaternion);
@@ -620,6 +621,10 @@ function trioPose616(role,j){
       D.lerp(B,work).normalize();
       L.lerp(A.set(-.446,1.134,.312),c);
       D.lerp(A.set(-.175,.98,.12),c).normalize();
+      if(n.windSeat){
+        L.lerp(A.set(-.3,.981+.05*talk,.392),n.windSeat);
+        D.lerp(A.set(-.405,.84,.32),n.windSeat).normalize();
+      }
       tool.position.copy(L);tool.quaternion.setFromUnitVectors(forward,D);
       left.setFromEuler(angles.set(-1.3*(a+work)-.9*c,-.54*work,-2.83*wave+.31*wag));
       raiseL=.073*wave;

@@ -235,6 +235,15 @@ function rigIslandVillager(parts,role='grandpa',prepared=null){
       for(const f of feet)solveLeg(f,.14*f.side,.006,.324);
       return;
     }
+    if(n.windSeat>0){
+      const k=n.windSeat;
+      hips.position.set(lateral*(1-k),lerp(pelvis,.725,k),0);
+      for(const f of feet){
+        f.boot.quaternion.identity();
+        solveLeg(f,lerp(f.side*.137,f.side*.146,k),.178*k,.386*k);
+      }
+      return;
+    }
     hips.position.set(lateral,pelvis,0);
     for(const f of feet){
       solveLeg(f,f.px,f.py,f.pz);
@@ -251,7 +260,7 @@ function rigIslandVillager(parts,role='grandpa',prepared=null){
       // After greeting, turn back to the stationary easel for the painting
       // stroke. The interaction root, coordinates and collision never move.
       if(easelYaw===undefined||time-prevTime>.35)easelYaw=n.curYaw;
-      const target=profession.atCanvas&&reply>2.4&&greet>2.3?n.yaw:n.curYaw;
+      const target=!n.windVisit&&profession.atCanvas&&reply>2.4&&greet>2.3?n.yaw:n.curYaw;
       easelYaw+=clamp(wrapAngle(target-easelYaw)*(1-Math.exp(-dt*6)),-dt*4,dt*4);
       n.group.rotation.y=easelYaw;
     }

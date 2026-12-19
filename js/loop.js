@@ -66,7 +66,7 @@ function updateView(){
           hudText(flightLabel,balloonState.targetY>30?'🎈 升空中':'🎈 降落中');
         }
         const now=performance.now();
-        if(state.sittingSpot?.star||state.ferrisRiding&&DreamMarket.wheelNote||state.fishingPhase!=='idle'||(mode==='boat' && (input.joyX||input.joyY))||joyTouchId!==null||mouseDragging||camTouchId!==null||
+        if(state.sittingSpot?.friend&&PetalVisit.line||state.sittingSpot?.star||state.ferrisRiding&&DreamMarket.wheelNote||state.fishingPhase!=='idle'||(mode==='boat' && (input.joyX||input.joyY))||joyTouchId!==null||mouseDragging||camTouchId!==null||
            classes.contains('photo-mode')||document.querySelector('.open:not(#wish-card)')){
           lastViewInput=now;
         }
@@ -1281,6 +1281,9 @@ function animate(now) {
         }else if(StarRides.active?.ride===CoastRide.ride||StarRides.active?.ride===Carousel.ride||StarRides.active?.ride===DolphinRide.ride){
           state.squashY=state.squashXZ=1;
           CoastRide.seatHero(StarRides.active.ride.model,playerGroup);
+        }else if(state.sittingSpot?.friend){
+          state.squashY=state.squashXZ=1;
+          IslandRail.seatRider(state.sittingSpot,playerGroup);
         }else if(state.sittingSpot?.station)playerGroup.rotation.set(0,state.facing,0,'YXZ');
 
         // V28: Elastic Squash-and-Stretch recovery on traveler
@@ -1472,6 +1475,7 @@ function animate(now) {
         // Animate Hopping Island Rabbits (Friendly after petting!)
         let bestAnimal = null;
         IslandFriends.tick(dt);
+        PetalVisit.leave(dt);
         let bestAnimalDist = 4.2;
 
         if (measure) mark = performance.now();
@@ -2119,7 +2123,7 @@ function animate(now) {
 
           const qStatus = islandPost.signal(npc.id);
           if (npc.qMarker) {
-            if (qStatus === 'done') {
+            if (npc.windVisit || qStatus === 'done') {
               npc.qMarker.visible = false;
             } else {
               npc.qMarker.visible = true;
@@ -2243,6 +2247,7 @@ function animate(now) {
         const bazaar=StarRides.prompt()||DreamMarket.prompt();
         if(bazaar)bestInteract=bazaar;
         if(requestedNPC)bestInteract=requestedNPC;
+        else if(IslandFriends.active?.prompt)bestInteract=IslandFriends.active.prompt(bestInteract);
         const uiAllowed = state.started && !document.body.classList.contains('photo-mode') && (!!currentView() || actionPromptEl.style.display !== 'block');
         const canPetWild = uiAllowed && bestAnimal && canPetHeight && animal55(bestAnimal) && !state.gliding && !state.inWater && !bestInteract && !state.sittingSpot && !state.sailing;
         state.nearestAnimal = canPetWild ? bestAnimal : null;
