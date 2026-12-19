@@ -89,11 +89,11 @@ class IslandSoundscape {
     this.voices.delete(v);
     v.node.disconnect();v.gain.disconnect();v.pan?.disconnect()
   }
-  one(key,amount,balance=0,rate=1){
+  one(key,amount,balance=0,rate=1,stepBus=this.audio.stepsGain){
     if(!this.data||!this.audio.audible()||amount<.002||this.voices.size>=6)return false;
     const a=this.audio,group=footCues.has(key)?'steps':weatherCues.has(key)?'ambience':'effects';
     if(!a.levels[group])return false;
-    const output=group==='steps'?a.stepsGain:group==='ambience'?a.ambientCues:a.sfxGain;
+    const output=group==='steps'?stepBus:group==='ambience'?a.ambientCues:a.sfxGain;
     const ctx=this.ctx,now=ctx.currentTime,[start,duration]=this.clips[key];
     const node=ctx.createBufferSource(),gain=ctx.createGain();
     const pan=Math.abs(balance)>.04&&ctx.createStereoPanner?ctx.createStereoPanner():null;
@@ -178,7 +178,7 @@ class IslandSoundscape {
     if(!this.data)return false;
     const material=wet?'wet':this.surface(state.pos);
     this.left=!this.left;
-    this.one(material,(wet ? .117 : .091)*.60,this.left?-.055:.055,.928+.144*this.random());
+    this.one(material,(wet ? .117 : .091)*.60,this.left?-.055:.055,.928+.144*this.random(),this.audio.playerStepsGain);
     return true
   }
   gull(){

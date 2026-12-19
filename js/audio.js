@@ -154,7 +154,11 @@ class IslandAudio {
           }
           this.musicGain=this.route('music',.42,true);
           this.sfxGain=this.route('effects',.65);
-          this.stepsGain=this.route('steps',.65);
+          // Keep the saved steps slider common to the family. Only the
+          // player's samples and fallback tones get the extra reduction.
+          const stepGain=.65;
+          this.stepsGain=this.route('steps',stepGain);
+          this.playerStepsGain=this.route('steps',stepGain*.8);
           this.ambientCues=this.route('ambience',.65);
           this._setupNoiseLoops();
           this.field=new IslandSoundscape(this);
@@ -483,9 +487,9 @@ class IslandAudio {
         playFootstep(inWater) {
           if (!this.audible() || !this.levels.steps || this.field.step(inWater)) return;
           if (inWater) {
-            this._playTone(210 + Math.random() * 80, 0.14, 'sine', 0.042, this.stepsGain, 0.01);
+            this._playTone(210 + Math.random() * 80, 0.14, 'sine', 0.042, this.playerStepsGain, 0.01);
           } else {
-            this._playTone(95 + Math.random() * 35, 0.07, 'triangle', 0.033, this.stepsGain, 0.005);
+            this._playTone(95 + Math.random() * 35, 0.07, 'triangle', 0.033, this.playerStepsGain, 0.005);
           }
         }
 
