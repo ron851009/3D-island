@@ -37,12 +37,14 @@ body.star-riding .v41-mini-stack,body.photo-mode #ride-pad,body.star-riding #sta
 @media(orientation:portrait){#bay-sheet:has(.stall-panel) section{max-height:56vh;max-height:56dvh}}
 .stall-line{grid-column:1/-1;font-size:13px;padding:6px 3px;border-bottom:1px dashed #d9c3a5;font-variant-numeric:tabular-nums}
 /* Live mount selection uses the same safe-area sheet as the park bag. */
-#bay-sheet #bay-content:has(.mount-choice){grid-template-columns:repeat(3,minmax(0,1fr));min-height:0}
-#bay-sheet #bay-content button.mount-choice{grid-column:auto;min-height:66px;white-space:pre-line;line-height:1.48;font-size:13px;padding:5px 1px;border:2px solid transparent}
-#bay-sheet .mount-choice[aria-pressed=true]{background:#d5efe5;border-color:#26817a!important;color:#195e59}
+#bay-sheet #bay-content:has(.mount-choice){grid-template-columns:repeat(6,minmax(0,1fr));min-height:0}
+#bay-sheet #bay-content button:is(.mount-choice,.mount-party){grid-column:span 2;font-size:13px;padding:5px 1px;border:2px solid transparent}
+#bay-sheet #bay-content button.mount-choice{min-height:66px;white-space:pre-line;line-height:1.48}
+#bay-sheet #bay-content button.mount-pair{grid-column:span 3}
+#bay-sheet #bay-content button:is(.mount-choice,.mount-party)[aria-pressed=true]{background:#d5efe5;border-color:#26817a;color:#195e59}
 #bay-sheet .mount-choice::first-line{font-size:22px}
-#bay-sheet .mount-party,#bay-sheet .mount-go{grid-column:1/-1}
-#bay-sheet .mount-party{background:#f3e5d6}
+#bay-sheet .mount-go{grid-column:1/-1}
 #bay-sheet section:has(.mount-go) small{display:none}
-@media(orientation:portrait){#bay-sheet section:has(.mount-go){max-height:52dvh}}
+@media(orientation:portrait){#bay-sheet section:has(.mount-go){max-height:56vh;max-height:56dvh}}
+@media(orientation:landscape) and (max-width:710px){#bay-sheet section:has(.mount-go){width: min(268px,45vw);padding-inline:9px}}
 @media(orientation:landscape) and (max-height:345px){#bay-sheet #bay-content button.mount-choice{min-height:54px}#bay-sheet section:has(.mount-go) p{display:none}}

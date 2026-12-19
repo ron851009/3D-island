@@ -2478,7 +2478,12 @@ function animate(now) {
           if (measure) measure.occlusion += performance.now() - mark;
         } else if(StarRides.active?.ride===Carousel.ride||Carousel.picking()){
           if(measure)mark=performance.now();
-          if(!StarRides.active)playerGroup.visible=false;
+          if(!StarRides.active){
+            // The trailing scarf is a separate world mesh. VillaLife.pose
+            // restores its equipment-specific visibility next frame.
+            playerGroup.visible=false;
+            scarfRibbon.visible=false;
+          }
           const target=Carousel.view(StarRides.active,camera,dt);
           updateTowerFade(target,dt);
           updateVistaOccluders(dt);

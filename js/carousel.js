@@ -1,6 +1,6 @@
 'use strict';
-// A single lap of the music box. The mounting point returns to the same
-// flower on the path regardless of frame cadence or the animal selected.
+// A single lap of the music box. The mount returns to the same
+// boarding point regardless of frame cadence or the animal selected.
 const Carousel=(()=>{
   const {tau,sin,cos}=TideArt;
   const {gate,x,y,z,gx,gz,orbit,radius}=CarouselArt;
@@ -20,10 +20,10 @@ const Carousel=(()=>{
   function choose(){
     const sheet=DreamMarket.sheet,follow=islandFamily.status.follow;
     const together=state.market.family.go?'all':follow?'follow':'solo';
-    const options=follow?['follow','all','solo']:['solo','all'];
+    const options=follow?['solo','follow','all']:['solo','all'];
     const companion=({dad:'爸爸',mom:'媽媽',pup:'熊熊'})[follow];
-    const label={follow:'和'+companion+'一起',all:'全家共乘',solo:'自己搭乘'};
-    sheet.launch();sheet.page('夢幻旋轉木馬','挑一位旅伴，繞一圈，聽星星唱歌。');
+    const label={follow:'和'+companion,all:'全家共乘',solo:'自己搭乘'};
+    sheet.launch();sheet.page('夢幻旋轉木馬','選好坐騎和旅伴，看到「★ 敲星鈴」時輕點，一圈能收集三顆星。');
     const p=picker={index:0,party:together};
     const choices=names.map((name,i)=>{
       const b=sheet.button(icons[i]+'\n'+name,()=>{
@@ -32,10 +32,12 @@ const Carousel=(()=>{
       b.classList.add('mount-choice');
       return b;
     });
-    const party=sheet.button('',()=>{
-      p.party=options[(options.indexOf(p.party)+1)%options.length];refresh();
+    const party=options.map(id=>{
+      const b=sheet.button(label[id],()=>{p.party=id;refresh()});
+      b.classList.add('mount-party');
+      if(options.length===2)b.classList.add('mount-pair');
+      return b;
     });
-    party.classList.add('mount-party');
     p.start=sheet.button('出發',()=>{
       if(!picking()||picker!==p)return;
       sheet.close();picker=null;
@@ -44,7 +46,7 @@ const Carousel=(()=>{
     p.start.classList.add('mount-go');
     function refresh(){
       choices.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===p.index)));
-      party.textContent='同行　'+label[p.party]+'　⇄';
+      party.forEach((b,i)=>b.setAttribute('aria-pressed',String(p.party===options[i])));
       p.start.textContent='搭上'+names[p.index];
     }
     refresh();ride.model.preview(0);
@@ -58,7 +60,7 @@ const Carousel=(()=>{
       const {index,party}=run.booking;
       run.index=index;run.party=party;run.together=party!=='solo';
       run.prevZoom=state.camZoom;state.camZoom=1;
-      run.drag=run.tilt=run.stars=0;
+      run.angle=run.drag=run.tilt=run.stars=0;
       run.chime=run.lastNote=-2;
       model.select(index);model.move(-index*tau/6,0);
       model.holder.visible=party==='all'||party==='follow'&&islandFamily.status.follow==='pup';
@@ -102,7 +104,7 @@ const Carousel=(()=>{
     preview(0);
     return Object.assign(model,{start,stop,tap,pose,preview});
   }
-  const ride={id:'carousel',name:'夢幻旋轉木馬',label:'🎠 挑選旋轉木馬',action:'搖鈴',
+  const ride={id:'carousel',name:'夢幻旋轉木馬',label:'🎠 搭乘夢幻旋轉木馬',action:'搖鈴',
     x,y,z,gx,gz,reach:3.85,radius,top:y+8.95,yaw:gate,pitch:.132,duration,
     choose,build,prepare:CarouselArt.prepare,localBuild:true,streamRadius:76,
     passport:{prize:'unicornband',stars:true,island:'wishpark',yaw:1.074,
