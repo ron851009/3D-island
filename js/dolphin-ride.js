@@ -6,7 +6,7 @@ const DolphinRide=(()=>{
   function prepare(){return DolphinBay.prepare()&&DolphinBoats.prepare()}
   function build(root){
     const pool=DolphinBay.build(root),{boats,seats}=DolphinBoats.build(root);
-    const idle=DolphinMotion.fleet();
+    const idle=DolphinMotion.fleet(),spray=dolphinSpray(root);
     function place(fleet,t){
       for(let i=0;i<boats.length;i++){
         const b=fleet[i],pod=boats[i];
@@ -16,6 +16,7 @@ const DolphinRide=(()=>{
     }
     function start(run){
       run.fleet=DolphinMotion.fleet();
+      spray.start(run);
       run.prevZoom=state.camZoom;state.camZoom=1;
       run.party='solo';run.together=false;
       run.focus=new THREE.Vector3();
@@ -23,6 +24,7 @@ const DolphinRide=(()=>{
       document.body.classList.add('dolphin-riding');
     }
     function stop(run){
+      spray.clear();
       document.body.classList.remove('dolphin-riding');
       cancelIslandTouches();state.camZoom=run.prevZoom;
       place(idle,ride.clock);
@@ -31,6 +33,7 @@ const DolphinRide=(()=>{
       pool.wave(t);
       if(run){
         DolphinMotion.step(run,dt,move,boost);
+        spray.update(run,dt);
         run.action=boost?'加速中':'按住加速';
         run.readout=run.t<3?'左手滑動轉向':'🐬 自由遊玩';
       }

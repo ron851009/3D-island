@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {run,B}=require('./dolphin-fixture.cjs')('dolphin-boats','dolphin-motion');
 const M=run('DolphinMotion'),stop={x:0,z:0};
 function trial(hz,boost,dx,dz){
-  const run={fleet:M.fleet(),t:0};
+  const run={fleet:M.fleet().slice(0,1),t:0};
   const b=run.fleet[0];
   b.x=b.z=0;
   b.yaw=Math.atan2(dx,dz);
