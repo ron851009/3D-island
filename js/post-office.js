@@ -159,8 +159,7 @@ const islandOffice=(()=>{
     const cap=node(paper,'div','po-by');
     btn(cap,'po-return','‹ 清單',back);
     if(q){
-      const affinity=Math.max(0,Math.min(5,Number(state.npcAffinity[q.who])||0));
-      node(cap,'span','',P.name(q.who)+(P.byOwner.get(q.who).family?'  ·  家人':'  ·  ♥ '+affinity+'/5'));
+      node(cap,'span','',P.name(q.who)+(P.byOwner.get(q.who).family?'  ·  家人':''));
       node(cap,'span','po-state '+st,letters?(finished?'已拆信':'待回信'):badges[st]);
     }else node(cap,'span','',item.sub);
     if(!q&&item.got&&!item.owner)seal(paper,item.kind);

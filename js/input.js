@@ -317,7 +317,6 @@ document.getElementById('start-btn').addEventListener('click', () => {
             saveJournalProgress();
           }
           setCompanion(savedBuddy, true);
-          updateFriendCounter();
         }
         // V40: Offline Ecological Growth & Return Surprise Settlement
         (function settleReturnSurprises() {

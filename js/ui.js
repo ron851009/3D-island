@@ -280,7 +280,7 @@ function renderCookModal() {
           if (total === 0) {
             const empty = document.createElement('div');
             empty.className = 'j-item';
-            empty.innerHTML = '<div class="j-item-title">🍱 料理背包還是空的</div><div class="j-item-sub">切換到「營火烹飪」做幾道料理吧！吃下去能獲得移動／滑翔／動物親和加成，還能走到島民身邊按「🎁 送料理禮物」換取好感度與回禮。</div>';
+            empty.innerHTML = '<div class="j-item-title">🍱 料理背包還是空的</div><div class="j-item-sub">切換到「營火烹飪」做幾道料理吧！吃下去能獲得移動／滑翔／動物親和加成，還能走到島民身邊按「🎁 送料理禮物」分享手作料理。</div>';
             cookBodyEl.appendChild(empty);
             return;
           }
@@ -366,20 +366,19 @@ function giftDishToNPC(npc) {
         if(npc.motion) npc.motion.react('thanks');
         state.dishBag[chosen.id] = Math.max(0, (state.dishBag[chosen.id] || 0) - 1);
         state.giftsGiven = (state.giftsGiven || 0) + 1;
-        state.npcAffinity[npc.id] = Math.min(5, (state.npcAffinity[npc.id] || 0) + (isFav ? 2 : 1));
+        // Old chat checks whether a gift was ever shared. Preserve earlier saves.
+        state.npcAffinity[npc.id] ||= 1;
         const giftCoins = isFav ? 45 : 25;
         awardShellCoins(giftCoins);
         audio.playShardCollect(isFav ? 5 : 3);
         spawnHearts(npc.group.position.clone().add(new THREE.Vector3(0, 2.0, 0)), isFav ? 8 : 5);
         spawnBurst(npc.group.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xffa6c1, 16, 4.0);
-        const aff = state.npcAffinity[npc.id];
-        const hearts = '❤️'.repeat(aff) + '🤍'.repeat(5 - aff);
-        state.whisperTitle = `${chosen.icon} 送禮給 ${npc.name}（${hearts}）`;
+        state.whisperTitle = `${chosen.icon} 送禮給 ${npc.name}`;
         state.whisperText = isFav
           ? `「哇！這正是我最喜歡的「${chosen.name}」！太感動了，這 ${giftCoins} 貝殼幣回禮一定要收下！」`
           : `「謝謝你親手做的「${chosen.name}」，吃起來充滿海島的陽光味道呢！這是給你的 ${giftCoins} 貝殼幣小回禮。」`;
         state.whisperTimer = 5.8;
-        showToast(`🎁 送出「${chosen.name}」給 ${npc.name}！好感度提升（+${giftCoins} 🪙）`, 3400);
+        showToast(`🎁 送出「${chosen.name}」給 ${npc.name}（回禮 +${giftCoins} 🪙）`, 3400);
       }
 if (giftBtn) {
         giftBtn.addEventListener('click', () => {
@@ -695,7 +694,10 @@ function teleportToSpot(name, x, z, fixedY, stampId) {
           state.camPitch=stampId==='starship' ? .048 : .23;
         }
         if(stampId==='ruins'&&window.IslandFriends?.preview){
-          state.camYaw=IslandFriends.catLanding?Math.atan2(x+79,z-8):Math.atan2(x+70,z-17);state.camPitch=.2;state.facing=state.camYaw+Math.PI;
+          const old=state.friendMemories.dialCat;
+          state.camYaw=!IslandFriends.catLanding?Math.atan2(x+70,z-17.45):
+            old?Math.atan2(x-old.x,z-old.z)+.46:Math.atan2(x+79,z-8);
+          state.camPitch=.2;state.facing=state.camYaw+Math.PI;
         }
         if(stampId==='carnival'){state.camYaw=-.95;state.camPitch=.17;state.facing=state.camYaw+Math.PI}
         if(stampId==='starpark'){state.camYaw=-.43;state.camPitch=.17;state.facing=state.camYaw+Math.PI}
@@ -837,11 +839,6 @@ const breezeMotes = [];
             speed: 0.7 + Math.random() * 0.9
           });
         }
-      }
-function updateFriendCounter() {
-        const total = Object.values(state.befriendedSpecies).filter(Boolean).length;
-        friendCountEl.textContent = `🐾 ${total}/6`;
-        return total;
       }
 const WEATHER_LEGENDS = {
   rain: { id: 'rainbow_koi', name: '🌈 彩虹錦鯉王', icon: '👑', minCm: 82, maxCm: 120, desc: '細雨彩虹時才現身的傳說錦鯉王，已游進海灣星光生態池！', legend: true },
@@ -1391,12 +1388,8 @@ function petIslandAnimal(target,feed) {
         if (target.species === 'fox' && !didFeed) {
           target.obj.guideTimer = 6.5;
         }
-        const count = updateFriendCounter();
-
         if (didFeed) {
           showToast(`🌻 餵食了農莊小點心（剩 ${cropSnacks} 份）！小夥伴開心地決定跟著你一起散步`, 3000);
-        } else if (isNewSpecies && count === 6) {
-          showToast('💖 太棒了！你已結交群島上全部 6 種動物夥伴！', 3800);
         } else if (target.species === 'cat') {
           showToast('🐱 遺跡花貓舒服地蹭蹭你的腳踝，發出呼嚕聲！', 2800);
         } else if (target.species === 'turtle') {

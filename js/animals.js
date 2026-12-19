@@ -46,6 +46,7 @@ function mountWildlife(kind,actors,gltf){
     actor.group.add(root);
     const pose={phase:index*1.7,scale,airborne,ground:airborne||kind==='sheep'?null:actor.walkSurface||treeGround,greeting:actor.greeting};
     const head=airborne||kind==='turtle'?null:mesh.getObjectByName('Head');
+    if(kind==='cat'&&actor.greeting)actor.greetingHead=head;
     const attention=head?{head,earL:mesh.getObjectByName('Ear.L'),earR:mesh.getObjectByName('Ear.R'),
       scan:0,target:null,glance:0,turn:0,doze:0,shelter:0}:null;
     wildlife.push({actor,root,mesh,rig,kind,airborne,pose,attention,last:-1,x:actor.x,z:actor.z});

@@ -104,7 +104,6 @@ const startScreen = document.getElementById('start-screen');
 const victoryScreen = document.getElementById('victory-screen');
 const hudEl = document.getElementById('hud');
 const shardCountEl = document.getElementById('shard-count');
-const friendCountEl = document.getElementById('friend-count');
 const coinCountEl = document.getElementById('coin-count');
 const shopBtn = document.getElementById('shop-btn');
 const shopModal = document.getElementById('shop-modal');

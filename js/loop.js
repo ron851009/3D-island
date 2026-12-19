@@ -750,7 +750,7 @@ function animate(now) {
               loopOnce = true;
               fadeDur = 0.18;
               startTime = 0.75;
-              if(state.trainRiding||state.sittingSpot?.station){
+              if(state.trainRiding||state.sittingSpot?.station||state.sittingSpot?.friend){
                 fadeDur=.001;
                 startTime=1.75;
               }
@@ -791,7 +791,7 @@ function animate(now) {
               targetGlbY = -0.02;
               targetGlbZ = 0.36;
             }
-            const posLerp = (state.trainRiding||state.sittingSpot?.station)?1:Math.min(1, dt * 10);
+            const posLerp = (state.trainRiding||state.sittingSpot?.station||state.sittingSpot?.friend)?1:Math.min(1, dt * 10);
             glbProtagonist.wrap.position.y += (targetGlbY - glbProtagonist.wrap.position.y) * posLerp;
             glbProtagonist.wrap.position.z += (targetGlbZ - glbProtagonist.wrap.position.z) * posLerp;
             glbProtagonist.wrap.rotation.x += (targetGlbPitch - glbProtagonist.wrap.rotation.x) * posLerp;
@@ -2151,7 +2151,7 @@ function animate(now) {
             }
           }
 
-          if (dNow < 3.4 && (npc===islandDay.guest||dNow < bestInterDist) && reach55(npc,3.4)) {
+          if ((!npc.windVisit||npc===islandDay.guest) && dNow < 3.4 && (npc===islandDay.guest||dNow < bestInterDist) && reach55(npc,3.4)) {
             bestInterDist = dNow;
             const qLabel = qStatus === 'ready'
               ? `🎉 向${npc.name}回報委託`
@@ -2254,7 +2254,7 @@ function animate(now) {
         if(requestedNPC)bestInteract=requestedNPC;
         else if(IslandFriends.active?.prompt)bestInteract=IslandFriends.active.prompt(bestInteract);
         const uiAllowed = state.started && !document.body.classList.contains('photo-mode') && (!!currentView() || actionPromptEl.style.display !== 'block');
-        const canPetWild = uiAllowed && bestAnimal && canPetHeight && animal55(bestAnimal) && !state.gliding && !state.inWater && !bestInteract && !state.sittingSpot && !state.sailing;
+        const canPetWild = uiAllowed && !IslandFriends.active && bestAnimal && canPetHeight && animal55(bestAnimal) && !state.gliding && !state.inWater && !bestInteract && !state.sittingSpot && !state.sailing;
         state.nearestAnimal = canPetWild ? bestAnimal : null;
         state.nearestInteract = (uiAllowed && !state.sittingSpot && !state.sailing) ? bestInteract : null;
 
@@ -2512,9 +2512,12 @@ function animate(now) {
         } else {
           // Smooth cinematic camera pull-back when sitting/riding, or cozy close-up inside house!
           const homeView=VillaCamera.track(state,dt);
-          const desiredCamDist = (ParkFamily.posing?(camera.aspect<1?5.98:4.39):0) || (StarRides.active?.ride.range|| (state.sittingSpot?.star?9:0)) || (DreamMarket.fitting?3.5:PlayerStall.atWork?(camera.aspect<1?6.95:5.95):0) || VillaLife.range() || homeView.range || (islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2);
+          const desiredCamDist = (state.sittingSpot?.friend?(camera.aspect<1?7.25:5.95):0) || (ParkFamily.posing?(camera.aspect<1?5.98:4.39):0) || (StarRides.active?.ride.range|| (state.sittingSpot?.star?9:0)) || (DreamMarket.fitting?3.5:PlayerStall.atWork?(camera.aspect<1?6.95:5.95):0) || VillaLife.range() || homeView.range || (islandFamily.closeView ? 5.55 : state.balloonRiding ? 19 : state.ferrisRiding ? 9.2 : state.inHouse ? 6.8 : (state.sittingSpot || state.ferrisRiding || state.balloonRiding || state.trainRiding) ? 14.5 : state.sailing ? 14.2 : 11.2);
           if(!state._smoothCamTarget)state.camDist=desiredCamDist;
-          else if(homeView.active&&!state.sittingSpot&&!islandFamily.closeView){
+          else if(state.sittingSpot?.friend){
+            const change=(desiredCamDist-state.camDist)*(1-Math.exp(-dt*2.3));
+            state.camDist+=THREE.MathUtils.clamp(change,-3*dt,3*dt);
+          }else if(homeView.active&&!state.sittingSpot&&!islandFamily.closeView){
             const change=(desiredCamDist-state.camDist)*(1-Math.exp(-3.65*dt));
             const rate=3.65+2.2*homeView.inside;
             state.camDist+=THREE.MathUtils.clamp(change,-rate*dt,rate*dt);

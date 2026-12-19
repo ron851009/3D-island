@@ -5,11 +5,21 @@ const PetalVisit=(()=>{
   const path=makeFriendPath(n,.42),home={x:n.homeX,z:n.homeZ};
   const yaw=bench.facing,s=Math.sin(yaw),c=Math.cos(yaw);
   const local=(x,z)=>({x:bench.x+c*x+s*z,z:bench.z-s*x+c*z});
-  const front=local(-.49,.98),side=local(-.49,.15);
+  const front=local(-.49,.98),side=local(-.49,.278);
   const seat={...bench,...local(.49,.15),y:bench.y+.029,friend:true};
   seat.position=new THREE.Vector3(seat.x,seat.y,seat.z);
   seat.quaternion=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw);
   seat.userData={seatEdge:new THREE.Vector3(0,0,.264)};
+  // Leave on a clear patch of the terrace. Don't depend on the physics
+  // solver ejecting the player from the solid bench or into the other sitter.
+  seat.standBeside=()=>{
+    collectContacts7(bench,false,3);
+    for(const [u,v] of [[.65,1.14],[1.28,1.13],[1.86,.36],[.56,1.84],[.44,-1.18]]){
+      const {x,z}=local(u,v),y=getWalkableHeight(x,z);
+      if(!bodyClear7(x,y,z))continue;
+      state.pos.set(x,y,z);state.vel.set(0,0,0);break;
+    }
+  };
   const point=new THREE.Vector3();
   let picture=null;
   function reveal(){
@@ -25,7 +35,7 @@ const PetalVisit=(()=>{
   }
   function phase(name,words=''){stage=name;t=0;line=words}
   function begin(){
-    if(n.windVisit||!path.route(state.pos,1.95))return false;
+    if(n.windVisit||!path.route(state.pos,2.12))return false;
     total=0;guest=done=false;n.windVisit=true;
     phase('approach');return true;
   }

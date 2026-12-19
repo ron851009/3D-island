@@ -27,6 +27,7 @@ function makeFriendPath(actor,radius){
     collectContacts7({x:-76,z:12},false,16);
     const walls=contacts7.filter(c=>c!==actor.collider&&c.minY<11.98&&c.maxY>10.26);
     const walkable=(x,z)=>!walls.some(c=>blocks(x,z,c));
+    if(stop===0&&!walkable(goal.x,goal.z))return false;
     function clear(a,b){
       const n=Math.ceil(gap(a,b)/.17);
       for(let i=1;i<=n;i++)if(!walkable(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n))return false;
@@ -83,7 +84,7 @@ function makeFriendPath(actor,radius){
     for(const c of contacts7)if(blocks(x,z,c)){stuck+=dt;return false}
     stuck=0;
     const floor=getWalkableHeight(x,z);
-    if(abs(floor-actor.group.position.y)>.42)return false;
+    if(abs(floor-actor.group.position.y)>.42){stuck+=dt;return false}
     place(x,z,floor);if(k===1)next++;
     return next>=points.length;
   }

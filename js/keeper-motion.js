@@ -52,6 +52,7 @@ function rigIslandVillager(parts,role='grandpa',prepared=null){
 
   }else if(role==='painter'){
     bone('palette',null,.37,.64,.065);
+    bone('lap',hips,0,0,0);
   }else if(role==='scholar'){
     bone('glasses',head,0,0,.225);
     bone('cover',lantern,0,0,-.021);
@@ -86,7 +87,7 @@ function rigIslandVillager(parts,role='grandpa',prepared=null){
           // Bind hem to both upper legs, with more influence from the nearer one.
           const t=ss(position.getX(i),-.26,.26),drape=(1-ss(y,.30,.76))*.37;
           const waist=ss(y,.675,.81);
-          skin.push(ids.hips,ids['leg-1'],ids.leg1,ids.chest);
+          skin.push(artist?ids.lap:ids.hips,ids['leg-1'],ids.leg1,ids.chest);
           weights.push((1-drape)*(1-waist),drape*(1-t),drape*t,(1-drape)*waist);
         }else if(key.startsWith('leg')){
           if(y>.53){b=ids.hips;w=ss(y,.53,.708);}
@@ -235,12 +236,18 @@ function rigIslandVillager(parts,role='grandpa',prepared=null){
       for(const f of feet)solveLeg(f,.14*f.side,.006,.324);
       return;
     }
+    if(artist){
+      // Fold the skirt over the lap while the shoes hang beyond the front slat.
+      const k=n.windSeat||0;
+      byName.lap.scale.set(1,1-.777*k,1-.19*k);
+      byName.lap.position.z=.10*k;
+    }
     if(n.windSeat>0){
       const k=n.windSeat;
-      hips.position.set(lateral*(1-k),lerp(pelvis,.725,k),0);
+      hips.position.set(lateral*(1-k),lerp(pelvis,.72,k),0);
       for(const f of feet){
         f.boot.quaternion.identity();
-        solveLeg(f,lerp(f.side*.137,f.side*.146,k),.178*k,.386*k);
+        solveLeg(f,lerp(f.side*.137,f.side*.146,k),.281*k,.314*k);
       }
       return;
     }

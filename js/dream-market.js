@@ -325,7 +325,7 @@ const DreamMarket=window.DreamMarket=(()=>{
   function flower(npc){
     if(m.hand!=='flowers'||!m.stock.flowers||!npc||!free55())return false;
     const aff=state.npcAffinity[npc.id]||0,gifts=state.giftsGiven;
-    state.npcAffinity[npc.id]=Math.min(5,aff+1);state.giftsGiven++;
+    state.npcAffinity[npc.id]=aff||1;state.giftsGiven++;
     if(!use(()=>{m.stock.flowers--;m.hand='';complete('give')})){
       state.npcAffinity[npc.id]=aff;state.giftsGiven=gifts;return false;
     }

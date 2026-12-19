@@ -25,7 +25,7 @@ console.log('106 OK: quiet approach, real cat loop, sit, head rub, single call, 
 // must not remove a snack. A double tap on an offered snack spends only one.
 {
   const k=make(),{c,run,part,cats}=k;k.withCat();
-  Object.assign(c,{animal55:()=>true,spawnHearts(){},spawnBurst(){},showToast(){},updateFriendCounter:()=>0,
+  Object.assign(c,{animal55:()=>true,spawnHearts(){},spawnBurst(){},showToast(){},
     FARM_KEY:'farm',savePurchase:()=>false});
   run(part('ui','function canOfferSnack','rekindleBtn.addEventListener'));
   const target={species:'cat',obj:cats[0]};

@@ -333,7 +333,9 @@ const islandTraveller=(()=>{
           if(dist<near){parent=actor;near=dist}
         }
       }
-      if(m.pet>.01&&pup?.mesh.visible){(pup.portrait?.crown||pup.j.head).getWorldPosition(paw);toRig(paw)}
+      const calico=m.pet>.01&&window.IslandFriends?.active?.stroke;
+      if(calico){calico.getWorldPosition(paw);toRig(paw)}
+      else if(m.pet>.01&&pup?.mesh.visible){(pup.portrait?.crown||pup.j.head).getWorldPosition(paw);toRig(paw)}
       for(const l of legs){
         const s=l.s;
         if(state.gliding){
@@ -372,9 +374,9 @@ const islandTraveller=(()=>{
           const grab=1-ease((target.length()-1.28)/.47);
           target.z-=.164;
           reach(l,target,grab*min(1,m.play*1.55));
-        }else if(m.pet>.01&&pup?.mesh.visible&&paw.lengthSq()<4.4){
+        }else if(m.pet>.01&&(calico||pup?.mesh.visible)&&paw.lengthSq()<4.4){
           const side=paw.x<0?-1:1;
-          if(s===side)reach(l,target.copy(paw).add(elbowVec.set(.038*sin(t*4.45),.274+.009*cos(t*6),-.031)),m.pet);
+          if(s===side)reach(l,target.copy(paw).add(elbowVec.set(.038*sin(t*4.45),(calico?.237:.274)+.009*cos(t*6),-.031)),m.pet);
         }else if(m.hug>.01){
           if(parent){
             (parent.portrait?.hands[-s]||parent.j['hand'+(-s)]).getWorldPosition(target);toRig(target);
