@@ -32,8 +32,10 @@ const CalicoVisit=(()=>{
     return path.route({x:p.x+c*x+s*z,z:p.z-s*x+c*z})||path.route(p,stop);
   }
   function begin(){
-    const known=!!state.friendMemories.dialCat;
+    const old=typeof FriendNotes!=='undefined'&&FriendNotes.read('dialCat');
+    const known=!!(state.friendMemories.dialCat||old);
     if(distance(cat,state.pos)>11||!beside(known?.76:1.85))return false;
+    if(known)F.keepsake?.bring(cat,'cat',old||state.friendMemories.dialCat);
     total=walked=0;called=blocked=false;phase(known?'welcome':'shy');
     return true;
   }
@@ -53,8 +55,13 @@ const CalicoVisit=(()=>{
     return F.active===visit&&['pause','approach','nuzzle','rest','back','wait'].includes(stage)&&
       reach55(cat.group.position,2.35,1.6)&&state.fishingPhase==='idle';
   }
-  function accept(){
+  function accept(feed=false){
     if(!available())return;
+    if(feed){
+      if(!action.alt||!WildFriends.unlock(cat,'dialCat','cat','share',true))return;
+      state.nearestInteract=state.nearestAnimal=null;
+      F.keepsake?.feed(cat,'cat');phase('meal');return;
+    }
     state.nearestInteract=null;state.nearestAnimal=null;
     cat.befriended=true;
     if(!state.befriendedSpecies.cat){
@@ -66,7 +73,8 @@ const CalicoVisit=(()=>{
     start.x=last.x=state.pos.x;start.z=last.z=state.pos.z;
     blocked=!beside(.57);phase('pet');
   }
-  const action={type:'friend',label:'摸摸花貓，陪牠走走',valid55:available,use:accept};
+  const action={type:'friend',label:'摸摸花貓，陪牠走走',valid55:available,use:accept,
+    get alt(){return typeof WildFriends!=='undefined'&&cropSnacks>0&&!cat.snackFollowing?'餵向日葵點心':''}};
   function prompt(other){return available()&&!other?action:other}
   function step(dt){
     t+=dt;total+=dt;
@@ -86,14 +94,14 @@ const CalicoVisit=(()=>{
     }
     if(cat.snackFollowing||distance(p,centre)>13||d>12||total>42||path.stuck>2.5)return 'ignored';
     if(stage==='welcome'){
-      if(advance(dt,2.85,.77)){call();phase('back')}
+      if(advance(dt,2.85,.77)){call();F.keepsake?.drop();phase('back')}
     }else if(stage==='back'){
       path.aim(p,dt);
       if(d>3.5)return 'ignored';
       if(t>1.65){
         const old=state.friendMemories.dialCat;
         // If the old spot is blocked by new furniture, wait here instead.
-        const lead=distance(cat,old)>1.45&&distance(cat,old)<9&&path.route(old,.36);
+        const lead=old&&distance(cat,old)>1.45&&distance(cat,old)<9&&path.route(old,.36);
         phase(lead?'lead':'wait');
       }
     }else if(stage==='lead'){
@@ -140,6 +148,8 @@ const CalicoVisit=(()=>{
         rememberFriend('dialCat',{scene:'walk',x:+p.x.toFixed(2),z:+p.z.toFixed(2)});
         phase('part');
       }
+    }else if(stage==='meal'){
+      path.aim(p,dt);if(t>1.56)phase('part');
     }else if(stage==='part'){
       path.aim(p,dt);
       if(t>3.5||d>4.2)return 'shared';
@@ -158,7 +168,7 @@ const CalicoVisit=(()=>{
     // meeting is possible again without restarting the entire game.
     if(cat.snackFollowing&&distance(cat,state.pos)>=26)cat.snackFollowing=false;
     if(!live&&!returning&&pose.ears<.0001&&pose.sit<.0001&&pose.rub<.0001)return false;
-    const sit=stage==='pause'||stage==='rest'||stage==='part'||stage==='wait';
+    const sit=stage==='meal'||stage==='pause'||stage==='rest'||stage==='part'||stage==='wait';
     const rub=(stage==='nuzzle'||stage==='happy'||stage==='back')&&distance(cat,state.pos)<1.15;
     pose.sit+=ease(sit?1:0,pose.sit,dt);
     pose.rub+=ease(rub?Math.sin(Math.min(1,t/1.15)*Math.PI):0,pose.rub,dt);

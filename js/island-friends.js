@@ -47,6 +47,7 @@ const IslandFriends=window.IslandFriends=(()=>{
     const declined=outcome==='ignored';
     delay=preview?1.2:300+300*Math.random()+(quiet&&declined?240:0);
     if(outcome!=='interrupt')quiet=declined;
+    IslandFriends.keepsake?.clear();
     old.close(outcome);
   }
   function travel(){
@@ -63,6 +64,7 @@ const IslandFriends=window.IslandFriends=(()=>{
       if(state.inHouse||!within(active,p)||(!active.seated?.()&&(!free55()||state.inWater))||busy()){
         end('interrupt');return;
       }
+      IslandFriends.keepsake?.tick(dt);
       const done=active.step(dt);
       if(done)end(done);
       return;

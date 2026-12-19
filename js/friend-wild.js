@@ -28,6 +28,10 @@ const WildFriends=(()=>{
     const path=makeFriendPath(a,a.radius7,home),feedable=kind!=='crab'&&kind!=='turtle';
     const start={},first={};
     let phase='',t=0,total=0,repeat=0,memory=null,prevX=a.x,prevZ=a.z,clock=0;
+    // On a later visit linger by a familiar patch, without summoning a second
+    // visitor. Walk there once, inside the same collision rules as an invitation.
+    let waiting=FriendNotes.read(key)?.waiting?FriendNotes.read(key):null;
+    let settling=false;
     const sit=()=>phase==='offer'||phase==='part'||phase==='share';
     const canFeed=()=>feedable&&cropSnacks>0&&!a.snackFollowing;
     function set(next){phase=next;t=0}
@@ -40,6 +44,8 @@ const WildFriends=(()=>{
     function begin(){
       memory=FriendNotes.read(key);
       if(!path.route(p,stop))return false;
+      waiting=null;settling=false;
+      F.keepsake?.bring(a,kind,memory);
       a.fleeing=false;a.happyTimer=0;total=clock=0;prevX=a.x;prevZ=a.z;
       set(shy&&!memory?'watch':'approach');return true;
     }
@@ -53,7 +59,7 @@ const WildFriends=(()=>{
         state.nearestInteract=state.nearestAnimal=null;
         start.x=p.x;start.z=p.z;first.x=a.x;first.z=a.z;repeat=0;
         state.facing=atan2(a.x-p.x,a.z-p.z);
-        if(feed){set('meal');return}
+        if(feed){F.keepsake?.feed(a,kind);set('meal');return}
         if(style==='play'&&kind==='crab')state.friendWave=1.72;
         if(style==='play'&&kind==='rabbit'&&typeof triggerJump==='function'){
           triggerJump();
@@ -82,7 +88,7 @@ const WildFriends=(()=>{
         if(t>13)return 'ignored';
         if(d>stop+.04&&!path.walk(speed*(memory?1.38:1),dt))return;
         if(!reach55(a.group.position,stop+1.05,1.82))return 'ignored';
-        path.aim(p,dt);set('offer');a.happyTimer=memory?.9:.45;
+        path.aim(p,dt);set('offer');F.keepsake?.drop();a.happyTimer=memory?.9:.45;
         if(kind!=='crab'&&kind!=='turtle')audio.playAnimalSound(kind);
       }else if(phase==='offer'){
         path.aim(p,dt);
@@ -110,14 +116,19 @@ const WildFriends=(()=>{
         if(t>(phase==='meal'?1.64:style==='rest'?3.72:2.32))complete(phase==='meal'?null:style);
       }else if(phase==='part'){
         path.aim(p,dt);
-        if(t>3.65||d>3.6)return 'shared';
+        if(memory&&style==='walk'&&d>stop+.24&&d<5.6&&t<6.7){
+          walkTrail7(a,min(d-stop,dt*3.85),.45);
+        }
+        if(t>(memory&&style==='walk'?6.7:3.65)||d>5.6)return 'shared';
       }
     }
     function close(){
       if(kind==='crab')state.friendWave=0;
       a.happyTimer=0;
       const old=FriendNotes.read(key);
-      if((old?.waiting&&path.route(old,.44))||path.route(home,.18)){
+      const back=old?.waiting&&path.route(old,.84);
+      waiting=back?old:null;
+      if(back||path.route(home,.18)){
         set('return');F.after(v);
       }else release();
     }
@@ -133,7 +144,21 @@ const WildFriends=(()=>{
     }
     // Reuse the live rigs, including the lightweight fallback during asset load.
     function pose(dt){
-      if(!phase)return false;
+      if(!phase){
+        if(a.snackFollowing&&gap(a,p)>31)a.snackFollowing=false;
+        if(!waiting||a.snackFollowing||a.guideTimer>0)return false;
+        if(!settling){
+          if(abs(p.x-home.x)>24||abs(p.z-home.z)>24)return false;
+          if(!path.route(waiting,.84)){waiting=null;return false}
+          settling=true;
+        }
+        if(path.stuck>.8){waiting=null;settling=false;return false}
+        if(!path.walk(speed,dt))a.happyTimer=0;
+        else{
+          if(gap(a,p)<6)path.aim(p,dt);
+          if(gap(a,p)<2.4){waiting=null;settling=false}
+        }
+      }
       clock+=dt;
       const dx=a.x-prevX,dz=a.z-prevZ,travel=Math.hypot(dx,dz),moving=travel>.001;
       prevX=a.x;prevZ=a.z;

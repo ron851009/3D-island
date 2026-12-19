@@ -2,7 +2,7 @@
 const k=require('./shore-fixture.cjs');
 module.exports=(id,previous,search)=>{
   const w=k(id,previous,search),{c,run,load,F,state,arrive,pos}=w;
-  w.wild();load('friend-village');load('friend-wild');
+  w.wild();load('friend-village');load('friend-wild');load('friend-keepsake');
   const pets=run('[...rabbits,...foxes,...deers,...turtles,...crabs,...cats]');
   const step=(dt=1/30)=>{
     w.frame(dt);
