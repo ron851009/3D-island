@@ -61,7 +61,7 @@ function makeFriendPath(actor,radius,home=null){
     // One direct segment is usual. A bounded half-metre search covers
     // the easel, low drums, user furniture, columns and bench on this plaza.
     const todo=[start],seen=new Set();
-    for(let count=0;todo.length&&count<420;count++){
+    for(let count=0;todo.length&&count<(home?144:420);count++){
       let best=0;
       for(let i=1;i<todo.length;i++)if(todo[i].rank<todo[best].rank)best=i;
       const v=todo.splice(best,1)[0],dist=gap(v,goal);
@@ -75,7 +75,8 @@ function makeFriendPath(actor,radius,home=null){
         const dx=Math.round(sin(i*Math.PI/4))*.5,dz=Math.round(cos(i*Math.PI/4))*.5;
         const x=v.x+dx,z=v.z+dz,key=Math.round(x*2)*128+Math.round(z*2);
         if(seen.has(key)||hypot(x-origin.x,z-origin.z)>14.8||hypot(x-start.x,z-start.z)>span)continue;
-        if(!walkable(x,z)||!walkable(v.x+dx*.5,v.z+dz*.5))continue;
+        if(!walkable(x,z)){seen.add(key);continue}
+        if(!walkable(v.x+dx*.5,v.z+dz*.5))continue;
         seen.add(key);
         const cost=v.cost+hypot(dx,dz),rank=cost+hypot(x-goal.x,z-goal.z);
         todo.push({x,z,prev:v,cost,rank});

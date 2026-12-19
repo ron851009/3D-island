@@ -154,7 +154,7 @@ const islandDay=(()=>{
     n.rainLift=n.rainLift||0;
     if(!state.started)return;
     cover(n,dt);
-    if(n.windVisit||n.friendVisit)return;
+    if(n.windVisit||n.friendVisit||IslandFriends.awaitingActor(n))return;
     const a=n.outing;
     const walking=a?.direction&&!a.arrived;
     const near=d<(a?.direction?3.5:4.6)&&abs(state.pos.y-n.baseY)<2.3;

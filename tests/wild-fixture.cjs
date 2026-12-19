@@ -6,7 +6,7 @@ module.exports=(id,previous,search)=>{
   const pets=run('[...rabbits,...foxes,...deers,...turtles,...crabs,...cats]');
   const step=(dt=1/30)=>{
     w.frame(dt);
-    for(const a of pets)a.islandFriend?.pose(dt);
+    for(const a of pets)if(!a.id)a.islandFriend?.pose(dt);
   };
   function at(check,seconds=18){
     for(let i=0;i<seconds*30&&!check();i++)step();

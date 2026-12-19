@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
   const S=ShoreFriends,{sin,cos,PI}=Math,gap=IslandFriends.distance;
-  S.add({id:'grandma',at:[-16,22],walk:true,when:()=>state.currentSkyMix<.83,
+  S.add({id:'grandma',at:[-16,22],yaw:1.56,walk:true,when:()=>state.currentSkyMix<.83,
     invite:(m,f)=>m?'上回你扶著籃子，桃子一顆也沒滾。':f?'剛從'+f+'回來？陪我走一段吧。':'桃子老往外滾，幫我提一小段？',
     options:[['basket','幫忙提一籃','往前走吧，我跟著你。','聞到了嗎？連手心都香了。']],
     start(c){
@@ -17,11 +17,23 @@
         }
         add(new THREE.TorusGeometry(.15,.012,5,16,PI),0xe2ad68,0,-.132,0);
       });
-      S.hold(c.item);c.replan=0;c.from={x:c.n.x,z:c.n.z};
+      S.hold(c.item);c.replan=0;c.side=0;c.from={x:c.n.x,z:c.n.z};
     },
     play(c,t,dt){
       const {p,n,path}=c;
-      if(gap(p,n)>2.04&&state.grounded){
+      const d=gap(p,n);
+      // A player may start straight towards her. Step out of that lane before
+      // following, even if the collision solver has already stopped the player.
+      if(d<1.22&&c.side===0&&d>.03){
+        const x=(n.z-p.z)*1.38/d,z=(p.x-n.x)*1.38/d;
+        const moved=path.route({x:n.x+x,z:n.z+z})||path.route({x:n.x-x,z:n.z-z});
+        c.side=moved?.74:-1;c.replan=0;
+      }
+      if(c.side>0){
+        c.side=Math.max(0,c.side-dt);
+        if(path.walk(1.94,dt))c.side=0;
+      }else if(d>2.04&&state.grounded){
+        c.side=0;
         c.replan-=dt;
         if(c.replan<=0){
           path.route(p,1.63);c.replan=.65;
@@ -44,7 +56,7 @@
       if(getTerrainHeight(x,z)<-.15&&clearLine55(x,WATER_LEVEL,z))return {x,z,yaw};
     }
   }
-  S.add({id:'captain',at:[28,36],height:2.45,ready:water,when:()=>state.weatherMode!=='rain',
+  S.add({id:'captain',at:[28,36],yaw:-1.76,height:2.45,ready:water,when:()=>state.weatherMode!=='rain',
     invite:m=>m?.fish==='silver'?'上回那尾銀魚，又在水面畫圈了。':m?'那尾藍背魚，你還認得嗎？':'陪我下竿？有條魚想給你看。',
     options:[['fishing','一起下竿','噓，輕輕看著浮標。',c=>c.extra.fish==='silver'?'銀光一閃！牠跟你打招呼呢。':'看，背上帶著一小片天空。']],
     start(c){

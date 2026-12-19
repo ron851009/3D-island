@@ -152,7 +152,8 @@ const PetalVisit=(()=>{
     if(el.textContent!==line)el.textContent=line;
     el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px';el.hidden=false;return true;
   }
-  const visit={near,begin,step,seated,close,prompt,caption,leave,actor:n,
+  const visit={near,begin,step,seated,close,prompt,caption,leave,actor:n,previewKey:'painter',
+    landing:{x:-76,z:17.65,name:'花樹遺跡長椅',look:{x:-70,z:16}},
     gust(){if(stage==='wind')petalsByBench(bench,t)},
     get phase(){return stage},get line(){return line}};
   F.register(visit);

@@ -30,15 +30,18 @@ const ShoreFriends=(()=>{
     const key=spec.id,n=npcs.find(a=>a.id===key),home={x:n.homeX,z:n.homeZ};
     const path=makeFriendPath(n,.51,home),origin={},p=state.pos;
     const ctx={n,path,p,item:null};
-    let phase='',time=0,line='',choice,answer,pending=false;
+    let phase='',time=0,line='',choice,answer,pending=false,tries=0;
     function set(next,text=''){phase=next;line=text;time=0}
     function near(q,far){
       if(far)return gap(home,q)<10;
-      return !phase&&!n.outing?.direction&&gap(q,n)<6.7&&Math.abs(q.y-n.baseY)<(spec.height||1.65)&&
+      return !phase&&(!n.outing?.direction||gap(n,home)<7.6)&&gap(q,n)<6.7&&Math.abs(q.y-n.baseY)<(spec.height||1.65)&&
         (F.preview||(!spec.when||spec.when()))&&(!spec.ready||spec.ready());
     }
     function begin(){
-      if(!path.route(p,spec.stop||1.86))return false;
+      // Let a walker pass the basket without walking into its carrier.
+      const yaw=(state.camYaw||0)+Math.PI-.72;
+      const aside=spec.walk&&{x:p.x+1.95*Math.sin(yaw),z:p.z+1.95*Math.cos(yaw)};
+      if(!(aside&&gap(n,p)>2.1&&path.route(aside))&&!path.route(p,spec.stop||1.86))return false;
       origin.x=n.x;origin.z=n.z;
       ctx.memory=FriendNotes.read(key);ctx.extra={};ctx.event='';ctx.item=null;
       ctx.bite=0;ctx.casting=false;
@@ -67,7 +70,7 @@ const ShoreFriends=(()=>{
       const d=gap(n,p);
       if(phase==='approach'){
         if(d>8||time>9||path.stuck>.65)return 'ignored';
-        if(d>1.64&&!path.walk(spec.speed||1.27,dt))return;
+        if((spec.walk||d>1.64)&&!path.walk(spec.speed||1.27,dt))return;
         if(!reach55(n,3,2.4))return 'ignored';
         path.aim(p,dt);n.motion.react(ctx.memory?'thanks':'talk');
         action.label=spec.options[0][1];action.alt=spec.options[1]?.[1]||'';
@@ -89,24 +92,30 @@ const ShoreFriends=(()=>{
     }
     function homeward(){set(path.route(origin)?'return':'pause')}
     function close(){
-      finish();homeward();F.after(v);
+      finish();tries=0;homeward();F.after(v);
     }
     function leave(dt){
       time+=dt;
       if(gap(p,home)>26||state.inHouse)path.place(origin.x,origin.z);
       else if(phase==='pause'){
-        if(time>1.4)homeward();
-        return false;
+        if(time<=1.4)return false;
+        if(++tries<3){homeward();return false}
+        // New furniture can occupy the original spot. Let normal patrol take over.
       }else if(!path.walk(1.24,dt)){
         if(path.stuck>1)set('pause');
         return false;
       }
       n.friendVisit=false;set('');return true;
     }
-    const v={key,actor:n,landing:{x:spec.at[0],z:spec.at[1],name:n.name},
+    const v={key,actor:n,landing:{x:spec.at[0],z:spec.at[1],name:n.name,yaw:spec.yaw},
+      // An opt-in rehearsal can begin during a scheduled trip. Before the
+      // camera arrives, stage that actor at their usual stop if still clear.
+      previewStart(){
+        if(!phase&&n.outing?.direction&&gap(n,home)>3.5&&path.route(home))path.place(home.x,home.z);
+      },
       area:q=>Math.abs(q.x-home.x)<13&&Math.abs(q.z-home.z)<13,rank:q=>gap(q,n)-.4,
       near,begin,step,close,leave,caption:el=>caption(el,n,line),
-      prompt:other=>phase==='offer'&&valid()?action:other,
+      prompt:other=>phase==='offer'&&valid()?action:phase==='share'?null:other,
       get line(){return line},get phase(){return phase},get casting(){return ctx.casting},
       get carrying(){return !!ctx.item},get bite(){return ctx.bite}};
     F.register(v);

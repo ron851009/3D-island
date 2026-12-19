@@ -2292,7 +2292,8 @@ function animate(now) {
         }
 
         const nearFishableWater=uiAllowed && state.emote!=='sit' && fish55();
-        const showFishBtn = state.fishingPhase !== 'idle' || (nearFishableWater && !(IslandFriends.active?.key==='captain'&&IslandFriends.active.phase==='offer'));
+        const replying=state.nearestInteract?.type==='friend'&&(state.nearestInteract.alt||IslandFriends.active?.key==='captain');
+        const showFishBtn = state.fishingPhase !== 'idle' || (nearFishableWater && !replying);
         let showPetBtn = false;
 
         if (uiAllowed && state.trainRiding) {

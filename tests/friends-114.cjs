@@ -1,7 +1,9 @@
 'use strict';
 const assert=require('node:assert/strict'),make=require('./wild-fixture.cjs');
 const k=make('rabbit2'),{book,wait,c,offer,F,state,pets}=k;
-assert.equal(pets.filter(a=>a.islandFriend).length,9);
+for(const [kind,count] of [['rabbit',6],['deer',3]]){
+  assert.equal(pets.filter(a=>a.islandFriend?.key.startsWith(kind)).length,count);
+}
 let action=offer();
 assert.match(action.label,/跳/);assert(action.alt);
 wait(15);assert(!F.active);assert(!book.read('rabbit2'));

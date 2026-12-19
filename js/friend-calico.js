@@ -167,6 +167,7 @@ const CalicoVisit=(()=>{
     // Once separated beyond the normal snack following range, a future
     // meeting is possible again without restarting the entire game.
     if(cat.snackFollowing&&distance(cat,state.pos)>=26)cat.snackFollowing=false;
+    if(F.waitingFor(visit)&&!returning)return true;
     if(!live&&!returning&&pose.ears<.0001&&pose.sit<.0001&&pose.rub<.0001)return false;
     const sit=stage==='meal'||stage==='pause'||stage==='rest'||stage==='part'||stage==='wait';
     const rub=(stage==='nuzzle'||stage==='happy'||stage==='back')&&distance(cat,state.pos)<1.15;
@@ -180,7 +181,8 @@ const CalicoVisit=(()=>{
     }
     return live;
   }
-  const visit={near,begin,step,close,prompt,control,cat,get phase(){return stage},
+  const visit={near,begin,step,close,prompt,control,cat,actor:cat,previewKey:'cat',
+    landing:{x:-80.2,z:12.85,name:'花樹遺跡日晷'},get phase(){return stage},
     get stroke(){
       if(stage==='happy'&&distance(cat,state.pos)<1.04)return cat.greetingHead||cat.headG;
       return null;

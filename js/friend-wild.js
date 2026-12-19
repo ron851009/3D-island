@@ -69,6 +69,11 @@ const WildFriends=(()=>{
         if(style==='find'){
           const end=memory?.waiting&&gap(memory,p)>2.5?memory:home;
           if(gap(end,p)>2.45&&path.route(end,.34)){set('lead');return}
+          // At home already, so sniff out a second, reachable patch of ground.
+          for(const off of [.68,-.68,1.61,-1.61]){
+            const yaw=state.facing+off,x=p.x+3.67*sin(yaw),z=p.z+3.67*cos(yaw);
+            if(gap({x,z},home)<9&&path.route({x,z},.25)){set('lead');return}
+          }
         }
         set(style==='walk'?'walk':'share');
       }};
@@ -122,11 +127,11 @@ const WildFriends=(()=>{
         if(t>(memory&&style==='walk'?6.7:3.65)||d>5.6)return 'shared';
       }
     }
-    function close(){
+    function close(outcome){
       if(kind==='crab')state.friendWave=0;
       a.happyTimer=0;
       const old=FriendNotes.read(key);
-      const back=old?.waiting&&path.route(old,.84);
+      const back=outcome==='shared'&&old?.waiting&&path.route(old,.84);
       waiting=back?old:null;
       if(back||path.route(home,.18)){
         set('return');F.after(v);
@@ -146,7 +151,8 @@ const WildFriends=(()=>{
     function pose(dt){
       if(!phase){
         if(a.snackFollowing&&gap(a,p)>31)a.snackFollowing=false;
-        if(!waiting||a.snackFollowing||a.guideTimer>0)return false;
+        if(!waiting||a.snackFollowing||a.guideTimer>0)return F.waitingFor(v);
+        if(gap(a,p)>31&&settling){waiting=null;settling=false;return false}
         if(!settling){
           if(abs(p.x-home.x)>24||abs(p.z-home.z)>24)return false;
           if(!path.route(waiting,.84)){waiting=null;return false}
@@ -205,10 +211,18 @@ const WildFriends=(()=>{
       return true;
     }
     const v={actor:a,key,near,begin,step,close,leave,pose,
+      // Only used by the opt-in test link, before the first outdoor frame.
+      // A long title-screen wait can leave a roaming animal across the hill.
+      previewStart(){
+        if(!phase&&!waiting&&!a.snackFollowing&&gap(a,home)>.12){
+          collectContacts7(home,false,a.radius7+.1);
+          if(clearTrail7(a,home.x,treeGround(home.x,home.z),home.z))path.place(home.x,home.z);
+        }
+      },
       landing:where&&{x:where[0],z:where[1],name:where[2]},
       area:q=>abs(q.x-home.x)<13&&abs(q.z-home.z)<13,
       rank:q=>gap(a,q)-(FriendNotes.read(key)?.waiting?1.6:0),
-      prompt:other=>valid()?action:other,get phase(){return phase},
+      prompt:other=>valid()?action:phase==='offer'?other:null,get phase(){return phase},
       get stroke(){return phase==='share'&&style==='pet'?a.greetingHead||a.headG||a.head:null}};
     a.islandFriend=v;F.register(v);
   }

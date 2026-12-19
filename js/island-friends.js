@@ -13,21 +13,23 @@ const IslandFriends=window.IslandFriends=(()=>{
   // Keep the original links. Rehearsals only choose an arrival and shorten waits.
   function start(){
     if(!preview||!spot)return;
-    const v=turns.find(s=>s.key===spot&&s.landing);
+    const v=turns.find(s=>(s.previewKey||s.key)===spot&&s.landing);
     if(!v)return;
     const {x,z,name,look}=v.landing;
+    v.previewStart?.();
     teleportToSpot(name,x,z);
     const p=state.pos,q=look||v.actor;
-    state.camYaw=Math.atan2(p.x-q.x,p.z-q.z)+.26;
+    state.camYaw=v.landing.yaw??Math.atan2(p.x-q.x,p.z-q.z)+.26;
     state.camPitch=.225;state.facing=state.camYaw+Math.PI;focus=v;
   }
   const ruins=p=>Math.abs(p.x+76)<=18&&Math.abs(p.z-12)<=18&&Math.abs(p.y-10.2)<=2.2;
   function within(v,p){return v.area?v.area(p):ruins(p)}
   function openZone(v,p){
     if(focus&&focus!==v||v===last)return false;
+    if(!within(v,p))return false;
     if(!preview&&v.key&&play<35&&!state.friendMemories.painter&&!state.friendMemories.dialCat&&
        !Object.keys(state.friendNotes?.friends||{}).length)return false;
-    return within(v,p)&&v.near(p,false);
+    return v.near(p,false);
   }
   let active=null, last=null, candidate=null, still=0, delay=0, scan=0, quiet=false;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -98,5 +100,7 @@ const IslandFriends=window.IslandFriends=(()=>{
     else delay=1;
   }
   return {tick,travel,start,after(v){leaving.add(v)},register(v){turns.push(v)},distance,preview,catLanding,
+    waitingFor(v){return preview&&focus===v&&!active&&last!==v},
+    awaitingActor(n){return preview&&focus?.actor===n&&!active&&last!==focus},
     get active(){return active}};
 })();
