@@ -28,6 +28,11 @@ function bump(x, z, cx, cz, radius, height) {
         const t = 1 - d2 / r2;
         return height * t * t;
       }
+// A level core for the four ride sites and parade loop. Only the outer
+// bank undulates, so the promenade rests on the actual triangulated lawn.
+const WishSite={x:94,z:-98,y:5.8,loop:16.1,
+  radius(x,z){return Math.hypot(x-this.x,z-this.z)}
+};
 function getTerrainHeight(x, z) {
         const dist = Math.sqrt(x * x + z * z);
         // Gentle irregular coastline
@@ -230,6 +235,15 @@ function getTerrainHeight(x, z) {
         if(x>129&&x<191&&z>-98&&z<-36){
           const r=Math.hypot(x-160,z+67);
           h+=(5.8-h)*(1-smoothstep(22.25,30,r));
+        }
+        if(Math.abs(x-WishSite.x)<28 && Math.abs(z-WishSite.z)<28){
+          const r=WishSite.radius(x,z);
+          if(r<=21.6)h=WishSite.y;
+          else if(r<28){
+            const a=Math.atan2(z-WishSite.z,x-WishSite.x);
+            const edge=26.55+.85*Math.sin(3*a+.6)+.55*Math.cos(5*a-.8);
+            h+=(WishSite.y-h)*(1-smoothstep(21.6,edge,r));
+          }
         }
         // Ocean floor cap
         return Math.max(-4.5, h);
@@ -449,7 +463,8 @@ function fitShoreTriangles(geo,n){
         slopeSplits=new Uint8Array(p.count);
         for(let j=0;j<n;j++)for(let i=0;i<n;i++){
           const k=j*w+i,x=p.getX(k),z=p.getZ(k);
-          if(!(Math.abs(x+88)<32&&Math.abs(z-86)<32 || Math.abs(x-160)<31&&Math.abs(z+67)<31 || Math.abs(x-108)<26&&Math.abs(z+42)<26 ||
+          if(!(Math.abs(x-WishSite.x)<32&&Math.abs(z-WishSite.z)<32 ||
+             Math.abs(x+88)<32&&Math.abs(z-86)<32 || Math.abs(x-160)<31&&Math.abs(z+67)<31 || Math.abs(x-108)<26&&Math.abs(z+42)<26 ||
              Math.abs(x+76)<23&&Math.abs(z-12)<23 || Math.abs(x+148)<28&&Math.abs(z-138)<28 || Math.abs(x-146)<25&&Math.abs(z+138)<25))continue;
           const short=Math.abs(p.getY(k)-p.getY(k+w+1)),long=Math.abs(p.getY(k+1)-p.getY(k+w));
           if(long-short<.35)continue;

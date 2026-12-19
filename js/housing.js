@@ -62,6 +62,7 @@ function refreshBuildGhost() {
 function getCurrentIslandName() {
         if (state.inHouse) return '海景別墅' + (Villa.level()===Villa.U?'・二樓':'・一樓');
         if (typeof ISLAND_STAMPS === 'undefined') return '海灣開放島嶼';
+        if(WishSite.radius(state.pos.x,state.pos.z)<25.5)return '星願遊樂島';
         if(state.sittingSpot?.star||Math.hypot(state.pos.x-160,state.pos.z+67)<28.3)return '星潮遊樂島';
         if(state.pos.x>=120&&state.pos.x<143&&Math.abs(state.pos.z+48+(state.pos.x-120)*11/23)<2.2)return '星光海橋';
         let bestName = '夢之島戶外空地';
@@ -114,6 +115,7 @@ function reason57(b,skip=null,inside=state.inHouse,loading=false){
         if(!inside&&overlaps57(a,MarketLedger.zone))return '請留出料理攤與取餐動線';
         if(!loading&&window.islandFamily?.reserved(a,inside))return '這裡要留給家人和熊熊活動';
         if(!inside&&!loading&&window.quietPlaces?.reserved(a))return '請留一點空間給小徑與觀景處';
+        if(!inside&&!loading&&WishSite.radius(a.x,a.z)<25.5+Math.hypot(a.w,a.d))return '請留出星願遊樂島的設施與遊行路線';
         if(!inside&&!loading&&a.x>84&&a.z< -19){
           if(DreamMarket.shops.some(s=>overlaps57(a,{x:s.x+Math.sin(s.yaw),z:s.z+Math.cos(s.yaw),w:1.91,d:2.41,c:Math.cos(s.yaw),t:Math.sin(s.yaw)})))return '請留出攤位和客人排隊的空間';
           const r=Math.hypot(a.w,a.d);
