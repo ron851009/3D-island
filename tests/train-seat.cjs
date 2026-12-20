@@ -56,7 +56,8 @@ function verify(cut){
   }
 }
 
-(async()=>{
+module.exports={T,run,ctx,group,glb,avatar,tailor,rail,motion,rider,girl,car};
+if(require.main===module)(async()=>{
   // Measure the painted plank independently from the gameplay anchor.
   const skin=(await glb('island-train.glb')).scene.getObjectByName('Carriage');
   const ray=new T.Raycaster(new T.Vector3(0,2,-.41),new T.Vector3(0,-1,0));
