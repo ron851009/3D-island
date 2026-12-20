@@ -10,7 +10,7 @@ const JellyCamera=(()=>{
   }
   function view(r,cam,dt){
     const aspect=cam.aspect,t=Math.tan(cam.fov*Math.PI/360)/cam.zoom;
-    const d=Math.max(3.13/t,3.24/(t*aspect))+1.12;
+    const d=Math.max(3.37/t,3.24/(t*aspect))+1.14;
     if(!r){
       // Place the gondola in the clear half of the booking sheet.
       const wide=aspect>=1,range=wide?Math.max(d,6.73/(t*aspect)+.77):d;
@@ -26,9 +26,13 @@ const JellyCamera=(()=>{
     r.turn+=a*(clamp(state.camYaw-yaw,-.34,.34)-r.turn);
     r.tilt+=a*(clamp(state.camPitch-pitch,-.105,.092)-r.tilt);
     const angle=yaw+r.turn*(1-land)+land*atan2(sin(r.prevYaw-yaw),cos(r.prevYaw-yaw));
-    const tilt=(pitch+r.tilt)*(1-land)+r.prevPitch*land;
+    // A walk-up player may have been looking up from just above the grass.
+    // Keep the return eye above the boarding mat until terrain control resumes.
+    const tilt=(pitch+r.tilt)*(1-land)+Math.max(-.045,r.prevPitch)*land;
     const distance=d+(11.2-d)*land,rad=distance*cos(tilt);
-    const ax=x+(gx-x)*land,az=z+(gz-z)*land,ay=y+r.height+2.82-1.17*land;
+    // Leave a little headroom for the fixed star above the top stop.
+    const crown=.65*smoothstep(aspect,.73,1.05)*r.height/JellySite.rise;
+    const ax=x+(gx-x)*land,az=z+(gz-z)*land,ay=y+r.height+2.82+crown-1.17*land;
     cam.position.set(ax+rad*sin(angle),ay+distance*sin(tilt),az+rad*cos(angle));
     const bearing=angle+pan*(-1.046+.85*r.turn),down=tilt+.281*pan;
     aim.set(cam.position.x-distance*cos(down)*sin(bearing),cam.position.y-distance*sin(down),
