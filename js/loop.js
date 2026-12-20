@@ -25,6 +25,7 @@ function currentView(){
         return state.emote==='sit'?'ground':'';
       }
 function restText(name){
+        if(StarRides.active?.ride.id==='parade')return [name,StarRides.active.aborted?'離場中':'提早離開'];
         if(StarRides.active?.ride.id==='jelly')return [name,StarRides.active.aborted?'返回中':'提早返回'];
         if(StarRides.active?.ride.id==='pirate')return [name,StarRides.active.aborted?'靠岸中':'提早靠岸'];
         if(StarRides.active?.ride.id==='dolphin')return [name,StarRides.active.challenge?'放棄挑戰':'⚓ 靠岸'];
@@ -632,7 +633,7 @@ function animate(now) {
             if (rFore) rFore.rotation.x = -0.25;
             leftArm.rotation.z = -0.14;
             rightArm.rotation.z = 0.12;
-          } else if (state.sittingSpot || state.ferrisRiding || state.sailing || state.trainRiding) {
+          } else if ((state.sittingSpot && !state.sittingSpot.parade) || state.ferrisRiding || state.sailing || state.trainRiding) {
             leftLeg.rotation.x = -1.48 + Math.sin(elapsed * 1.5) * 0.045;
             rightLeg.rotation.x = -1.48 - Math.sin(elapsed * 1.5) * 0.045;
             if (lShin) lShin.rotation.x = 1.25;
@@ -718,7 +719,7 @@ function animate(now) {
             let fadeDur = 0.18;
             let startTime = 0;
 
-            const isBenchSit = !!(state.ferrisRiding || state.sittingSpot || state.sailing || state.trainRiding);
+            const isBenchSit = !!(state.ferrisRiding || (state.sittingSpot && !state.sittingSpot.parade) || state.sailing || state.trainRiding);
             const isGroundSit = (state.emote === 'sit') && !isBenchSit;
 
             if (state.emote === 'dance' && glbProtagonist.actions.dance) {
@@ -1260,7 +1261,7 @@ function animate(now) {
         if (state.inWater) {
           // Keep head & shoulders cleanly above water while swimming horizontally
           playerGroup.position.y = (Villa.swimming(state.pos)?5.98:WATER_LEVEL) - (speedMag > 0.7 ? 0.46 : 0.72) + Math.sin(elapsed * 3.5) * 0.05;
-        } else if (state.sittingSpot || state.ferrisRiding || state.sailing) {
+        } else if ((state.sittingSpot && !state.sittingSpot.parade) || state.ferrisRiding || state.sailing) {
           // Lower hips flush onto bench/gondola/boat seat so legs hang naturally over the edge
           playerGroup.position.y = state.pos.y - 0.36;
           playerGroup.position.x += Math.sin(state.facing) * 0.08;
@@ -1270,7 +1271,7 @@ function animate(now) {
         const turnLean = state.gliding ? Math.sin(elapsed * 2.5) * 0.04 : 0;
         const targetPitch = state.inWater
           ? (speedMag > 0.7 ? (littleGirl ? .93 : 1.14) : 0.20)
-          : state.sittingSpot
+          : state.sittingSpot && !state.sittingSpot.parade
             ? -0.06
             : 0;
         playerGroup.rotation.x += (targetPitch - playerGroup.rotation.x) * Math.min(1, dt * 9);
@@ -1346,8 +1347,10 @@ function animate(now) {
         const targetFov = baseFov + glideBoost;
         // Optical zoom leaves the orbit, terrain clearance and room walls alone.
         // Compose it with the glide FOV and update the projection at most once.
+        const paradeView=StarRides.active?.ride.id==='parade';
         const jellyView=StarRides.active?.ride.id==='jelly'||JellyRide.picking();
         const targetZoom = islandFete.active ? camera.zoom : state.cinematicTimer > 0 ? 1 :
+          paradeView?ParadeView.zoom(StarRides.active,camera.aspect):
           jellyView||StarRides.active?.ride.id==='pirate'||PirateRide.picking()?Math.min(1,2*camera.aspect):
           StarRides.active?.ride===DolphinRide.ride||DolphinRide.picking()?DolphinRide.zoom(camera.aspect,StarRides.active):Carousel.zoom(camera.aspect);
         const changingFov = Math.abs(camera.fov - targetFov) > .08;
@@ -2480,7 +2483,7 @@ function animate(now) {
           updateTowerFade(null,dt);
           updateVistaOccluders(dt);
           if (measure) measure.occlusion += performance.now() - mark;
-        } else if(jellyView||StarRides.active?.ride===Carousel.ride||Carousel.picking()||DolphinRide.picking()||StarRides.active?.ride.id==='pirate'||PirateRide.picking()){
+        } else if(paradeView||jellyView||StarRides.active?.ride===Carousel.ride||Carousel.picking()||DolphinRide.picking()||StarRides.active?.ride.id==='pirate'||PirateRide.picking()){
           if(measure)mark=performance.now();
           if(!StarRides.active){
             // The trailing scarf is a separate world mesh. VillaLife.pose
@@ -2488,7 +2491,8 @@ function animate(now) {
             playerGroup.visible=false;
             scarfRibbon.visible=false;
           }
-          const target=jellyView?JellyCamera.view(StarRides.active,camera,dt):
+          const target=paradeView?ParadeView.view(StarRides.active,camera,dt):
+            jellyView?JellyCamera.view(StarRides.active,camera,dt):
             StarRides.active?.ride.id==='pirate'||PirateRide.picking()?PirateCamera.view(StarRides.active,camera):
             DolphinRide.picking()?DolphinRide.view(null,camera,dt):Carousel.view(StarRides.active,camera,dt);
           updateTowerFade(target,dt);

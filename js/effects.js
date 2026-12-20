@@ -288,7 +288,10 @@ skyCloudMat.opacity=on?.13:.88;
 skyCloudMat.depthWrite=!on;
 }
 function updateAtmosphere(dt) {
-        if (state.skyMode === 'sunset') state.targetSkyMix = 0.0;
+        // The show borrows the night palette. Never write the player's sky
+        // or weather selection, even for one frame during a journal save.
+        if (state.sittingSpot?.parade) state.targetSkyMix = 1;
+        else if (state.skyMode === 'sunset') state.targetSkyMix = 0.0;
         else if (state.skyMode === 'dusk') state.targetSkyMix = 0.52;
         else if (state.skyMode === 'night') state.targetSkyMix = 1.0;
         else state.targetSkyMix = Math.min(1, state.shardsCollected / TOTAL_SHARDS);

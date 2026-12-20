@@ -521,7 +521,7 @@ const islandTraveller=(()=>{
       head.q.multiply(turn(rot,.04*move,.123*yawSpring,-.084*yawSpring));
       chain();
       if(a.flight)stairs(a.flight);
-      else if((state.grounded||state.balloonRiding)&&!state.inWater&&!state.gliding&&!state.sittingSpot&&!state.sailing&&
+      else if((state.grounded||state.balloonRiding)&&!state.inWater&&!state.gliding&&(!state.sittingSpot||state.sittingSpot.parade)&&!state.sailing&&
         !state.ferrisRiding&&!state.trainRiding&&sitting<.001){
         ground(t,dt,move)
       }
