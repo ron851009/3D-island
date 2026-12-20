@@ -75,7 +75,10 @@ const JellyRide=(()=>{
   const {x,y,z,gx,gz,yaw,radius,reach,top}=JellySite;
   const ride={id:'jelly',name:'水母降落塔',label:'🪼 搭乘水母降落塔',action:'看海景',
     x,y,z,gx,gz,yaw,reach,radius,top,pitch:JellyCamera.pitch,duration,choose,build,
-    prepare:JellyArt.prepare,localBuild:true,staticAtRest:true,streamRadius:86};
+    prepare:JellyArt.prepare,localBuild:true,staticAtRest:true,streamRadius:86,
+    passport:{prize:'jellywand',island:'wishpark',yaw:JellyCamera.homeYaw,
+      tip:'星願遊樂島西側。搭到塔頂可以切換海景。悠悠觀景緩緩飄下，兩段降落會在半空停一次。第一次坐完全程，送水母星光棒。'}};
+  DreamMarket.registerRide(ride);
   StarRides.add(ride);
   return {ride,picking};
 })();

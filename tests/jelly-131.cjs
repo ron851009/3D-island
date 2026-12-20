@@ -1,0 +1,43 @@
+'use strict';
+const assert=require('node:assert/strict');
+function load(save){
+  const k=require('./jelly-fixture.cjs')('jelly-art','jelly-motion','jelly-camera','carousel-art','dolphin-bay','pirate-site','pirate-art','pirate-motion');
+  const b=require('./park-bag-fixture.cjs')(k);
+  if(save)Object.assign(b.m,JSON.parse(save));
+  for(const f of ['market-craft','dream-market','carousel','dolphin-ride','pirate-ride','jelly-ride'])k.load(f);
+  const click=label=>{
+    const button=b.by('bay-content').children.find(el=>el.textContent.includes(label));
+    assert(button,label);button.click();
+  };
+  return {k,b,D:k.sandbox.DreamMarket,click};
+}
+const {k,b,D,click}=load(),{m,state}=b;
+m.stamps.pirate={score:0};m.family.pirate=true;
+m.stock.starpin=1;m.hair='starpin';m.hand='plush';m.stock.plush=1;
+const before=JSON.stringify(m),oldStamps=JSON.stringify(m.stamps);
+D.bag();click('9/10');click('水母降落塔');click('前往搭乘區');
+assert.deepEqual(b.destination,['星願遊樂島',k.site.gx,k.site.gz,undefined,'wishpark']);
+assert.equal(state.camYaw,k.run('JellyCamera.homeYaw'));
+assert.match(D.stamp('jelly',0,true),/儲存失敗/);
+assert.equal(JSON.stringify(m),before);
+b.saved=true;
+assert.match(D.stamp('jelly',0,false),/10\/10.*水母星光棒/);
+assert.equal(D.total(),10);assert.equal(m.hand,'plush');assert(!m.family.jelly);
+for(let i=0;i<50;i++)assert.equal(D.stamp('jelly',0,true),'');
+assert.equal(m.stock.jellywand,1);assert(m.family.jelly&&m.family.pirate&&m.family.dolphin);
+const {jelly,...other}=m.stamps;assert.equal(JSON.stringify(other),oldStamps);
+assert.equal(state.shellCoins,350);
+D.bag();click('水母星光棒');b.saved=false;click('拿在手上');
+assert.equal(m.hand,'plush');b.saved=true;click('拿在手上');
+assert.equal(m.hand,'jellywand');assert.equal(m.hair,'starpin');
+const art=k.run('MarketCraft'),a=art.mesh('jellywand'),c=art.mesh('jellywand');
+assert.notEqual(a,c);assert.equal(a.geometry,c.geometry);
+assert.equal(a.children[0].material,c.children[0].material);
+a.traverse(o=>{assert(!o.isLight);assert(o.geometry.attributes.position.array.every(Number.isFinite))});
+const copy=load(JSON.stringify(m));copy.b.saved=true;
+copy.D.bag();copy.click('水母星光棒 · 使用中');copy.click('收起來');
+assert.equal(copy.b.m.hand,'');assert.equal(copy.b.m.hair,'starpin');assert.equal(copy.D.total(),10);
+m.stamps={};m.family={};m.stock={};
+assert.match(D.stamp('jelly',0,false),/1\/10.*水母星光棒.*氣球髮箍/);
+assert.equal(m.stock.skyband,1);assert.equal(m.stock.jellywand,1);
+console.log('9 → 10, destination, rollback, 50 replays, crew, keep pin, hand swap, reload, first stamp OK');

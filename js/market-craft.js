@@ -26,6 +26,7 @@ const MarketCraft=(()=>{
     ['starstick',3,'摘星棒',56,'hand','舉著小星星去海橋看夜色。','星光'],
     ['planter',1,'窗邊花盆',100,'home','放進別墅或前庭都能開花。'],
     ['unicornband',-1,'星羽獨角獸髮箍',0,'hair','在星願遊樂島轉完一圈，帶回一點木馬鬃毛的粉色和星光。'],
+    ['jellywand',-1,'水母星光棒',0,'hand','小水母頂著星星，到了夜裡，裙邊的珍珠還會發亮。'],
     ['starpin',-1,'星帆船髮夾',0,'hair','船帆上有一顆小星星。還記得我們盪到最高時，海面也在發亮嗎？'],
     ['dolphinpin',-1,'海豚泡泡髮夾',0,'hair','藍色小海豚躍過星光，一路把池邊的笑聲帶回家。'],
     ['gullpin',-1,'海鷗船長髮夾',0,'hair','海岸小飛車的紀念品。歪歪的小藍帽上，還沾著一點海風。']
@@ -169,6 +170,23 @@ const MarketCraft=(()=>{
         tube(gold,0,.261,.012,.049,.203,.003,12);
         for(let j=0;j<3;j++)ring(cream,0,.217+.044*j,.036-.01*j,.006,16);
         bloom(0,.176,.057,.065,0xffa1af);
+      }else if(id==='jellywand'){
+        stick();
+        const mint=0x7edcca,ink=0x324770;
+        tube(blue,0,.164,0,.016,.311,.013,10);
+        for(const y of [.099,.218,.263])tube(gold,0,y,0,.021,.021,.021,10);
+        ball(mint,0,.366,0,.132,.103,.119);
+        for(let i=0;i<8;i++){
+          const a=i*tau/8;
+          ball(i%2?rose:0xffb4cb,.103*sin(a),.311,.093*cos(a),.046,.031,.035,0,a);
+        }
+        for(const d of [-1,1]){
+          ball(ink,.044*d,.368,.113,.011,.015,.009);
+          ball(rose,.076*d,.35,.1,.019,.008,.009);
+          line(ink,0,.343,.118,d*.018,.352,.118,.006);
+          line(0x9a86cb,d*.082,.303,0,d*.105,.248,0,.014);
+          line(0x9a86cb,d*.105,.248,0,d*.087,.208,0,.014);
+        }
       }else if(id==='starpin'){
         const x=-.167,y=.022,z=.197,ink=0x263c62;
         ball(gold,x,y-.014,z-.017,.112,.017,.019,.25);
@@ -241,6 +259,17 @@ const MarketCraft=(()=>{
         }
       }
     });
+    if(id==='jellywand'){
+      // Reuse the promenade lamps. No point light, texture or update loop.
+      at(item,WishArt.shining('wand-pearls',p=>{
+        WishArt.star(p,gold,0,.483,0,.059);
+        for(let i=0;i<8;i++){
+          const a=i*tau/8;
+          p.ball(cream,.105*sin(a),.288,.095*cos(a),.013,.014,.013);
+        }
+        for(const d of [-1,1])p.ball(cream,.087*d,.208,0,.019,.022,.019);
+      }));
+    }
     patterns.set(id,item);return item.clone();
   }
   function home(id,parent){
