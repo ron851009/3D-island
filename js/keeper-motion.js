@@ -209,7 +209,7 @@ function rigIslandVillager(parts,role='grandpa',prepared=null){
     for(const f of feet){
       const u=f.x-x,v=f.z-z;
       let floor=0,pitch=0,roll=0;
-      if(dist<35&&!state.inHouse){
+      if(dist<35&&!state.inHouse&&!n.deckView){
         // Other villagers may stand on a raised deck or a coastal slope.
         if(f.x!==f.sampleX||f.z!==f.sampleZ||f.yaw!==f.sampleYaw){
           const h=floorAt(f.x,f.z),c=cos(f.yaw),s=sin(f.yaw);
@@ -286,7 +286,10 @@ function rigIslandVillager(parts,role='grandpa',prepared=null){
       n.group.rotation.y=n.curYaw+trayTurn;
     }
     stepFeet(n,d,time,dt);
-    const here=!state.inHouse&&abs(state.pos.y-n.baseY)<2.2;
+    // Performers stand on a level float. Foot IK and head tracking use
+    // the same local deck frame, independent of motion along the lane.
+    const viewer=n.deckView||state.pos;
+    const here=!state.inHouse&&abs(viewer.y-n.baseY)<2.2;
     if(d>5.8||!here)near=false;
     if(!near&&d<4.45&&here){
       near=true;
@@ -294,7 +297,7 @@ function rigIslandVillager(parts,role='grandpa',prepared=null){
     }
     greet+=dt;reply+=dt;
     const attention=near&&d<4.65;
-    const look=attention?clamp(wrapAngle(Math.atan2(state.pos.x-n.x,state.pos.z-n.z)-n.curYaw),-.48,.48):0;
+    const look=attention?clamp(wrapAngle(Math.atan2(viewer.x-n.x,viewer.z-n.z)-n.curYaw),-.48,.48):0;
     const idle=time%15.7;
     const breath=sin(time*2.15),relax=sin(time*1.02),blend=1-Math.exp(-dt*11);
     const serving=envelope(reply,.38,1.53,2.32);

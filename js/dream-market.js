@@ -456,7 +456,7 @@ const DreamMarket=window.DreamMarket=(()=>{
 
     for(const s of shops){
       const n=s.seller,dist=Math.hypot(n.x-state.pos.x,n.z-state.pos.z);
-      if(dist>64){n.group.visible=false;continue}
+      if(n.onParade||dist>64){n.group.visible=false;continue}
       n.group.visible=true;
       if(dist>25&&t-(s.t||0)<.2)continue;
       const step=Math.min(.2,t-(s.t||0));s.t=t;
