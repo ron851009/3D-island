@@ -79,6 +79,9 @@ const StarRides=(()=>{
   }
   function leave(finished=false,warped=false){
     if(!active)return;
+    if(!finished&&!warped&&active.ride.model.dock){
+      active.ride.model.dock(active);release();return;
+    }
     const run=active,r=run.ride;active=null;
     release();r.model.stop?.(run);
     h.hidden=true;document.body.classList.remove('star-riding');
@@ -92,7 +95,7 @@ const StarRides=(()=>{
     }
     if(r.id==='coaster'||r.id==='carousel'||r.id==='dolphin')playerGroup.rotation.set(0,state.facing,0);
     updateView();wakeView();
-    if(finished){
+    if(finished&&!run.aborted){
       if(r.model.finishSound)r.model.finishSound();
       else audio.playShardCollect(4);
       const award=DreamMarket.stamp(r.id,run.score,run.together);
@@ -102,12 +105,12 @@ const StarRides=(()=>{
   }
   function release(){held=false;pointer=null;pad.classList.remove('pressed')}
   function down(){
-    if(!active||held)return;
+    if(!active||held||active.aborted)return;
     held=true;pad.classList.add('pressed');active.ride.model.tap?.(active);
   }
   if(pad){
     pad.addEventListener('pointerdown',e=>{
-      if(pointer!==null)return;
+      if(!active||active.aborted||pointer!==null)return;
       e.preventDefault();px=e.clientX;pointer=e.pointerId;pad.setPointerCapture?.(pointer);down();
     });
     pad.addEventListener('pointermove',e=>{
