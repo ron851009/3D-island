@@ -265,14 +265,14 @@ const DreamMarket=window.DreamMarket=(()=>{
     close();teleportToSpot(name,x,z,undefined,target);return true;
   }
   function passport(){
-    page('遊園護照　'+total()+'/'+parkBook.length,'集 1 章送氣球髮箍，3 章送星潮遊園裙，5 章開啟合照框。愛心代表和家人一起坐過。');
+    page('遊園護照　'+total()+'/'+parkBook.length,'集 1 章送氣球髮箍，3 章送星潮遊園裙，5 章開啟合照框。愛心代表和家人一起體驗過。');
     for(const entry of parkBook){
       const [id,name,x,z,tip,extra]=entry,v=m.stamps[id];
       button((v?'✓ ':'○ ')+name+(m.family[id]?' ♡':''),()=>{
         const rec=v&&(id==='whale'||id==='coaster'||extra?.stars)?'　最高 '+v.score+' 顆星。':v&&id==='tea'?'　最多 '+v.score+' 圈。':v&&id==='cruise'?'　最多點亮 '+v.score+' 盞。':'';
         page(name,tip+rec);
         if(id==='wheel'&&v&&!m.stock.merry)button('前往阿榆木作',()=>trip(111.1,-50.1,'carnival'),true);
-        button('前往搭乘區',()=>{
+        button(extra?.destination||'前往搭乘區',()=>{
           if(extra){
             if(trip(x,z,extra.island)){
               state.camYaw=extra.yaw;state.camPitch=.285;state.facing=state.camYaw+Math.PI;

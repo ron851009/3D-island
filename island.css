@@ -3098,24 +3098,24 @@ body.at-market #npc-actions, body.star-riding #npc-actions, body.viewing #npc-ac
 }
 
 /* Keep both thumbs outside the carriage and reuse the progress corner. */
-body:is(.pirate-riding,.jelly-riding) #ride-pad:not([hidden]){
+body:is(.pirate-riding,.jelly-riding,.parade-riding) #ride-pad:not([hidden]){
   left:max(17px,calc(var(--island-left,env(safe-area-inset-left)) + 13px));
   bottom:max(24px,calc(var(--island-bottom,env(safe-area-inset-bottom)) + 14px));
 }
-body:is(.pirate-riding,.jelly-riding) #ride-go{
+body:is(.pirate-riding,.jelly-riding,.parade-riding) #ride-go{
   min-width:110px;min-height:52px;touch-action:none;
   background:#fcdf9c;color:#3b3151;border-color:#ffefc4;box-shadow:0 3px #b97446;
 }
-body:is(.pirate-riding,.jelly-riding) #ride-go.pressed{background:#ffc979;box-shadow:0 1px #ae6239}
-body:is(.pirate-riding,.jelly-riding) #ride-score{
+body:is(.pirate-riding,.jelly-riding,.parade-riding) #ride-go.pressed{background:#ffc979;box-shadow:0 1px #ae6239}
+body:is(.pirate-riding,.jelly-riding,.parade-riding) #ride-score{
   position:fixed;white-space:nowrap;pointer-events:none;font-size:13px;
   left:max(14px,calc(var(--island-left,env(safe-area-inset-left)) + 9px));
   top:max(14px,calc(var(--island-top,env(safe-area-inset-top)) + 10px));
 }
-body:is(.pirate-riding,.jelly-riding) .hud-row>.pill,body:is(.pirate-riding,.jelly-riding) #wish-stack,
-body:is(.pirate-landing,.jelly-landing) #ride-go{visibility:hidden}
-#bay-sheet #bay-content:has(.pirate-launch,.jelly-launch) button{min-height:44px}
-#bay-sheet:has(.pirate-launch,.jelly-launch){
+body:is(.pirate-riding,.jelly-riding,.parade-riding) .hud-row>.pill,body:is(.pirate-riding,.jelly-riding,.parade-riding) #wish-stack,
+body:is(.pirate-landing,.jelly-landing,.parade-landing) #ride-go{visibility:hidden}
+#bay-sheet #bay-content:has(.pirate-launch,.jelly-launch,.parade-launch) button{min-height:44px}
+#bay-sheet:has(.pirate-launch,.jelly-launch,.parade-launch){
   padding-left:max(14px,var(--island-left,env(safe-area-inset-left)));
   padding-right:max(14px,var(--island-right,env(safe-area-inset-right)));
   padding-bottom:max(10px,var(--island-bottom,env(safe-area-inset-bottom)));
@@ -3123,6 +3123,12 @@ body:is(.pirate-landing,.jelly-landing) #ride-go{visibility:hidden}
 body.jelly-riding #ride-go{background:#c6f5e8;color:#214959;border-color:#fff0bd;box-shadow:0 3px #207a7d}
 body.jelly-riding #ride-go.pressed{background:#ffe6aa;box-shadow:0 1px #207a7d}
 @media(max-height:352px) and (orientation:landscape){
-  #bay-sheet:has(.jelly-launch) section{padding:6px 10px 9px}
-  #bay-sheet:has(.jelly-launch) p{font-size:13px;margin:3px 0 6px}
+  #bay-sheet:has(.jelly-launch,.parade-launch) section{padding:6px 10px 9px}
+  #bay-sheet:has(.jelly-launch,.parade-launch) p{font-size:13px;margin:3px 0 6px}
 }
+
+body.parade-riding #ride-go{
+  color:#392b58;background:#f1daff;box-shadow:0 3px #8062a3;border-color:#fff1be;
+}
+body.parade-riding #ride-go.pressed{background:#ffe3a2;box-shadow:0 1px #8062a3}
+body.parade-riding #ride-score{color:#fff6e3;background:rgba(39,30,66,.88)}

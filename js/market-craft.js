@@ -26,6 +26,7 @@ const MarketCraft=(()=>{
     ['starstick',3,'摘星棒',56,'hand','舉著小星星去海橋看夜色。','星光'],
     ['planter',1,'窗邊花盆',100,'home','放進別墅或前庭都能開花。'],
     ['unicornband',-1,'星羽獨角獸髮箍',0,'hair','在星願遊樂島轉完一圈，帶回一點木馬鬃毛的粉色和星光。'],
+    ['fireband',-1,'星夜煙火髮箍',0,'hair','小葵把最後一朵煙火，折成了髮箍上的星星。'],
     ['jellywand',-1,'水母星光棒',0,'hand','小水母頂著星星，到了夜裡，裙邊的珍珠還會發亮。'],
     ['starpin',-1,'星帆船髮夾',0,'hair','船帆上有一顆小星星。還記得我們盪到最高時，海面也在發亮嗎？'],
     ['dolphinpin',-1,'海豚泡泡髮夾',0,'hair','藍色小海豚躍過星光，一路把池邊的笑聲帶回家。'],
@@ -170,6 +171,20 @@ const MarketCraft=(()=>{
         tube(gold,0,.261,.012,.049,.203,.003,12);
         for(let j=0;j<3;j++)ring(cream,0,.217+.044*j,.036-.01*j,.006,16);
         bloom(0,.176,.057,.065,0xffa1af);
+      }else if(id==='fireband'){
+        for(let j=-10;j<=10;j++){
+          const a=.153*j;
+          ball(j%2?0x7860a7:0x9974bb,.255*sin(a),.246*cos(a)-.077,.019,.029,.027,.032,-a);
+        }
+        for(const d of [-1,1]){
+          const x=.179*d,h=d<0?.179:.151;
+          line(gold,x,.093,.026,x,h,.035,.014);
+          for(let j=0;j<9;j++){
+            const a=j*tau/9,r=(j%2?.061:.089)*(d<0?1:.83);
+            line(j%2?cream:gold,x,h,.037,x+r*sin(a),h+r*cos(a),.041,.009);
+            ball(j%2?rose:0x8de0df,x+r*sin(a),h+r*cos(a),.041,.016,.016,.016);
+          }
+        }
       }else if(id==='jellywand'){
         stick();
         const mint=0x7edcca,ink=0x324770;
@@ -259,6 +274,14 @@ const MarketCraft=(()=>{
         }
       }
     });
+    if(id==='fireband'){
+      at(item,WishArt.shining('parade-crown',p=>{
+        for(const d of [-1,1]){
+          WishArt.star(p,cream,.179*d,d<0?.179:.151,.048,d<0?.048:.039);
+          WishArt.star(p,gold,.079*d,.164,.045,.021);
+        }
+      }));
+    }
     if(id==='jellywand'){
       // Reuse the promenade lamps. No point light, texture or update loop.
       at(item,WishArt.shining('wand-pearls',p=>{
