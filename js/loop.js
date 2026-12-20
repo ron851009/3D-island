@@ -2131,39 +2131,9 @@ function animate(now) {
           if(npc.motion) npc.motion.update(npc,dNow,elapsed,dt);
           else npc.headG.position.y = 1.50 + Math.sin(elapsed * 2.2 + npc.homeX) * 0.018;
 
-          const qStatus = islandPost.signal(npc.id);
-          if (npc.qMarker) {
-            if (npc.windVisit || npc.friendVisit || qStatus === 'done') {
-              npc.qMarker.visible = false;
-            } else {
-              npc.qMarker.visible = true;
-              const bounce = qStatus === 'ready' ? 0.14 : 0.08;
-              npc.qMarker.position.y = 2.28 + npc.rainLift + Math.sin(elapsed * (qStatus === 'ready' ? 5.2 : 3.0) + npc.homeX) * bounce;
-              npc.qMarker.rotation.y += dt * (qStatus === 'ready' ? 3.2 : 1.6);
-              if (qStatus === 'ready') {
-                npc.qmMat.color.setHex(0x7ef59b);
-                npc.qmMat.emissive.setHex(0x38d96b);
-                npc.qmRingMat.color.setHex(0xa7ffbc);
-              } else if (qStatus === 'active') {
-                npc.qmMat.color.setHex(0x6be8ff);
-                npc.qmMat.emissive.setHex(0x22a6d4);
-                npc.qmRingMat.color.setHex(0x9beeff);
-              } else {
-                npc.qmMat.color.setHex(0xffd166);
-                npc.qmMat.emissive.setHex(0xffaa2b);
-                npc.qmRingMat.color.setHex(0xffe49e);
-              }
-            }
-          }
-
           if ((!(npc.windVisit||npc.friendVisit)||npc===islandDay.guest) && dNow < 3.4 && (npc===islandDay.guest||dNow < bestInterDist) && reach55(npc,3.4)) {
             bestInterDist = dNow;
-            const qLabel = qStatus === 'ready'
-              ? `🎉 向${npc.name}回報委託`
-              : qStatus === 'available'
-                ? `❗ 聽${npc.name}的委託`
-                : `💬 與${npc.name}說話`;
-            bestInteract = { valid55:()=>reach55(npc,3.4), type: 'npc', label: qLabel, npc };
+            bestInteract = { valid55:()=>reach55(npc,3.4), type:'npc',npc };
             if(npc===islandDay.guest)requestedNPC=bestInteract;
           }
         });
@@ -2295,6 +2265,10 @@ function animate(now) {
         const replying=state.nearestInteract?.type==='friend'&&(state.nearestInteract.alt||IslandFriends.active?.key==='captain');
         const showFishBtn = state.fishingPhase !== 'idle' || (nearFishableWater && !replying);
         let showPetBtn = false;
+        const villager=state.nearestInteract?.type==='npc'?state.nearestInteract.npc:null;
+        npcActions.update(villager);
+        const shoreTalk=!!villager&&showFishBtn;
+        if(petPromptEl.classList.contains('near-villager')!==shoreTalk)petPromptEl.classList.toggle('near-villager',shoreTalk);
 
         if (uiAllowed && state.trainRiding) {
           hudText(petBtn,'🚂 下車');
@@ -2311,7 +2285,7 @@ function animate(now) {
         } else if (uiAllowed && state.sailing) {
           hudText(petBtn,'⚓ 下船');
           showPetBtn = true;
-        } else if (state.nearestInteract) {
+        } else if (state.nearestInteract && !villager) {
           const interaction=state.nearestInteract;
           if(interaction.type==='rest' && interaction.spot){
             const name=interaction.spot.name||'';
@@ -2328,11 +2302,11 @@ function animate(now) {
 
         const snack=canOfferSnack(state.nearestAnimal);
         const alt=state.nearestInteract?.type==='friend'&&state.nearestInteract.alt;
-        const showGiftBtn = alt || snack || !!(uiAllowed && state.nearestInteract && state.nearestInteract.type === 'npc' && (getTotalDishesCount()>0||state.market.hand==='flowers'));
-        if(showGiftBtn)hudText(giftBtn,alt|| (snack?'🌻 餵點心':state.market.hand==='flowers'?'💐 送花束':'🎁 送料理禮物'));
+        const showGiftBtn = alt || snack;
+        if(showGiftBtn)hudText(giftBtn,alt||'🌻 餵點心');
         if(petPromptEl.classList.contains('sharing')!==!!alt)petPromptEl.classList.toggle('sharing',!!alt);
         if (giftBtn) giftBtn.style.display = showGiftBtn ? 'inline-block' : 'none';
-        const sidePrompt=(state.inHouse || (Math.abs(state.pos.x-Villa.X)<13 && state.pos.z>Villa.Z-39 && state.pos.z<Villa.Z+12)) && !state.sittingSpot && !state.sailing;
+        const sidePrompt=!villager && (state.inHouse || (Math.abs(state.pos.x-Villa.X)<13 && state.pos.z>Villa.Z-39 && state.pos.z<Villa.Z+12)) && !state.sittingSpot && !state.sailing;
         if(petPromptEl.classList.contains('by-villa')!==sidePrompt)petPromptEl.classList.toggle('by-villa',sidePrompt);
         petBtn.style.display = showPetBtn ? 'inline-block' : 'none';
         if (showFishBtn) {

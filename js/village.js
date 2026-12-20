@@ -838,22 +838,6 @@ function createVillagerNPC(spec) {
           ng.add(easel);
         }
 
-        // V26: 3D Floating Quest Marker (! / ... / ✓) above NPC head
-        const qMarker = new THREE.Group();
-        qMarker.position.set(0, 2.28, 0);
-        const qmMat = new THREE.MeshStandardMaterial({
-          color: 0xffd166,
-          emissive: 0xffaa2b,
-          emissiveIntensity: 0.85,
-          roughness: 0.3
-        });
-        const qmOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), qmMat);
-        const qmRingMat = new THREE.MeshBasicMaterial({ color: 0xffe49e, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
-        const qmRing = new THREE.Mesh(new THREE.RingGeometry(0.20, 0.26, 16), qmRingMat);
-        qmRing.rotation.x = Math.PI * 0.5;
-        qMarker.add(qmOrb, qmRing);
-        ng.add(qMarker);
-
         scene.add(ng);
         const npcCollider = { x: spec.x, z: spec.z, r: 0.55,minY:ny-.08,maxY:ny+1.82,tag:"villager" };
         colliders.push(npcCollider);
@@ -867,10 +851,7 @@ function createVillagerNPC(spec) {
           homeZ: spec.z,
           patrolRadius: (spec.id === 'painter' || spec.id === 'captain') ? 0 : spec.id==='teahost' ? .85 : 1.65,
           patrolPhase: (spec.x * 0.13 + spec.z * 0.09),
-          collider: npcCollider,
-          qMarker,
-          qmMat,
-          qmRingMat
+          collider: npcCollider
         });
       }
 createVillagerNPC({

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>夢之島｜島民交談操作預覽</title>
+<style>
+body{margin:18px auto;max-width:874px;padding:0 12px;background:#fbf6eb;color:#243e39;font:15px/1.5 system-ui,sans-serif}
+h1{font-size:19px;margin:0}#result{white-space:pre-wrap;margin:8px 0 12px}
+nav{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+button{font:inherit;padding:10px 14px;color:#28565a;background:transparent;border:1px solid #28565a;border-radius:24px;cursor:pointer}
+button[aria-pressed=true]{background:#28565a;color:#fff}
+iframe{border:0;display:block;transform-origin:top left;border-radius:15px}
+section{overflow:hidden;margin:auto}details{margin-top:12px}summary{cursor:pointer}pre{white-space:pre-wrap}
+</style></head>
+<body>
+<h1>夢之島｜島民交談操作預覽</h1>
+<p id="result" role="status">正在檢查直式、橫式和旋轉後的操作位置…</p>
+<nav><button id="rotate">轉向</button><button data-mode="talk">交談</button><button data-mode="ask">聊完</button>
+<button data-mode="ready">回報</button><button data-mode="gift">送禮</button><button data-mode="shore">海邊</button>
+<button data-mode="away">走開</button></nav>
+<section></section>
+<details><summary>查看尺寸與按鈕間距</summary><pre id="sizes"></pre></details>
+<script type="module">
+// Mount only the deployed HUD and styles. Never run the game or open a save.
+const out=document.querySelector('#result'),stage=document.querySelector('section');
+async function check(){
+  const url=new URL('../',location.href),v=new URLSearchParams(location.search).get('game');
+  url.searchParams.set('v',/^\d+(\.\d+)+$/.test(v)?v:Date.now());
+  const raw=await (await fetch(url,{cache:'no-store'})).text();
+  const page=new DOMParser().parseFromString(raw,'text/html'),hud=page.getElementById('hud');
+  if(!hud?.querySelector('#npc-talk'))throw Error('交談介面尚未部署，請稍後重新整理。');
+  const css=[...page.querySelectorAll('link[rel=stylesheet]')].map(el=>el.outerHTML).join('');
+  const frame=document.createElement('iframe');
+  frame.title='島民交談介面';
+  const ready=new Promise(resolve=>frame.onload=resolve);
+  frame.srcdoc='<!doctype html><html lang="zh-Hant"><head><base href="../">'+css+
+    '<style>#hud{display:block}*{transition:none!important}body{background:linear-gradient(163deg,#efb688,#ffd497 34%,#78b7bd 35%,#6caaa7 50%,#a2b577 51%,#92a566)}</style></head>'+
+    '<body class="using-touch">'+hud.outerHTML+'</body></html>';
+  stage.append(frame);await ready;
+  const doc=frame.contentDocument,by=id=>doc.getElementById(id),box=el=>el.getBoundingClientRect();
+  const dock=by('npc-actions'),talk=by('npc-talk'),ask=by('npc-ask'),give=by('npc-give'),jump=by('jump-btn');
+  const fish=by('fish-btn'),pet=by('pet-prompt');
+  by('pet-btn').style.display=by('gift-btn').style.display='none';
+  by('joystick-zone').classList.add('intro-hint');
+  by('wish-card').classList.add('collapsed');
+  by('coin-count').textContent='🪙 120';by('shard-count').textContent='1/20';
+  await doc.fonts.ready;
+  function fit(w,h,top,left){
+    frame.width=w;frame.height=h;
+    for(const [edge,val] of Object.entries({top,left,right:left,bottom:top?34:left?21:0}))
+      doc.documentElement.style.setProperty('--island-'+edge,val+'px');
+    if(frame.clientWidth!==w||frame.clientHeight!==h)throw Error('預覽尺寸不符');
+  }
+  function show(mode){
+    const shore=mode==='shore';
+    dock.setAttribute('aria-hidden',String(mode==='away'));
+    dock.classList.toggle('ready',mode==='ready');
+    dock.classList.toggle('flowers',shore);
+    talk.disabled=mode==='away';
+    talk.setAttribute('aria-label',mode==='ready'?'向觀星學者回報委託':'與觀星學者交談');
+    ask.hidden=ask.disabled=!(shore||mode==='ask');
+    give.hidden=give.disabled=!(shore||mode==='gift');
+    pet.classList.toggle('near-villager',shore);
+    pet.style.display=shore?'flex':'none';
+    fish.style.display=shore?'inline-block':'none';
+    fish.textContent='🎣 等待上鉤…（點擊收竿）';
+  }
+  const errors=new Set(),sizes=new Set(),labels=['talk','ask','ready','gift','shore','away'];
+  const clear=(a,b)=>a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom;
+  const hit=el=>{const a=box(el);return el.contains(doc.elementFromPoint(a.x+a.width/2,a.y+a.height/2))};
+  let count=0;
+  function test(w,h,top,left){
+    fit(w,h,top,left);show('away');
+    const initial=box(jump);
+    for(const mode of labels){
+      count++;show(mode);
+      const ok=(value,note)=>{if(!value)errors.add(w+'×'+h+' '+mode+' '+note)};
+      const j=box(jump),t=box(talk),gap=j.left-t.right;
+      ok(initial.left===j.left&&initial.top===j.top&&hit(jump),'跳躍位置與觸控');
+      if(mode==='away'){
+        ok(!hit(talk)&&doc.defaultView.getComputedStyle(dock).visibility==='hidden','離開後仍攔截點擊');
+        continue;
+      }
+      ok(t.width===48&&t.height===48&&Math.abs(t.top+24-j.top-j.height/2)<1&&Math.abs(gap-16)<1,'交談鍵對齊');
+      ok(!dock.contains(doc.elementFromPoint(t.right+gap/2,t.top+24)),'間隔攔截手勢');
+      const scroll=box(dock.querySelector('.npc-scroll')),bubble=box(dock.querySelector('.npc-bubble'));
+      ok(mode==='ready'?scroll.width&&!bubble.width:bubble.width&&!scroll.width,'圖示狀態');
+      const targets=[talk,give,ask].filter(el=>!el.disabled),others=[jump,by('emote-btn'),by('call-btn'),by('joystick-zone')];
+      if(mode==='shore')others.push(fish);
+      for(const el of targets){
+        const a=box(el);
+        ok(a.width>=44&&a.height>=44&&a.left>=left&&a.right<=w-left&&a.top>=top&&a.bottom<=h&&hit(el),el.id+' 觸控或安全區');
+        for(const other of [...targets,...others])if(el!==other)ok(clear(a,box(other)),el.id+' 重疊 '+other.id);
+      }
+      if(mode==='talk')sizes.add(w+'×'+h+'　交談鍵 '+t.width+'×'+t.height+'　間隔 '+gap+' px');
+    }
+  }
+  for(const [w,h,i] of [[320,568,0],[375,667,0],[375,812,44],[390,844,47],[393,852,59],[402,874,62],[430,932,59],[440,956,62],[768,1024,24]]){
+    test(w,h,i,0);test(h,w,0,i);test(w,h,i,0);
+  }
+  test(844,336,0,59);test(874,348,0,62);
+  show('talk');
+  for(const cls of ['photo-mode','cinematic','build-mode','viewing','at-market','star-riding']){
+    doc.body.classList.add(cls);if(box(dock).width)errors.add(cls+' 未收起');doc.body.classList.remove(cls);
+  }
+  let upright=innerWidth<innerHeight;
+  function preview(){
+    if(upright)fit(402,874,62,0);else fit(874,348,0,62);
+    const scale=Math.min(1,stage.parentElement.clientWidth/frame.clientWidth);
+    stage.style.width=Math.floor(frame.clientWidth*scale)+'px';
+    stage.style.height=Math.ceil(frame.clientHeight*scale)+'px';
+    frame.style.transform='scale('+scale+')';
+    document.getElementById('rotate').textContent=upright?'轉橫式':'轉直式';
+  }
+  const choices=document.querySelectorAll('[data-mode]');
+  function select(mode){show(mode);for(const b of choices)b.setAttribute('aria-pressed',String(mode===b.dataset.mode))}
+  for(const b of choices)b.onclick=()=>select(b.dataset.mode);
+  talk.onclick=()=>select(dock.classList.contains('ready')?'talk':'ask');
+  give.onclick=ask.onclick=()=>select('talk');
+  document.getElementById('rotate').onclick=()=>{upright=!upright;preview()};
+  addEventListener('resize',preview);select('talk');preview();
+  out.textContent=page.title.split(' — ')[0]+'　'+count+' 組版面，'+errors.size+' 項異常\n'+
+    (errors.size?[...errors].slice(0,12).join('\n'):'這裡只預覽按鈕位置，不會改動遊戲存檔。');
+  document.getElementById('sizes').textContent=[...sizes].join('\n');
+}
+check().catch(e=>{out.textContent=e.message});
+</script></body></html>

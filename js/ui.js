@@ -391,10 +391,6 @@ if (giftBtn) {
           if(!state.nearestInteract&&state.nearestAnimal){
             petIslandAnimal(state.nearestAnimal,true);return;
           }
-          if (state.nearestInteract && state.nearestInteract.type === 'npc' && state.nearestInteract.valid55()) {
-            if(state.market.hand==='flowers') DreamMarket.flower(state.nearestInteract.npc);
-            else giftDishToNPC(state.nearestInteract.npc);
-          }
         });
       }
 const PIANO_NOTES = [
@@ -1046,7 +1042,7 @@ petBtn.addEventListener('click', () => {
           return;
         }
         const inter = state.nearestInteract;
-        if(inter&&!inter.valid55())return;
+        if(inter&&(inter.type==='npc'||!inter.valid55()))return;
         if (inter) {
           if(['boat','train','balloon','ferris'].includes(inter.type)){
             state.emote=null;
@@ -1057,56 +1053,6 @@ petBtn.addEventListener('click', () => {
           if(inter.type==='myStall'){PlayerStall.enter();return}
           if(inter.type==='stall'){DreamMarket.bring(inter.shop);return}
           if(inter.type==='hideaway'){quietPlaces.visit(inter.place);return}
-          if (inter.type === 'npc') {
-            islandDay.release();
-            const npc = inter.npc;
-            audio.playAnimalSound('farm');
-            const qStatus = islandPost.signal(npc.id);
-            npc.motion?.react(qStatus==='ready'?'thanks':'talk');
-            if(islandPost.speak(npc))return;
-            const essential=(npc.id==='captain'&&!state.chestOpened)||(npc.id==='grandma'&&!cropSnacks)||
-              (npc.id==='grandpa'&&!state.lighthouseLit&&state.shardsCollected>=TOTAL_SHARDS);
-            let line = '';
-            if (npc.id === 'grandpa') {
-              const rem = TOTAL_SHARDS - state.shardsCollected;
-              line = rem > 0
-                ? `「還差 ${rem} 塊太陽碎片，燈塔就能重新照亮海面了。別急，迎著山風滑翔時會看得更清楚喔。」`
-                : '「十塊太陽碎片都齊了！快去山頂的燈塔祭壇，讓光束再次劃破黃昏吧！」';
-            } else if (npc.id === 'grandma') {
-              if (cropSnacks === 0) {
-                cropSnacks += 2;
-                saveFarmProgress();
-                line = '「這兩份剛烤好的向日葵小點心送你！拿去餵島上的小鹿、狐狸、兔子或花貓，牠們會開心地跟著你散步喔。」';
-                showToast('🌻 獲得農莊婆婆贈送的 2 份動物點心！', 2800);
-              } else {
-                line = `「你身上現在有 ${cropSnacks} 份動物點心（累計收成 ${totalHarvested} 份作物）！採收菜圃會再得到新點心喔。」`;
-              }
-            } else if (npc.id === 'captain') {
-              if (!state.hasRustyKey && !state.chestOpened) {
-                state.hasRustyKey = true;
-                saveJournalProgress();
-                audio.playShardCollect(2);
-                spawnBurst(npc.group.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xffd166, 16, 4.0);
-                line = '「這把生鏽銅鑰匙交給你！開著我的帆船沿發光浮標往東穿過海蝕拱門，去打開沉船旁的金色寶箱吧。」';
-                showToast('🗝️ 獲得「生鏽銅鑰匙」！快開船前往東岸沉船秘境', 3400);
-              } else if (!state.chestOpened) {
-                line = '「沿著海面上的紅色發光浮標往東航行，穿過海蝕拱門就能看見沉船與金色寶箱囉。」';
-              } else {
-                line = '「海風護符果然在寶箱裡！戴著它滑翔時，海風會推著你飛得更快，還會拖出金色的星塵喔。」';
-              }
-            } else if (npc.id === 'scholar') {
-              line = '「這座水晶洞的晶簇會隨著星光呼吸喔！試著把天氣切到星夜流星雨，或是出海尋找外海巡游的星光大鯨吧。」';
-            } else if (npc.id === 'teahost') {
-              line = '「遠航辛苦啦！茶桌上泡好了桂花海風茶，坐下來喝一口吧，也能在露台放飛一盞許願天燈喔。」';
-            } else {
-              line = '「每次風吹過這座花樹遺跡，粉紅花瓣就會在夕陽裡旋轉，我畫了十幾張都捨不得收筆呢。」';
-            }
-            state.whisperTitle = `${npc.name} · 輕聲交談`;
-            state.whisperText = islandPost.chat(npc.id,line,essential);
-            state.whisperTimer = 6.5;
-            spawnHearts(npc.group.position.clone().add(new THREE.Vector3(0, 2.0, 0)), 4);
-            return;
-          }
           if (inter.type === 'farm') {
             const p = inter.plot;
             audio.playAnimalSound('farm');

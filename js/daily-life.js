@@ -202,6 +202,9 @@ const islandDay=(()=>{
     turn(n,goal,dt);n.group.rotation.y=n.curYaw;
   }
 
+  // Keep the second tap on the person who just spoke, even when the
+  // landing is closer to a chair. Walking away still releases it at once.
+  function hold(n,seconds){guest=n;grace=seconds;arrival.copy(state.pos)}
   // Teleport to the current task giver, on a clear side of the path.
   function visit(n){
     collectContacts7(n.group.position,false,5);
@@ -215,7 +218,7 @@ const islandDay=(()=>{
     }
     teleportToSpot(n.name,x,z,n.baseY);
     state.camYaw=atan2(state.pos.x-n.x,state.pos.z-n.z);state.facing=state.camYaw+PI;
-    guest=n;grace=6;arrival.copy(state.pos);
+    hold(n,6);
     state.camPitch=.24
   }
   function caption(){
@@ -247,5 +250,5 @@ const islandDay=(()=>{
     if(aside.textContent!==line)aside.textContent=line;
     aside.style.left=Math.round(x)+'px';aside.style.top=Math.round(y)+'px';aside.hidden=false;
   }
-  return {move,update,visit,caption,get guest(){return guest},release(){guest=null},shopLabel:()=>label[market]||label[0]};
+  return {move,update,visit,caption,get guest(){return guest},hold,shopLabel:()=>label[market]||label[0]};
 })();

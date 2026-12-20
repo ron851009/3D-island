@@ -365,15 +365,15 @@ const islandFete=window.islandFete=(()=>{
     for(const b of a.visitors){
       const n=b.n,g=n.group;
       b.base.copy(g.position);b.angle=g.rotation.y;b.visibility=g.visible;
-      b.marker=n.qMarker.visible;b.shown=true;
-      g.position.copy(b.p);g.rotation.y=b.r;g.visible=true;n.qMarker.visible=false;
+      b.shown=true;
+      g.position.copy(b.p);g.rotation.y=b.r;g.visible=true;
     }
   }
   function restore(){
     for(const b of a.visitors){
       if(!b.shown)continue;
       const n=b.n,g=n.group;
-      g.position.copy(b.base);g.rotation.y=b.angle;g.visible=b.visibility;n.qMarker.visible=b.marker;
+      g.position.copy(b.base);g.rotation.y=b.angle;g.visible=b.visibility;
       b.shown=false;g.updateMatrixWorld(true);
     }
   }

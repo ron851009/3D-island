@@ -570,6 +570,7 @@ function clearTravel55(resetAll=false){
         state._smoothCamTarget=null;state.vel.set(0,0,0);
         playerGroup.visible=true;gliderGroup.visible=false;
         input.keys={};cancelIslandTouches();
+        window.npcActions?.update(null);
         for(const el of [petBtn,giftBtn,fishBtn,actionPromptEl])if(el)el.style.display='none';
         if(resetAll){
           state.cinematicTimer=0;state.cinematicBurstDone=false;

@@ -259,12 +259,12 @@ const islandOffice=(()=>{
     currentJournalTab='stamps';
     journalTabsEl.querySelectorAll('.j-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab==='stamps'));
   }
-  function open(book=false,focus=false,letter=''){
+  function open(book=false,focus=false,letter='',owner=''){
     if(!state.started||graphicsPaused||state.cinematicTimer>0)return;
     returnTo=book?journalBtn:menuToggleBtn;
     closeMenuDropdown();closeVistaPanel();closeMapModal();audio.init();
     cancelIslandTouches();input.keys={};input.jumpHeld=false;
-    reset();selected=letter||P.pin()?.id||'';pageOpen=focus&&!!selected;
+    reset();who=owner;selected=letter||P.pin()?.id||'';pageOpen=focus&&!!selected;
     journalModal.classList.add('po-up','open');sheet.hidden=false;
     draw();if(!pageOpen||!compact())$('close').focus({preventScroll:true});
   }

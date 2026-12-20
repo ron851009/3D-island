@@ -212,7 +212,9 @@ const islandPost=window.islandPost=(()=>{
       if(needsKey(k))return 'done';
       return a?(a.ready?'ready':'active'):'done';
     }
-    return a?.ready||(k==='teahost'&&state.questState[k]==='active'&&marks.wheel)?'ready':getQuestStatus(k);
+    if(a?.ready)return 'ready';
+    if(state.questState[k]!=='active')return 'available';
+    return k==='teahost'&&marks.wheel?'ready':getQuestStatus(k);
   }
   function persist(){
     warn=!saveJournalProgress();sync();
@@ -256,32 +258,25 @@ const islandPost=window.islandPost=(()=>{
   function whisper(title,text,t=6.4){
     state.whisperTitle=title;state.whisperText=text;state.whisperTimer=t;
   }
-  function speak(npc){
-    const k=npc.id,base=cards.get(k);
-    if(!base)return false;
-    const starter=status(base);
-    if(starter==='done'&&needsKey(k))return false;
+  // A conversation offers a link to the existing desk. Only its explicit
+  // accept button starts a commission. A scroll can redeem a ready one.
+  function forChat(k){
+    const focused=pin(),first=cards.get(k);
+    if(focused?.who===k&&status(focused)!=='done')return focused;
+    if(first&&status(first)!=='done')return first;
+    return signals.get(k)?.q||jobs.find(q=>q.who===k&&status(q)!=='done');
+  }
+  function report(npc){
+    const k=npc.id,first=cards.get(k);
+    if(!first)return false;
     sync();
-    const letter=signals.get(k);
-    const q=starter==='ready'?base:letter?.ready?letter.q:starter!=='done'?base:
-      letter&&isFocused(letter.q)&&!(k==='grandma'&&!cropSnacks)?letter.q:null;
-    if(!q)return false;
-    const fresh=status(q)==='available';
-    if(fresh)accept(q.id);
+    if(signal(k)!=='ready')return false;
+    const q=status(first)==='ready'?first:signals.get(k)?.q;
+    if(!q||!deliver(q.id))return false;
     const face=npc.group.position.clone().add(new THREE.Vector3(0,2,0));
-    if(deliver(q.id)){
-      spawnBurst(face,0xffd166,22,4.8);spawnHearts(face,7);
-      whisper(q.legacy?q.legacy.icon+' '+npc.name+' · 委託完成！':npc.name+' · '+q.title,q.reply,7.8);
-      showToast('完成「'+q.title+'」 · +'+q.reward+' 貝殼幣'+(warn?'（僅本次有效）':''),3200);
-    }else if(fresh){
-      audio.playShardCollect(2);spawnHearts(face,5);
-      whisper('新委託 · '+q.title,q.request);
-      showToast('已接取「'+q.title+'」 · '+q.reward+' 貝殼幣',2800);
-    }else{
-      const {cur,goal}=stats(q);
-      whisper(npc.name+' · '+q.title+'（'+cur+'/'+goal+'）',q.legacy?q.legacy.desc+' 完成後回來找我領謝禮喔！':label(q.needs.find(k=>!met(k))));
-      spawnHearts(face,3);
-    }
+    spawnBurst(face,0xffd166,22,4.8);spawnHearts(face,7);
+    whisper(q.legacy?q.legacy.icon+' '+npc.name+' · 委託完成！':npc.name+' · '+q.title,q.reply,7.8);
+    showToast('完成「'+q.title+'」 · +'+q.reward+' 貝殼幣'+(warn?'（僅本次有效）':''),3200);
     return true;
   }
   function chat(k,base,special){
@@ -290,7 +285,7 @@ const islandPost=window.islandPost=(()=>{
     const phase=state.weatherMode==='rain'?3:state.currentSkyMix>.77?2:state.currentSkyMix>.31?1:0;
     const note=cards.get(data.last[k]);
     const reply=n%3===1&&note?'還記得「'+note.title+'」嗎？'+note.reply:
-      n%3===2&&state.npcAffinity[k]>0?chats[k][4]:n===5?base:chats[k][phase];
+      n%3===2&&state.npcAffinity[k]>0?chats[k][4]:n===5&&base?base:chats[k][phase];
     persist();return reply;
   }
   function nextBottle(){
@@ -300,5 +295,5 @@ const islandPost=window.islandPost=(()=>{
   }
   sync();
   return {all,first,cards,byOwner,name,icon,stamps,districts,keepsakes,collected,met,label,stats,status,signal,mark,tick,track,
-    sit:spot=>mark(seats[spot.name]),destination,route,switchGuide,pin,isFocused,accept,deliver,speak,chat,nextBottle,sync,get warning(){return warn}};
+    sit:spot=>mark(seats[spot.name]),destination,route,switchGuide,pin,isFocused,accept,deliver,forChat,report,chat,nextBottle,sync,get warning(){return warn}};
 })();
