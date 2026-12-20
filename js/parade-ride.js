@@ -48,15 +48,32 @@ const NightParade=(()=>{
     const tile=at(root,art('parade-inlay',marker),gx-x,0,gz-z,yaw);
     tile.castShadow=false;
     const seats=ParadeView.spots(root);
-    const stage=TideArt.group(root),model=ParadeArt.build(stage);
+    // Leave only the enamel inlay in the world on first approach too.
+    const stage=new THREE.Group(),model=ParadeArt.build(stage);
     const actors=ParadeGuests.build(model),lights=ParadeLights.build(stage);
+    // Isolate the light strings and wheels from lamps elsewhere on the
+    // island. A soft dismissal must not fade the bridge or a market stall.
+    const shared=new Map(),fade=new Set();
+    for(const {obj} of model.carts)obj.traverse(o=>{
+      if(!o.isMesh)return;
+      if(o.name==='star-tide-parade-wheels'||o.name.startsWith('star-tide-parade-bulbs')){
+        if(!shared.has(o.material))shared.set(o.material,o.material.clone());
+        o.material=shared.get(o.material);
+        if(o.name!=='star-tide-parade-wheels')o.material.emissiveIntensity=1.12;
+      }
+      fade.add(o.material);
+    });
     const cl=document.body.classList;
+    function opacity(a){
+      for(const m of fade){m.opacity=a;m.transparent=a<1}
+      lights.mesh.material.opacity=.98*a;
+    }
     function start(r){
       r.prevZoom=state.camZoom;state.camZoom=1;
       state.sittingSpot.parade=true;
       r.party=r.booking.party;r.together=r.party!=='solo';r.pan=r.lift=0;
       r.hint='今晚的煙火真漂亮。';
-      actors.start(r);lights.start();root.add(stage);
+      actors.start(r);lights.start();opacity(0);root.add(stage);
       cl.add('parade-riding');
     }
     function tap(r){
@@ -73,15 +90,20 @@ const NightParade=(()=>{
     }
     function pose(t,dt,r){
       if(!r)return;
-      if(!r.aborted){
-        model.move(r.t);actors.pose(r,dt);lights.pose(r,dt);
+      const left=r.duration-r.t,smooth=THREE.MathUtils.smoothstep;
+      const level=smooth(r.t,0,1.12)*smooth(left,.36,r.aborted?1.6:2.35);
+      if(level<1||lights.mesh.material.opacity<.98)opacity(level);
+      stage.visible=level>0;
+      if(!stage.visible)return;
+      model.move(r.t);actors.pose(r,dt);
+      if(r.aborted)r.readout='離開觀賞區';
+      else{
+        lights.pose(r,dt);
         if(!r.landing&&r.t>=41.8){r.landing=true;cl.add('parade-landing')}
-      }else if(r.duration-r.t<.69){
-        stage.visible=false;
       }
     }
     function stop(r){
-      root.remove(stage);stage.visible=true;
+      root.remove(stage);stage.visible=true;opacity(1);
       lights.stop();actors.stop();ParkFamily.unseat();
       state.camZoom=r.prevZoom;
       cancelIslandTouches();cl.remove('parade-riding','parade-landing');

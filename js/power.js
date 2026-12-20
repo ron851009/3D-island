@@ -38,7 +38,7 @@ const islandPower=(()=>{
        v.x*v.x+v.y*v.y+v.z*v.z>.0025||!state.grounded||state.gliding||state.inWater||
        state.sailing||state.trainRiding||state.ferrisRiding||state.balloonRiding||
        state.cinematicTimer>0||state.buildMode||state.fishingPhase!=='idle'||
-       (state.emote&&state.emote!=='sit')||state.sittingSpot?.parade||state.sittingSpot?.villa||islandFamily.busy){
+       (state.emote&&state.emote!=='sit')||state.sittingSpot?.villa||islandFamily.busy){
       lastAction=now;return false
     }
     return true

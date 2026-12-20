@@ -18,8 +18,8 @@ button{background:#226e68;color:#fffbe5;padding:10px 14px;border:0;border-radius
 const out=document.querySelector('p'),stage=document.querySelector('main');
 async function test(){
   const url=new URL('../',location.href);
-  const jelly=new URLSearchParams(location.search).get('ride')==='jelly';
-  const id=jelly?'jelly':'pirate',name=jelly?'水母降落塔':'星空海盜船';
+  const ride=new URLSearchParams(location.search).get('ride'),parade=ride==='parade',jelly=ride==='jelly';
+  const id=parade?'parade':jelly?'jelly':'pirate',name=parade?'夜間遊行':jelly?'水母降落塔':'星空海盜船';
   document.title='夢之島｜'+name+'操作檢查';
   document.querySelector('h1').textContent=name+' · 手機操作檢查';
   url.searchParams.set('v',new URLSearchParams(location.search).get('game')||Date.now());
@@ -27,7 +27,7 @@ async function test(){
   if(!page.querySelector('script[src*="'+id+'-ride.js"]'))throw Error('尚未載入'+name);
   const frame=document.createElement('iframe'),ready=new Promise(ok=>frame.onload=ok);
   const css=[...page.querySelectorAll('link[rel=stylesheet]')].map(n=>n.outerHTML).join('');
-  frame.title=name+'搭乘按鈕';
+  frame.title=name+(parade?'觀賞按鈕':'搭乘按鈕');
   frame.srcdoc='<!doctype html><html lang="zh-Hant"><head><base href="../">'+css+
     '<style>#hud{display:block}*{transition:none!important}body{background:linear-gradient(#333963,#c9878b 43%,#ffc998 62%,#72a9af 63%,#347788)}</style></head><body>'+
     ['hud','ride-pad','bay-sheet'].map(id=>page.getElementById(id).outerHTML).join('')+'</body></html>';
@@ -37,15 +37,16 @@ async function test(){
   by('pet-prompt').style.display='flex';exit.style.display='inline-block';
   by('fish-btn').style.display=by('gift-btn').style.display='none';
   by('bay-title').textContent=name;
-  by('bay-note').textContent=jelly?'兩趟都能看海、集章。選悠悠觀景，水母會慢慢飄回來。':'不按也會輕輕擺。按住擺高，放開就會慢慢降下來。';
+  by('bay-note').textContent=parade?'現在就能入夜。和花車上的朋友揮揮手，最後一起看煙火。':jelly?'兩趟都能看海、集章。選悠悠觀景，水母會慢慢飄回來。':'不按也會輕輕擺。按住擺高，放開就會慢慢降下來。';
   function show(mode){
     const select=mode<2;
     doc.body.className='using-touch '+(select?'at-market':'viewing star-riding '+id+'-riding')+(mode===4?' '+id+'-landing':'');
     sheet.hidden=!select;pad.hidden=select;
     if(select){
       list.replaceChildren();
-      const labels=mode?['全家同遊','和熊熊','自己搭乘']:['全家同遊','自己搭乘'];
-      const modes=jelly?['悠悠觀景　30 秒','兩段降落　30 秒']:['出航　30 秒'];
+      const solo=parade?'自己看':'自己搭乘';
+      const labels=mode?['全家同遊','和熊熊',solo]:['全家同遊',solo];
+      const modes=parade?['看遊行　46 秒']:jelly?['悠悠觀景　30 秒','兩段降落　30 秒']:['出航　30 秒'];
       for(const text of labels.concat(modes)){
         const b=doc.createElement('button');b.textContent=text;
         if(modes.includes(text))b.className=text===modes[0]?'bay-primary launch-boat '+id+'-launch':'launch-boat';
@@ -56,10 +57,10 @@ async function test(){
         list.append(b);
       }
     }
-    go.textContent=jelly?(mode===3?'看座艙':'看海景'):(mode===3?'放開降低':'按住擺高');
+    go.textContent=parade?(mode===3?'點亮煙火':'揮揮手'):jelly?(mode===3?'看座艙':'看海景'):(mode===3?'放開降低':'按住擺高');
     go.classList.toggle('pressed',mode===3);
-    score.textContent=jelly?(mode===4?'正在返回':'雲端觀景'):(mode===4?'慢慢靠岸':name);
-    exit.textContent=jelly?(mode===4?'返回中':'提早返回'):(mode===4?'靠岸中':'提早靠岸');
+    score.textContent=parade?(mode===4?'離開觀賞區':mode===3?'這一朵，送給妳':'阿榆「還記得這艘船嗎？」'):jelly?(mode===4?'正在返回':'雲端觀景'):(mode===4?'慢慢靠岸':name);
+    exit.textContent=parade?(mode===4?'離場中':'提早離開'):jelly?(mode===4?'返回中':'提早返回'):(mode===4?'靠岸中':'提早靠岸');
   }
   function size(w,h,top,left,bottom){
     frame.width=w;frame.height=h;
@@ -81,6 +82,7 @@ async function test(){
           fail(b.textContent+' 位置或觸控範圍');
       }
       if(m<2){if(list.scrollHeight>list.clientHeight+1)fail('選單需要捲動');continue}
+      if(parade&&(box(score).left<left||box(score).right>w-left||box(score).top<top))fail('回應文字超出安全區');
       if(!clear(box(exit),box(go))||!clear(box(score),box(by('menu-toggle-btn'))))fail('按鍵重疊');
       if(m===4&&hit(go))fail('返回時按鈕仍攔截手勢');
     }
@@ -97,7 +99,7 @@ async function test(){
     stage.style.width=Math.floor(frame.clientWidth*scale)+'px';stage.style.height=Math.ceil(frame.clientHeight*scale)+'px';
     frame.style.transform='scale('+scale+')';
     document.getElementById('rotate').textContent=tall?'轉橫式':'轉直式';
-    document.getElementById('switch').textContent=choice?'搭乘中':jelly?'登塔選單':'登船選單';
+    document.getElementById('switch').textContent=choice?(parade?'遊行中':'搭乘中'):parade?'觀賞選單':jelly?'登塔選單':'登船選單';
   }
   document.getElementById('rotate').onclick=()=>{tall=!tall;preview()};
   document.getElementById('switch').onclick=()=>{choice=!choice;preview()};

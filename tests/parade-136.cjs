@@ -24,7 +24,7 @@ for(const hz of [15,30,60,120]){
     }
   }
   assert.equal(taps,7);
-  assert.equal(log.length,hz<60?0:60);
+  assert.equal(log.length,hz<60?0:68);
   fx.stop();assert(!fx.mesh.visible&&g.drawRange.count===0);
 }
 assert(highest>17&&peak>320);

@@ -30,7 +30,11 @@ for(const [w,h] of [[320,568],[375,667],[390,844],[430,932],[375,915],[768,1024]
         const a=s.point(u,s.lane);visible(a.x,3.22,a.z);visible(a.x,0,a.z);
       }
     }
-    if(r.t>34&&r.t<43)for(const u of [-8.31,8.31]){
+    if(r.t>35&&r.t<43.3)for(const u of [-8.31,8.31]){
+      for(const offset of [-1.63,0,1.63]){
+        const front=s.point(offset,s.stand);
+        visible(front.x,1.85,front.z);visible(front.x,0,front.z);
+      }
       const a=s.point(u,36);visible(a.x,18,a.z);
     }
     frames++;

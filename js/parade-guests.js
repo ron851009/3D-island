@@ -47,7 +47,7 @@ const ParadeGuests=(()=>{
         const n=cast[i],q=phase(t,i),delta=t-pass[i];
         // The performance camera only sees the seaward arc. Move the base
         // around the entire island but don't animate skeletons behind it.
-        n.group.visible=Math.abs(q)<1.43;
+        n.group.visible=Math.cos(q)>.14;
         if(!n.group.visible)continue;
         n.deckView.set(-stand*Math.sin(q)-n.group.position.x,-ParadeArt.deck,lane-stand*Math.cos(q));
         const here=Math.abs(delta)<3.65;

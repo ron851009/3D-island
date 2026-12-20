@@ -5,16 +5,19 @@ const ParadeLights=(()=>{
   const {sin,cos,exp,PI}=Math,tau=2*PI;
   const {smoothstep}=THREE.MathUtils;
   const sky=[[32.85,-2.7,10.4,36,0],[34.14,3.35,12.8,39,1],
-    [35.77,-.8,14.41,40,2],[37.69,-3.97,11,37,1],[38.19,4.15,10.83,39,0],
-    [40.1,0,13.42,38,3],[40.94,-4.86,11.9,41,0],[41.18,4.86,11.32,40,1]];
+    [34.81,-4.65,11.67,38,0],[35.77,-.8,14.41,40,2],[36.82,3.47,12,36,0],
+    [37.69,-3.97,11,37,1],[38.19,4.15,10.83,39,0],[39.21,-1.68,10.15,36,2],
+    [40.1,0,13.11,38,3],[40.94,-4.86,11.9,41,0],[41.18,4.86,11.32,40,1],[41.82,0,10.43,35,2]];
   const paints=[[1,.68,.25],[.27,.87,1],[1,.4,.63],[1,.88,.54]];
   const trail=[1,.82,.47],ice=[.51,.92,1];
-  const total=56;
+  const total=60;
   const sparks=Array.from({length:total},(_,k)=>{
-    const a=tau*k/total;
-    return {x:sin(a),y:cos(a),z:.68*sin(7*a),speed:.91+.088*cos(17*a),
-      // Angular star outline and a smaller five-pointed core.
-      star:(.77+.23*cos(5*a))*(k%2?1:.6),flower:.77+.23*cos(6*a),
+    const a=tau*k/total,b=Math.floor(k/6),u=b*tau/10,v=(b+1)*tau/10;
+    const f=k%6/6,m=(b%2?.474:1)*(1-f),n=(b%2?1:.474)*f;
+    return {x:sin(a),y:cos(a),z:.51*sin(7*a),speed:.91+.088*cos(17*a),
+      // Six embers on each edge of a star. Even spacing along each side
+      // holds the silhouette as the sparks spread, slow down and fall.
+      sx:m*sin(u)+n*sin(v),sy:m*cos(u)+n*cos(v),flower:.77+.23*cos(6*a),
       ring:k%4?.93+.06*cos(5*a):.5};
   });
   const opening=[[.41,523],[.77,659],[1.13,784],[1.77,988],[4.42,784],[4.86,659],[5.3,587],
@@ -56,25 +59,25 @@ const ParadeLights=(()=>{
       if(age<0||age>2.86)return;
       if(age<.83){
         const u=age/.83,y=1+(h-1)*u*(1.52-.52*u);
-        streak(x,y,z,0,1.91,.079,trail,1.16);
+        streak(x,y,z,0,Math.min(2.37,y),.119,trail,1.16);
         for(let j=0;j<9;j++)streak(x+.094*sin(8*j+t*12),y-.16*j,z,0,.18,.05,c,1-.106*j);
         return;
       }
       const v=age-.83;
       if(v<dt)bell([523,659,784,988][kind],.019);
-      const r=(kind===3?6:4.06)*(1-exp(-v*2.75)),fall=1.52*v*v;
-      const tail=.236*(1-smoothstep(v,0,1))+.056;
-      const power=(1-smoothstep(v,.73,2.03))*(1.28+.54*exp(-v*5));
-      const width=.103-.025*smoothstep(v,.5,1.4);
+      const r=(kind===3?6.38:4.61)*(1-exp(-v*2.75)),fall=1.52*v*v;
+      const tail=.36*(1-smoothstep(v,.08,1.17))+.099;
+      const power=(1-smoothstep(v,.86,2.03))*(1.74+.54*exp(-v*5));
+      const width=.181-.054*smoothstep(v,.5,1.4);
       for(let j=0;j<total;j++){
         const a=sparks[j];
-        const length=kind===3?a.star:kind===1?a.flower:kind===2?a.ring:a.speed;
-        const tx=r*length*a.x,ty=r*length*a.y;
+        const length=kind===1?a.flower:kind===2?a.ring:a.speed;
+        const tx=r*(kind===3?a.sx:length*a.x),ty=r*(kind===3?a.sy:length*a.y);
         const X=x+tx+.28*v*v,Y=h+ty-fall,Z=z+a.z*r*.56;
         const dx=tx*tail+.01,dy=ty*tail-v*.21+.078;
         const dim=power*(.78+.21*sin(j*19+v*13));
         streak(X,Y,Z,dx,dy,width,c,dim);
-        if(j%2===0)streak(X-.97*dx,Y-.97*dy,Z,dx*.7,dy*.7,width*.57,trail,.73*dim);
+        if(j%2===0)streak(X-.97*dx,Y-.97*dy,Z,dx*.7,dy*.7,width*.69,trail,.73*dim);
         if(j%3===0)streak(X,Y,Z,-dy*.3,dx*.3,.057,trail,dim);
       }
     }
