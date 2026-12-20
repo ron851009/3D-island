@@ -253,6 +253,7 @@ const StarRides=(()=>{
   function sightline(reach){
     for(const r of rides){
       const root=r.root;
+      if(r.id==='pirate'&&(active?.ride===r||PirateRide.picking()))continue;
       if(r.id==='dolphin'&&(active?.ride===r||DolphinRide.picking()))continue;
       if(r.id==='carousel'&&(active?.ride===r||Carousel.picking()))continue;
       if(!root?.parent||Math.hypot(state.pos.x-r.x,state.pos.z-r.z)>reach+(r.radius||25))continue;
@@ -260,7 +261,7 @@ const StarRides=(()=>{
       if(!r.shields){
         r.shields=[];
         root.traverse(o=>{
-          if(o.isMesh&&/wave-platform|rose-garden|petal-cup-|little-whale-|starlit-arch|star-lantern-pier|coast-platform|coast-gallery|coast-shell|carousel-|dolphin-basin|dolphin-hull-/.test(o.name))r.shields.push(o);
+          if(o.isMesh&&/wave-platform|rose-garden|petal-cup-|little-whale-|starlit-arch|star-lantern-pier|coast-platform|coast-gallery|coast-shell|carousel-|dolphin-basin|dolphin-hull-|pirate-/.test(o.name))r.shields.push(o);
         });
       }
       for(const o of r.shields){

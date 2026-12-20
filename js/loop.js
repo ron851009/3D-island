@@ -25,6 +25,7 @@ function currentView(){
         return state.emote==='sit'?'ground':'';
       }
 function restText(name){
+        if(StarRides.active?.ride.id==='pirate')return [name,StarRides.active.aborted?'靠岸中':'提早靠岸'];
         if(StarRides.active?.ride.id==='dolphin')return [name,StarRides.active.challenge?'放棄挑戰':'⚓ 靠岸'];
         if(state.sittingSpot?.star)return [name,'提早離開'];
         if(state.sittingSpot?.villa)return [state.sittingSpot.name,state.sittingSpot.leave||'站起來'];
@@ -1344,7 +1345,7 @@ function animate(now) {
         // Optical zoom leaves the orbit, terrain clearance and room walls alone.
         // Compose it with the glide FOV and update the projection at most once.
         const targetZoom = islandFete.active ? camera.zoom : state.cinematicTimer > 0 ? 1 :
-          StarRides.active?.ride.id==='pirate'?Math.min(1,2*camera.aspect):
+          StarRides.active?.ride.id==='pirate'||PirateRide.picking()?Math.min(1,2*camera.aspect):
           StarRides.active?.ride===DolphinRide.ride||DolphinRide.picking()?DolphinRide.zoom(camera.aspect,StarRides.active):Carousel.zoom(camera.aspect);
         const changingFov = Math.abs(camera.fov - targetFov) > .08;
         if (changingFov || camera.zoom !== targetZoom) {
@@ -2476,7 +2477,7 @@ function animate(now) {
           updateTowerFade(null,dt);
           updateVistaOccluders(dt);
           if (measure) measure.occlusion += performance.now() - mark;
-        } else if(StarRides.active?.ride===Carousel.ride||Carousel.picking()||DolphinRide.picking()||StarRides.active?.ride.id==='pirate'){
+        } else if(StarRides.active?.ride===Carousel.ride||Carousel.picking()||DolphinRide.picking()||StarRides.active?.ride.id==='pirate'||PirateRide.picking()){
           if(measure)mark=performance.now();
           if(!StarRides.active){
             // The trailing scarf is a separate world mesh. VillaLife.pose
@@ -2484,7 +2485,7 @@ function animate(now) {
             playerGroup.visible=false;
             scarfRibbon.visible=false;
           }
-          const target=StarRides.active?.ride.id==='pirate'?PirateCamera.view(StarRides.active,camera):
+          const target=StarRides.active?.ride.id==='pirate'||PirateRide.picking()?PirateCamera.view(StarRides.active,camera):
             DolphinRide.picking()?DolphinRide.view(null,camera,dt):Carousel.view(StarRides.active,camera,dt);
           updateTowerFade(target,dt);
           updateVistaOccluders(dt);

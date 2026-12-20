@@ -3096,3 +3096,21 @@ body.at-market #npc-actions, body.star-riding #npc-actions, body.viewing #npc-ac
 @media (max-width: 660px) and (orientation: landscape) {
   #pet-prompt.near-villager { left: 43%; }
 }
+
+/* Keep both thumbs outside the moving hull and reuse the progress corner. */
+body.pirate-riding #ride-pad:not([hidden]){
+  left:max(17px,calc(var(--island-left,env(safe-area-inset-left)) + 13px));
+  bottom:max(24px,calc(var(--island-bottom,env(safe-area-inset-bottom)) + 14px));
+}
+body.pirate-riding #ride-go{
+  min-width:110px;min-height:52px;touch-action:none;
+  background:#fcdf9c;color:#3b3151;border-color:#ffefc4;box-shadow:0 3px #b97446;
+}
+body.pirate-riding #ride-go.pressed{background:#ffc979;box-shadow:0 1px #ae6239}
+body.pirate-riding #ride-score{
+  position:fixed;white-space:nowrap;pointer-events:none;font-size:13px;
+  left:max(14px,calc(var(--island-left,env(safe-area-inset-left)) + 9px));
+  top:max(14px,calc(var(--island-top,env(safe-area-inset-top)) + 10px));
+}
+body.pirate-riding .hud-row>.pill,body.pirate-riding #wish-stack,
+body.pirate-landing #ride-go{visibility:hidden}

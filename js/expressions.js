@@ -43,6 +43,11 @@ const GirlFace=(()=>{
       p=taste;shut=bite>.68 ? 1 : 0;
     }else if(state.balloonRiding){
       p=flight<2.3 ? awe : sin(flight*1.15)>.22 ? delight : smile;
+    }else if(ride==='pirate'){
+      const r=StarRides.active,tilt=Math.abs(r.angle);
+      p=r.t<1.45?curious:tilt>.57?delight:tilt>.34?awe:
+        r.amplitude>.48&&!r.returning&&tilt<.19?laugh:smile;
+      shut=p===laugh&&tilt<.065?1:0;
     }else if(ride==='dolphin'){
       const r=StarRides.active,b=r.fleet[0];
       p=r.challenge&&r.t-r.lastStar<.69?delight:r.t-r.hitTime<.64?laugh:r.t<1.48?curious:

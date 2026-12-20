@@ -6,7 +6,7 @@ module.exports=kit=>{
   function node(id){
     const pressed=new Set();
     return {addEventListener(type,cb){events[type]=cb},id,
-      classList:{add:x=>pressed.add(x),remove:x=>pressed.delete(x),contains:x=>pressed.has(x)}};
+      classList:{add:x=>pressed.add(x),remove:(...xs)=>xs.forEach(x=>pressed.delete(x)),contains:x=>pressed.has(x)}};
   }
   const elements={},by=id=>elements[id]??=node(id);
   const state={grounded:true,started:true,pos:new T.Vector3(site.gx,5.8,site.gz),
