@@ -69,7 +69,10 @@ const PirateRide=(()=>{
   }
   const ride={id:'pirate',name:'星空海盜船',label:'⛵ 搭乘星空海盜船',action:'按住擺高',
     x,y,z,gx,gz,yaw,pitch:.166,reach:2.36,duration,choose,build,prepare:PirateArt.prepare,
-    localBuild:true,staticAtRest:true,streamRadius:72};
+    localBuild:true,staticAtRest:true,streamRadius:72,
+    passport:{prize:'starpin',island:'wishpark',yaw,
+      tip:'星願遊樂島北側。按住擺高，放開降低，也可以只看風景。第一次坐完 30 秒，送星帆船髮夾。'}};
+  DreamMarket.registerRide(ride);
   PirateSite.reserve();
   StarRides.add(ride);
   return {ride,picking};
