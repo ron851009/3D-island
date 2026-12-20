@@ -8,8 +8,10 @@ const StarRides=(()=>{
   const seat=new THREE.Vector3(),look=new THREE.Vector3();
   const palette=[0x429bc6,0xf29c92,0x52b4a7,0xa788c7,0xf2bd62,0x6881c5];
   let active=null,held=false,pointer=null,px=0;
+  let west=89;
   function add(config){
     rides.push(config);
+    if(Number.isFinite(config.gx)&&Number.isFinite(config.reach))west=Math.min(west,config.gx-config.reach);
     if(config.radius)colliders.push({x:config.x,z:config.z,r:config.radius,minY:5.5,maxY:config.top,tag:config.id+'-deck',solidCam:false});
   }
   function available(r){
@@ -19,7 +21,7 @@ const StarRides=(()=>{
       Math.hypot(state.pos.x-r.gx,state.pos.z-r.gz)<r.reach;
   }
   function prompt(){
-    if(active||!state.started||state.pos.x<89||DreamMarket.open)return;
+    if(active||!state.started||state.pos.x<west||DreamMarket.open)return;
     for(const r of rides)if(r.model&&available(r))
       return {type:'starRide',ride:r,valid55:()=>available(r),label:r.label};
   }
@@ -93,7 +95,7 @@ const StarRides=(()=>{
       state._smoothCamTarget=null;state.vel.set(0,0,0);
       state.nearestInteract=null;state.grounded=true;state.inWater=false;
     }
-    if(r.id==='coaster'||r.id==='carousel'||r.id==='dolphin'||r.id==='pirate')playerGroup.rotation.set(0,state.facing,0);
+    if(r.id==='coaster'||r.id==='carousel'||r.id==='dolphin'||r.id==='pirate'||r.id==='jelly')playerGroup.rotation.set(0,state.facing,0);
     updateView();wakeView();
     if(finished&&!run.aborted){
       if(r.model.finishSound)r.model.finishSound();
@@ -253,6 +255,7 @@ const StarRides=(()=>{
   function sightline(reach){
     for(const r of rides){
       const root=r.root;
+      if(r.id==='jelly'&&(active?.ride===r||JellyRide.picking()))continue;
       if(r.id==='pirate'&&(active?.ride===r||PirateRide.picking()))continue;
       if(r.id==='dolphin'&&(active?.ride===r||DolphinRide.picking()))continue;
       if(r.id==='carousel'&&(active?.ride===r||Carousel.picking()))continue;
@@ -261,7 +264,7 @@ const StarRides=(()=>{
       if(!r.shields){
         r.shields=[];
         root.traverse(o=>{
-          if(o.isMesh&&/wave-platform|rose-garden|petal-cup-|little-whale-|starlit-arch|star-lantern-pier|coast-platform|coast-gallery|coast-shell|carousel-|dolphin-basin|dolphin-hull-|pirate-/.test(o.name))r.shields.push(o);
+          if(o.isMesh&&/wave-platform|rose-garden|petal-cup-|little-whale-|starlit-arch|star-lantern-pier|coast-platform|coast-gallery|coast-shell|carousel-|dolphin-basin|dolphin-hull-|pirate-|jelly-/.test(o.name))r.shields.push(o);
         });
       }
       for(const o of r.shields){

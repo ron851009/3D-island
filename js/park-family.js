@@ -46,7 +46,7 @@ const ParkFamily=window.ParkFamily=(()=>{
       if(wheel||trip){
         const next=dog?0:side;
         const chairs=trip?.ride.model.seats;
-        if(trip?.ride.id==='coaster'||trip?.ride.id==='carousel'||trip?.ride.id==='dolphin'||trip?.ride.id==='pirate'){
+        if(trip?.ride.id==='coaster'||trip?.ride.id==='carousel'||trip?.ride.id==='dolphin'||trip?.ride.id==='pirate'||trip?.ride.id==='jelly'){
           const chair=chairs[dog?3:side<0?1:2];
           chair.updateWorldMatrix(true,false);
           // Different knee lengths and support heights on the loaded rigs.

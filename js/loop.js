@@ -25,6 +25,7 @@ function currentView(){
         return state.emote==='sit'?'ground':'';
       }
 function restText(name){
+        if(StarRides.active?.ride.id==='jelly')return [name,StarRides.active.aborted?'返回中':'提早返回'];
         if(StarRides.active?.ride.id==='pirate')return [name,StarRides.active.aborted?'靠岸中':'提早靠岸'];
         if(StarRides.active?.ride.id==='dolphin')return [name,StarRides.active.challenge?'放棄挑戰':'⚓ 靠岸'];
         if(state.sittingSpot?.star)return [name,'提早離開'];
@@ -1279,7 +1280,8 @@ function animate(now) {
           // A jump or landing just before boarding must not lift the seated rig.
           state.squashY=state.squashXZ=1;
           IslandRail.seatRider(window.__trainCarriage,playerGroup);
-        }else if(StarRides.active?.ride===CoastRide.ride||StarRides.active?.ride===Carousel.ride||StarRides.active?.ride===DolphinRide.ride||StarRides.active?.ride.id==='pirate'){
+        }else if(StarRides.active?.ride===CoastRide.ride||StarRides.active?.ride===Carousel.ride||StarRides.active?.ride===DolphinRide.ride||
+          StarRides.active?.ride.id==='pirate'||StarRides.active?.ride.id==='jelly'){
           state.squashY=state.squashXZ=1;
           CoastRide.seatHero(StarRides.active.ride.model,playerGroup);
         }else if(state.sittingSpot?.friend){
@@ -1344,8 +1346,9 @@ function animate(now) {
         const targetFov = baseFov + glideBoost;
         // Optical zoom leaves the orbit, terrain clearance and room walls alone.
         // Compose it with the glide FOV and update the projection at most once.
+        const jellyView=StarRides.active?.ride.id==='jelly'||JellyRide.picking();
         const targetZoom = islandFete.active ? camera.zoom : state.cinematicTimer > 0 ? 1 :
-          StarRides.active?.ride.id==='pirate'||PirateRide.picking()?Math.min(1,2*camera.aspect):
+          jellyView||StarRides.active?.ride.id==='pirate'||PirateRide.picking()?Math.min(1,2*camera.aspect):
           StarRides.active?.ride===DolphinRide.ride||DolphinRide.picking()?DolphinRide.zoom(camera.aspect,StarRides.active):Carousel.zoom(camera.aspect);
         const changingFov = Math.abs(camera.fov - targetFov) > .08;
         if (changingFov || camera.zoom !== targetZoom) {
@@ -2477,7 +2480,7 @@ function animate(now) {
           updateTowerFade(null,dt);
           updateVistaOccluders(dt);
           if (measure) measure.occlusion += performance.now() - mark;
-        } else if(StarRides.active?.ride===Carousel.ride||Carousel.picking()||DolphinRide.picking()||StarRides.active?.ride.id==='pirate'||PirateRide.picking()){
+        } else if(jellyView||StarRides.active?.ride===Carousel.ride||Carousel.picking()||DolphinRide.picking()||StarRides.active?.ride.id==='pirate'||PirateRide.picking()){
           if(measure)mark=performance.now();
           if(!StarRides.active){
             // The trailing scarf is a separate world mesh. VillaLife.pose
@@ -2485,7 +2488,8 @@ function animate(now) {
             playerGroup.visible=false;
             scarfRibbon.visible=false;
           }
-          const target=StarRides.active?.ride.id==='pirate'||PirateRide.picking()?PirateCamera.view(StarRides.active,camera):
+          const target=jellyView?JellyCamera.view(StarRides.active,camera,dt):
+            StarRides.active?.ride.id==='pirate'||PirateRide.picking()?PirateCamera.view(StarRides.active,camera):
             DolphinRide.picking()?DolphinRide.view(null,camera,dt):Carousel.view(StarRides.active,camera,dt);
           updateTowerFade(target,dt);
           updateVistaOccluders(dt);
