@@ -1,11 +1,15 @@
 'use strict';
 const assert=require('node:assert/strict');
 const k=require('./pirate-fixture.cjs')('pirate-art','pirate-camera');
-const {ctx,glb,avatar,tailor,rail,motion,rider,girl}=require('./train-seat.cjs');
+const {ctx,run:actor,glb,avatar,tailor,rail,motion,rider,girl}=require('./train-seat.cjs');
 const {T,root,site,run}=k,cam=new T.PerspectiveCamera(54,2,.05,500);
 const m=k.build(run('PirateArt')),camera=run('PirateCamera');
 Object.assign(k.sandbox,{IslandRail:rail,CoastArt:{prepare(){}}});
 k.load('coast-ride');
+m.move(0,1);root.updateMatrixWorld(true);
+m.bar.geometry.computeBoundingBox();
+const guard=m.bar.geometry.boundingBox.clone().applyMatrix4(m.bar.matrix);
+const padded=guard.translate(m.seats[0].position.clone().negate());
 const place=run('CoastRide.seatHero'),p=new T.Vector3(),q=new T.Quaternion(),inv=new T.Matrix4();
 let poses=0,frames=0,maxSide=0;
 function verify(cut){
@@ -24,7 +28,7 @@ function verify(cut){
       mesh.boneTransform(i,p).applyMatrix4(inv);
       sole=Math.min(sole,p.y);
       if(Math.abs(p.x)<.30&&p.z>-.279&&p.z<.177)low=Math.min(low,p.y);
-      if(Math.abs(p.x)<.39)bar=Math.min(bar,Math.max(Math.abs(p.y-.257)-.06,Math.abs(p.z-.621)-.057));
+      if(Math.abs(p.x)<.39)bar=Math.min(bar,padded.distanceToPoint(p));
     }
     assert(low<=.002&&low>-.035,id+' contact '+low);
     assert(sole>-.621,id+' floor '+sole);
@@ -45,12 +49,30 @@ function screens(){
         assert(p.z>0&&p.z<1&&Math.abs(p.y)<.91&&Math.abs(p.x)<.92,JSON.stringify({w,h,n,p}));
         maxSide=Math.max(maxSide,Math.abs(p.x));
       }
+      // Include the handles above the illuminated compass, even in landscape.
+      p.set(0,site.pivot+.856,.874).applyMatrix4(root.matrixWorld).project(cam);
+      assert(Math.abs(p.y)<.97,JSON.stringify({w,h,n,top:p.y}));
       frames++;
     }
   }
 }
 (async()=>{
   screens();
+  for(const [i,id] of ['dad','mom','pup'].entries()){
+    const a=actor('familyArt').make(id);
+    const offset=[-.35,-.28,-.002][i],z=i===2?0:.042;
+    for(const t of [1.45,6.2,13.3,21,28.4]){
+      motion.pose(a,i===2?'sit':'seat',t,.5);
+      a.mesh.position.set(0,offset,z);a.mesh.updateMatrixWorld(true);
+      inv.copy(a.mesh.matrixWorld);
+      let gap=Infinity;
+      for(let j=0;j<a.mesh.geometry.attributes.position.count;j++){
+        a.mesh.boneTransform(j,p).applyMatrix4(inv);
+        gap=Math.min(gap,padded.distanceToPoint(p));
+      }
+      assert(gap>.018,id+' guard clearance '+gap);
+    }
+  }
   const cuts=[undefined,'regatta','harvest','blossom','postman','parkdress'];
   for(const cut of cuts)verify(cut);
   ctx.install(await glb('protagonist.glb'));

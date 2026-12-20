@@ -26,7 +26,7 @@ const PirateRide=(()=>{
       picker=null;ui.close();
       StarRides.begin(ride,{party});
     },true);
-    start.classList.add('launch-boat');picker=start;
+    start.classList.add('launch-boat','pirate-launch');picker=start;
   }
   function bell(hz){
     if(!audio.audible()||!audio.levels.effects)return;
@@ -62,7 +62,7 @@ const PirateRide=(()=>{
         if(Math.abs(run.angle)>.19)bell(run.angle<0?659.25:523.25);
         run.nextBell+=3*Math.PI;
       }
-      run.readout=run.returning?'慢慢靠岸':run.t<1.45?'壓桿放下中':Math.abs(run.angle)>.55?'掠過星光':'星空海盜船';
+      run.readout=run.returning?'慢慢靠岸':run.t<1.45?'扣好壓桿':'星空海盜船';
       run.action=held?'放開降低':'按住擺高';
     }
     return Object.assign(model,{pose,start,stop,dock:PirateMotion.dock,finishSound:()=>bell(783.99)});

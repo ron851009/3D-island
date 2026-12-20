@@ -48,7 +48,7 @@ for(let n=-88;n<=88;n++){
 assert(lowest>.2075+.18&&reach<5.12&&rear> -1.07&&front<1.17,[lowest,reach,rear,front].join());
 for(let n=0;n<=48;n++){
   m.move(0,n/48);
-  p.set(0,.487,-.125).applyQuaternion(m.bar.quaternion).add(m.bar.position);
-  assert(p.z>=.514&&p.z<1.15);
+  p.set(0,.487,-.073).applyQuaternion(m.bar.quaternion).add(m.bar.position);
+  assert(p.z>=.566&&p.z<1.15);
 }
 console.log({calls,tri,clearance:lowest-.2075,reach,rear,front});

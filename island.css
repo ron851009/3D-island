@@ -3114,3 +3114,9 @@ body.pirate-riding #ride-score{
 }
 body.pirate-riding .hud-row>.pill,body.pirate-riding #wish-stack,
 body.pirate-landing #ride-go{visibility:hidden}
+#bay-sheet #bay-content:has(.pirate-launch) button{min-height:44px}
+#bay-sheet:has(.pirate-launch){
+  padding-left:max(14px,var(--island-left,env(safe-area-inset-left)));
+  padding-right:max(14px,var(--island-right,env(safe-area-inset-right)));
+  padding-bottom:max(10px,var(--island-bottom,env(safe-area-inset-bottom)));
+}

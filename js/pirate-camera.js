@@ -9,11 +9,11 @@ const PirateCamera=(()=>{
     const narrow=THREE.MathUtils.clamp((1.32-a)/.58,0,1);
     const swing=run?1.32*narrow*Math.sin(run.angle):0;
     const w=5.56-narrow*1.59;
-    const d=Math.max(3.18/t,w/(a*t))+.86;
+    const d=Math.max(3.49/t,(!run&&a>=1?7.18:w)/(a*t))+.98;
     // The selection sheet sits below the ship in portrait and to its right
     // in landscape. Keep the horizon parallel during boarding as well.
-    const side=run?swing:a>=1?d*t*a*.356:0;
-    const height=run?2.739:a>=1?2.47:2.32-d*t*.358;
+    const side=run?swing:a>=1?d*t*a*.40:0;
+    const height=run?3.41-.67*narrow:a>=1?3.41:2.32-d*t*.358;
     aim.set(x+side*c,y+height,z-side*s);
     cam.position.set(aim.x+d*s,aim.y+d*(run?.166:a>=1?.21:.54),aim.z+d*c);
     cam.lookAt(aim);

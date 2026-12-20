@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>夢之島｜星空海盜船操作檢查</title>
+<style>
+body{margin:24px auto;max-width:870px;padding:0 14px;color:#23495b;background:#fffaee;font:15px/1.6 system-ui}
+h1{font-size:19px;margin:0}p{margin:8px 0}pre{white-space:pre-wrap}
+iframe{border:0;border-radius:18px;transform-origin:0 0;display:block}main{overflow:hidden;margin:14px auto}
+button{background:#226e68;color:#fffbe5;padding:10px 14px;border:0;border-radius:24px;font:inherit;cursor:pointer}
+</style></head>
+<body><h1>星空海盜船 · 手機操作檢查</h1>
+<p role="status">正在檢查直式、橫式與轉向後的按鈕位置…</p>
+<button id="rotate">轉向</button> <button id="switch">登船選單</button>
+<main></main>
+<p>只載入遊戲介面與樣式，不會啟動遊戲或變更存檔。</p><pre></pre>
+<script type="module">
+const out=document.querySelector('p'),stage=document.querySelector('main');
+async function test(){
+  const url=new URL('../',location.href);
+  url.searchParams.set('v',new URLSearchParams(location.search).get('game')||Date.now());
+  const page=new DOMParser().parseFromString(await (await fetch(url,{cache:'no-store'})).text(),'text/html');
+  if(!page.querySelector('script[src*="pirate-ride.js"]'))throw Error('尚未載入星空海盜船');
+  const frame=document.createElement('iframe'),ready=new Promise(ok=>frame.onload=ok);
+  const css=[...page.querySelectorAll('link[rel=stylesheet]')].map(n=>n.outerHTML).join('');
+  frame.title='海盜船登船及搭乘按鈕';
+  frame.srcdoc='<!doctype html><html lang="zh-Hant"><head><base href="../">'+css+
+    '<style>#hud{display:block}*{transition:none!important}body{background:linear-gradient(#333963,#c9878b 43%,#ffc998 62%,#72a9af 63%,#347788)}</style></head><body>'+
+    ['hud','ride-pad','bay-sheet'].map(id=>page.getElementById(id).outerHTML).join('')+'</body></html>';
+  stage.append(frame);await ready;
+  const doc=frame.contentDocument,by=id=>doc.getElementById(id),box=el=>el.getBoundingClientRect();
+  const pad=by('ride-pad'),go=by('ride-go'),score=by('ride-score'),exit=by('pet-btn'),sheet=by('bay-sheet'),list=by('bay-content');
+  by('pet-prompt').style.display='flex';exit.style.display='inline-block';
+  by('fish-btn').style.display=by('gift-btn').style.display='none';
+  by('bay-title').textContent='星空海盜船';
+  by('bay-note').textContent='不按也會輕輕擺。按住擺高，放開就會慢慢降下來。';
+  function show(mode){
+    const select=mode<2;
+    doc.body.className='using-touch '+(select?'at-market':'viewing star-riding pirate-riding')+(mode===4?' pirate-landing':'');
+    sheet.hidden=!select;pad.hidden=select;
+    if(select){
+      list.replaceChildren();
+      const labels=mode?['全家同遊','和熊熊','自己搭乘']:['全家同遊','自己搭乘'];
+      for(const name of labels.concat('出航　30 秒')){
+        const b=doc.createElement('button');b.textContent=name;
+        b.className=name.startsWith('出航')?'bay-primary launch-boat pirate-launch':'crew-choice'+(mode?'':' crew-pair');
+        b.setAttribute('aria-pressed',String(name===labels[0]));list.append(b);
+      }
+    }
+    go.textContent=mode===3?'放開降低':'按住擺高';go.classList.toggle('pressed',mode===3);
+    score.textContent=mode===4?'慢慢靠岸':'星空海盜船';exit.textContent=mode===4?'靠岸中':'提早靠岸';
+  }
+  function size(w,h,top,left,bottom){
+    frame.width=w;frame.height=h;
+    for(const [e,x] of Object.entries({left,right:left,top,bottom}))doc.documentElement.style.setProperty('--island-'+e,x+'px');
+    if(frame.clientWidth!==w||frame.clientHeight!==h)throw Error('畫面尺寸異常');
+  }
+  const errors=new Set();let checks=0;
+  const hit=b=>{const r=box(b);return b.contains(doc.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
+  const clear=(a,b)=>a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top;
+  await doc.fonts.ready;
+  function inspect(w,h,top,left,bottom){
+    size(w,h,top,left,bottom);
+    for(let m=0;m<5;m++){
+      show(m);checks++;
+      const fail=msg=>errors.add(w+'×'+h+'　'+msg);
+      for(const b of m<2?[...list.children]:m===4?[exit]:[go,exit]){
+        const r=box(b);
+        if(r.left<left||r.right>w-left||r.top<top||r.bottom>h-bottom||r.width<44||r.height<44||!hit(b))
+          fail(b.textContent+' 位置或觸控範圍');
+      }
+      if(m<2){if(list.scrollHeight>list.clientHeight+1)fail('登船需要捲動');continue}
+      if(!clear(box(exit),box(go))||!clear(box(score),box(by('menu-toggle-btn'))))fail('按鍵重疊');
+      if(m===4&&hit(go))fail('靠岸時按鈕仍攔截手勢');
+    }
+  }
+  for(const [w,h,i] of [[320,568,0],[375,667,0],[375,812,44],[390,844,47],[393,852,59],[402,874,62],[430,932,59],[440,956,62],[768,1024,24]]){
+    inspect(w,h,i,0,i?34:0);inspect(h,w,0,i,i?21:0);inspect(w,h,i,0,i?34:0);
+  }
+  inspect(844,336,0,59,21);inspect(874,348,0,62,21);
+  let tall=innerWidth<innerHeight,choice=false;
+  function preview(){
+    if(tall)size(402,874,62,0,34);else size(844,336,0,59,21);
+    show(choice?1:2);
+    const scale=Math.min(1,stage.parentElement.clientWidth/frame.clientWidth);
+    stage.style.width=Math.floor(frame.clientWidth*scale)+'px';stage.style.height=Math.ceil(frame.clientHeight*scale)+'px';
+    frame.style.transform='scale('+scale+')';
+    document.getElementById('rotate').textContent=tall?'轉橫式':'轉直式';
+    document.getElementById('switch').textContent=choice?'搭乘中':'登船選單';
+  }
+  document.getElementById('rotate').onclick=()=>{tall=!tall;preview()};
+  document.getElementById('switch').onclick=()=>{choice=!choice;preview()};
+  addEventListener('resize',preview);preview();
+  out.textContent=page.title.match(/V[\d.]+/)[0]+'　'+checks+' 組版面'+(errors.size?'，有 '+errors.size+' 項待確認':'全部通過');
+  document.querySelector('pre').textContent=[...errors].join('\n');
+}
+test().catch(e=>out.textContent=e.message);
+</script></body></html>

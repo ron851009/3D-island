@@ -220,11 +220,11 @@ const PirateArt=(()=>{
     }
   }
   function guard({line,block}){
-    for(const x of [-1.755,0,1.755])line(brass,x,0,0,x,.487,-.125,.043);
-    line(night,-1.758,.487,-.125,1.758,.487,-.125,.073);
+    for(const x of [-1.755,0,1.755])line(brass,x,0,0,x,.487,-.073,.043);
+    line(night,-1.758,.487,-.073,1.758,.487,-.073,.073);
     for(const x of chairs){
-      block(rose,x,.487,-.125,.778,.116,.109);
-      for(const d of [-1,1])block(cream,x+d*.318,.487,-.125,.049,.12,.114);
+      block(rose,x,.487,-.073,.778,.116,.109);
+      for(const d of [-1,1])block(cream,x+d*.318,.487,-.073,.049,.12,.114);
     }
   }
   function windows(p){
