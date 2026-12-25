@@ -108,9 +108,9 @@ const sunRig=(()=>{
   const back=offset.clone().normalize();
   const right=new THREE.Vector3(0,1,0).cross(back).normalize(),up=back.clone().cross(right);
   const focus=new THREE.Vector3(),ahead=new THREE.Vector3();
-  let floor=null;
+  let floor=null,odd=false;
   function size(){
-    const n=highQuality?Math.min(2048,renderer.capabilities.maxTextureSize):1024,s=sunLight.shadow;
+    const n=highQuality?Math.min(1536,renderer.capabilities.maxTextureSize):1024,s=sunLight.shadow;
     if(s.mapSize.x===n)return;
     s.mapSize.set(n,n);
     // The low sun grazes flat paving. Clear the filter's width at either size.
@@ -124,7 +124,14 @@ const sunRig=(()=>{
     // Rooms are lit for comfort. Do not let the roof put them in the dark.
     const s=sunLight.shadow;
     s.radius+=((state.inHouse?0:1)-s.radius)*(1-Math.exp(-dt*7));
-    floor=floor===null||Math.abs(ground-floor)>30?ground:floor+(ground-floor)*(1-Math.exp(-dt*6));
+    // Redraw the map on every second frame, and not at all once a room has
+    // faded it out. Its matrix is only refreshed along with the picture.
+    odd=!odd;
+    const map=renderer.shadowMap;
+    map.autoUpdate=false;
+    map.needsUpdate=!s.map||odd&&(!state.inHouse||s.radius>.01);
+    if(!map.needsUpdate)return;
+    floor=floor===null||Math.abs(ground-floor)>30?ground:floor+(ground-floor)*(1-Math.exp(-dt*12));
     lens.getWorldDirection(ahead);
     ahead.y=0;
     if(ahead.lengthSq()>1e-6)ahead.normalize();

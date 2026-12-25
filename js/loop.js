@@ -2475,7 +2475,6 @@ function animate(now) {
           updateDistantMotion(elapsed,dt);
           sunRig.follow(camera,LIGHTHOUSE_POS.y,dt);
           renderer.render(scene, camera);
-          islandGlow.draw(dt);
           return;
         }
 
@@ -2620,7 +2619,6 @@ function animate(now) {
           Math.min(state.pos.y,getWalkableHeight(state.pos.x,state.pos.z,state.pos.y,true)):state.pos.y,dt);
         try {
           renderer.render(scene, camera);
-          islandGlow.draw(dt);
           if(islandFete.active)islandFete.expose();
         } finally {
           islandVisibility.restore();

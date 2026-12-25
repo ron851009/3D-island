@@ -8,6 +8,7 @@ let joyStartT = 0;
 let joyMoved = false;
 let joyMax = 0;
 let joyKnobDirty = false;
+let joyBaseDirty = false;
 // On modern touch screens the canvas already uses touch-action:none.
 // Avoid installing a second, blocking move listener on every thumb drag.
 // Retain it for old WebViews and leave pinch and HUD gestures unchanged.
@@ -75,14 +76,18 @@ function trailJoystick(clientX, clientY) {
         if (dist <= slack) return;
         joyCenter.x += dx * (1 - slack / dist);
         joyCenter.y += dy * (1 - slack / dist);
-        joyKnobDirty = true;
+        joyKnobDirty = joyBaseDirty = true;
       }
 // Input is immediate. Only the cosmetic transform is coalesced before rendering.
 function flushJoystickKnob() {
         if (!joyKnobDirty) return;
         joyKnobDirty = false;
-        joyZone.style.left = `${joyCenter.x.toFixed(1)}px`;
-        joyZone.style.top = `${joyCenter.y.toFixed(1)}px`;
+        // Moving the base costs a page layout. Only do so while it trails.
+        if (joyBaseDirty) {
+          joyBaseDirty = false;
+          joyZone.style.left = `${joyCenter.x.toFixed(1)}px`;
+          joyZone.style.top = `${joyCenter.y.toFixed(1)}px`;
+        }
         joyKnob.style.transform = `translate(${input.joyX * joyMax}px, ${input.joyY * joyMax}px)`;
       }
 let camTouchId = null;
