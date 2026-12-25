@@ -84,10 +84,18 @@ const groveTex=new THREE.DataTexture(groveRGBA,768,512,THREE.RGBAFormat);
 groveTex.magFilter=groveTex.minFilter=THREE.LinearFilter;
 groveTex.needsUpdate=true;
 terrainMat.onBeforeCompile=sh=>{
- sh.uniforms.groveMap={value:groveTex};
+ sh.uniforms.groveMap={value:groveTex};sh.uniforms.ground={value:groundTex};
  sh.uniforms.vista=vOn;sh.uniforms.night=vNight;sh.uniforms.track={value:pathTex};
  sh.vertexShader='varying vec2 vt;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vt=(position.xz-vec2(-16.,12.))/32.;');
- sh.fragmentShader='varying vec2 vt;uniform sampler2D groveMap;uniform sampler2D track;uniform float vista;uniform float night;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n vec2 p=texture2D(track,vt).rg; float edge=max(abs(vt.x-.5),abs(vt.y-.5)); vec3 pathCol=mix(vec3(.52,.29,.145),vec3(.30,.37,.48),night)*(.74+p.g*.48); diffuseColor.rgb=mix(diffuseColor.rgb,pathCol,vista*p.r*(1.-smoothstep(.39,.5,edge))); vec4 land=texture2D(groveMap,(vt*32.+vec2(176.,172.))/vec2(384.,256.));\n diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.54,.31,.151),vec3(.27,.32,.42),night)*(.88+.21*p.g),land.g);\n diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.125,.239,.060),vec3(.054,.12,.149),night),land.b);\n diffuseColor.rgb*=land.r;');
+ sh.fragmentShader='varying vec2 vt;uniform sampler2D ground;uniform sampler2D groveMap;uniform sampler2D track;uniform float vista;uniform float night;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n vec2 p=texture2D(track,vt).rg; float edge=max(abs(vt.x-.5),abs(vt.y-.5)); vec3 pathCol=mix(vec3(.52,.29,.145),vec3(.30,.37,.48),night)*(.74+p.g*.48); diffuseColor.rgb=mix(diffuseColor.rgb,pathCol,vista*p.r*(1.-smoothstep(.39,.5,edge))); vec4 land=texture2D(groveMap,(vt*32.+vec2(176.,172.))/vec2(384.,256.));\n diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.54,.31,.151),vec3(.27,.32,.42),night)*(.88+.21*p.g),land.g);\n diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.125,.239,.060),vec3(.054,.12,.149),night),land.b);\n diffuseColor.rgb*=land.r;\n'+`
+ // Turf on the greens, crumbs and pebbles on earth, sand and rock.
+ vec2 spot=vt*32.;
+ float clump=texture2D(ground,spot*.031).r;
+ vec3 fine=texture2D(ground,spot*.29).rgb;
+ float turf=smoothstep(.0,.07,diffuseColor.g-diffuseColor.r*1.04);
+ vec3 lawn=diffuseColor.rgb*(.50+.98*fine.g)*mix(vec3(.80,.90,.86),vec3(1.22,1.10,.80),clump);
+ vec3 earth=diffuseColor.rgb*(.46+1.06*fine.b)*(.84+.32*clump);
+ diffuseColor.rgb=mix(diffuseColor.rgb,mix(earth,lawn,turf),vista);`);
 };
 function clearPlanting7(x,z,r){
   // Leave the interiors of the pasture, kitchen garden and plaza unobstructed.
@@ -265,7 +273,9 @@ void main(){
 vec3 p=position;vec2 delta=p.xz-eye.xz;float dist=length(p-eye);
 float wind=sin(t*1.42+p.x*.66+p.z*.54)*.17+sin(t*3.+p.z)*.064;
 p.xz+=bend*(vec2(wind,wind*.3)+delta*.72*(1.-smoothstep(.25,1.45,dist)));
-tint=shade*mix(vec3(1.04,.98,.90),vec3(.24,.40,.64),night)+shade*vec3(.45,.27,.10)*(1.-smoothstep(.6,4.2,dist));
+vec2 away=normalize(p.xz-cameraPosition.xz+.0001);
+float back=max(0.,dot(away,vec2(-.287,-.958)));back*=back*back*smoothstep(0.,.35,bend)*(1.-.75*night);
+tint=(shade+vec3(.24,.17,.02)*back)*mix(vec3(1.04,.98,.90),vec3(.24,.40,.64),night)+shade*vec3(.45,.27,.10)*(1.-smoothstep(.6,4.2,dist));
 gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,fragmentShader:'varying vec3 tint; void main(){gl_FragColor=vec4(tint,1.);}' }));
 scene.add(obj);return obj;
 })();

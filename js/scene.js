@@ -103,6 +103,52 @@ THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragm
 		float open = smoothstep( 0.84, 0.99, max( rim.x, rim.y ) );
 		return mix( shadow, 1.0, max( open, 1.0 - clamp( shadowRadius, 0.0, 1.0 ) ) );
 	}`);
+// Skip all sixteen reads where the rim or a room would hide the answer anyway.
+THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace(
+  'if ( frustumTest ) {','if ( frustumTest && shadowRadius > 0.01 && max( abs( shadowCoord.x - 0.5 ), abs( shadowCoord.y - 0.5 ) ) < 0.495 ) {');
+// Golden air: haze gathers low over the ground and lights up towards the sun.
+// It rides on the fog every material already computes, with no extra pass.
+Object.assign(THREE.ShaderChunk,{
+  fog_pars_vertex:`#ifdef USE_FOG
+	varying vec3 fogRay;
+#endif`,
+  fog_vertex:`#ifdef USE_FOG
+	fogRay = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz;
+#endif`,
+  fog_pars_fragment:THREE.ShaderChunk.fog_pars_fragment.replace('varying float fogDepth;','varying vec3 fogRay;'),
+  fog_fragment:`#ifdef USE_FOG
+	float fogDepth = length( fogRay );
+	#ifdef FOG_EXP2
+		float sunward = max( 0.0, dot( fogRay, vec3( -0.281, 0.199, -0.938 ) ) / max( fogDepth, 0.001 ) );
+		sunward *= sunward;
+		sunward *= sunward;
+		float low = 1.0 - smoothstep( 2.0, 30.0, cameraPosition.y + fogRay.y );
+		float thick = fogDensity * fogDepth * ( 0.82 + 0.26 * low + 1.15 * sunward );
+		float fogFactor = 1.0 - exp( - thick * thick );
+		vec3 air = fogColor * ( 1.0 + vec3( 0.24, 0.30, 0.10 ) * sunward );
+	#else
+		float fogFactor = smoothstep( fogNear, fogFar, fogDepth );
+		vec3 air = fogColor;
+	#endif
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, air, fogFactor );
+#endif`});
+// Props on the next island can be a pixel or two wide and still cost a draw
+// each. Leave those out of the island's own frame, and only there.
+const speckCull=(()=>{
+  const base=THREE.Frustum.prototype.intersectsObject,ball=new THREE.Sphere(),eye=new THREE.Vector3();
+  let limit=0;
+  THREE.Frustum.prototype.intersectsObject=function(obj){
+    if(!base.call(this,obj))return false;
+    if(!limit||obj.isInstancedMesh||obj.isSkinnedMesh)return true;
+    ball.copy(obj.geometry.boundingSphere).applyMatrix4(obj.matrixWorld);
+    return ball.radius*ball.radius>limit*eye.distanceToSquared(ball.center);
+  };
+  return {
+    // About a pixel and a half in radius on a phone, at any zoom.
+    begin(lens){eye.setFromMatrixPosition(lens.matrixWorld);limit=(.0042/lens.zoom)**2},
+    end(){limit=0}
+  };
+})();
 const sunRig=(()=>{
   const offset=sunLight.position.clone().multiplyScalar(1.32);
   const back=offset.clone().normalize();
@@ -512,6 +558,49 @@ const terrainDetailTex = makeTiledTexture(256, (ctx, s) => {
           ctx.fillRect(x, y, sz, sz);
         }
       }, 18, 18);
+// Three painted fields in one seamless tile: R soft clumps, G blades of turf
+// lit from one side, B crumbs of soil and pebbles with their own small shadows.
+const groundTex = (() => {
+        const n = 256, data = new Uint8Array(n * n * 4), turf = new Float32Array(n * n).fill(.42), soil = new Float32Array(n * n).fill(.5);
+        let seed = 9241;
+        const rnd = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+        const at = (x, y) => ((y & 255) << 8) + (x & 255);
+        for (let k = 0; k < 5200; k++) {
+          const x = rnd() * n, y = rnd() * n, a = -1.57 + (rnd() - .5) * 1.9, len = 7 + rnd() * 13, tone = .2 + rnd() * .75;
+          const bend = (rnd() - .5) * .09;
+          for (let t = 0; t < len; t++) {
+            const px = Math.round(x + Math.cos(a + bend * t) * t), py = Math.round(y + Math.sin(a + bend * t) * t), f = t / len;
+            const i = at(px, py), j = at(px + 1, py);
+            turf[i] += (tone * (.55 + .6 * f) - turf[i]) * .8;
+            turf[j] += (tone * .34 - turf[j]) * .55;
+          }
+        }
+        for (let k = 0; k < 1500; k++) {
+          const x = rnd() * n, y = rnd() * n, r = k < 1380 ? .8 + rnd() * 1.9 : 2.6 + rnd() * 3.6, tone = (rnd() - .5) * .3;
+          const reach = Math.ceil(r + 2);
+          for (let v = -reach; v <= reach; v++) for (let u = -reach; u <= reach; u++) {
+            const d = Math.hypot(u, v * 1.25) / r, i = at(Math.round(x) + u, Math.round(y) + v);
+            if (d < 1) soil[i] = .52 + tone + .3 * (-u - v) / r * (.4 + .6 * d);
+            else if (d < 1.5 && u + v > 0) soil[i] *= .62 + .38 * (d - 1) * 2;
+          }
+        }
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+          const i = at(x, y), u = x * Math.PI / 128, v = y * Math.PI / 128;
+          const clump = .5 + .16 * Math.sin(3 * u + 1.7 * Math.sin(2 * v)) + .15 * Math.sin(4 * v + 1.9 * Math.sin(3 * u + 1)) + .1 * Math.sin(7 * u - 5 * v + 2 * Math.sin(2 * u));
+          data[i * 4] = 255 * Math.max(0, Math.min(1, clump));
+          data[i * 4 + 1] = 255 * Math.max(0, Math.min(1, turf[i]));
+          data[i * 4 + 2] = 255 * Math.max(0, Math.min(1, soil[i] + (rnd() - .5) * .1));
+          data[i * 4 + 3] = 255;
+        }
+        const tex = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.magFilter = THREE.LinearFilter;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.generateMipmaps = true;
+        tex.anisotropy = renderer ? Math.min(4, renderer.capabilities.getMaxAnisotropy()) : 1;
+        tex.needsUpdate = true;
+        return tex;
+      })();
 const softGlowTex = createRadialTexture('rgba(255,252,235,1)', 'rgba(255,220,140,0.45)', 'rgba(255,190,80,0)');
 const softShadowTex = createRadialTexture('rgba(10,12,24,0.52)', 'rgba(10,12,24,0.22)', 'rgba(10,12,24,0)');
 function createHeartTexture() {
@@ -620,9 +709,6 @@ terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
 terrainGeo.computeVertexNormals();
 const terrainMat = new THREE.MeshStandardMaterial({
         vertexColors: true,
-        map: terrainDetailTex,
-        bumpMap: terrainDetailTex,
-        bumpScale: 0.035,
         roughness: 0.92,
         metalness: 0.02,
         flatShading: false

@@ -91,6 +91,11 @@ function tuneTree(shader,profile){
       float key=dot(normal,mat3(viewMatrix)*vec3(-.685,.352,-.636));
       float sheen=smoothstep(.08,.84,key)*smoothstep(.34,1.15,exposure);
       vec3 painted=dye*dusk+gilt*sheen*(.34+.58*(1.-facing));
+      ${leaves?`
+        // Thin crowns glow when the sun stands behind them.
+        float back=max(0.,dot(-normalize(vViewPosition),mat3(viewMatrix)*vec3(-.281,.199,-.938)));
+        back*=back;
+        painted+=paper*vec3(.36,.25,.02)*back*back*(1.-bark*.8)*smoothstep(.12,.55,y)*(1.-.75*treeNight);`:''}
       ${profile==='slate'?'painted+=vec3(.042,.052,.096)*treeNight;':''}
       ${profile==='lamp'?`
         float glow=smoothstep(.53,.865,y);
@@ -492,6 +497,13 @@ const grassMat = new THREE.ShaderMaterial({
             vec3 col = mix(base, tip, pow(vH, 0.85));
             float dLantern = length(vWorldP - uPlayerPos);
             float lanternGlow = smoothstep(8.5, 0.6, dLantern) * (0.28 + uNightMix * 0.65);
+            // Blades between the eye and the sun let its light through.
+            vec3 away = vWorldP - cameraPosition;
+            float reach = length(away);
+            float back = max(0., dot(away.xz / reach, vec2(-.287, -.958)));
+            back *= back * back;
+            col += vec3(.27, .19, .02) * back * vH * (1. - .8 * uNightMix) * vista;
+            col = mix(col, mix(vec3(.98, .69, .52), vec3(.16, .25, .42), uNightMix), (.45 + .35 * back) * smoothstep(24., 120., reach) * vista);
             col += vec3(0.95, 0.64, 0.24) * lanternGlow * (0.35 + vH * 0.65);
             gl_FragColor = vec4(col, 1.0);
           }

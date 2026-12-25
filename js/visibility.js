@@ -451,8 +451,8 @@ const islandVisibility=(()=>{
       for(const plot of farmPlots)cropDraws(plot);
       sunVisibility();
       doors();
-      scene.onBeforeRender=indoor;
-      scene.onAfterRender=restore;
+      scene.onBeforeRender=(gl,world,lens)=>{speckCull.begin(lens);indoor(gl,world,lens)};
+      scene.onAfterRender=()=>{speckCull.end();restore()};
       grid(terrainMesh,terrainSegs,8);
       grid(oceanMesh,144,8);
       cover([grassInst],.9);

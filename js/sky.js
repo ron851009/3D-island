@@ -160,8 +160,8 @@ const goldenHour=(()=>{
       const sun=skyUniforms.uSunDir.value;
       sun.set(-.30,.228-.138*smooth(t,0,.67)+.182*smooth(t,.61,1),-1).normalize();
       islandGilt.value.multiplyScalar(1-.73*rain);
-      sunLight.intensity=(1.65-.49*a-.48*b)*(1-.27*rain);
-      hemiLight.intensity=1.01-.17*a-.22*b;
+      sunLight.intensity=(1.92-.70*a-.54*b)*(1-.27*rain);
+      hemiLight.intensity=.90-.10*a-.18*b;
       rimLight.intensity=.56-.08*a-.06*b;
       starMat.opacity=smooth(t,.315,.91)*(1-.94*rain);
     }
