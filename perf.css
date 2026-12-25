@@ -118,3 +118,16 @@
   #perf-panel tr > * { padding: 5px 3px }
   #perf-panel thead { position: sticky; top: 0; background: #3c3146 }
 }
+#checkup {
+  position: fixed; z-index: 400; left: 50%; top: 50%; transform: translate(-50%,-50%);
+  box-sizing: border-box; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 16px); overflow: auto;
+  padding: 10px 14px; border-radius: 14px; color: #fff6e8; background: #2b2238; font-size: 13px;
+}
+#checkup[hidden] { display: none }
+#checkup.busy { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; pointer-events: none; text-align: center }
+#checkup h2 { margin: 0 0 4px; font-size: 16px; color: #ffdb97 }
+#checkup table { width: 100%; border-collapse: collapse }
+#checkup :is(th,td) { padding: 4px 3px; text-align: right; border-bottom: 1px solid #ffffff1c; font-weight: 500 }
+#checkup :is(th,td):first-child { text-align: left }
+#checkup p { margin: 6px 0; font-size: 12px; opacity: .85 }
+#checkup button { width: 100%; min-height: 44px; border: 0; border-radius: 10px; background: #ffda8e; color: #34212d; font-size: 15px }

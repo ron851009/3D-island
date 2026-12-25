@@ -463,6 +463,7 @@ const grassMat = new THREE.ShaderMaterial({
           uniform vec3 uPlayerPos;
           varying float vH;
           varying vec3 vWorldP;
+          varying vec2 vAir;
           void main() {
             vH = aHeight;
             vec4 worldInst = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
@@ -479,6 +480,12 @@ const grassMat = new THREE.ShaderMaterial({
             pos.y -= pushAmt * 0.22;
             vec4 wp = modelMatrix * instanceMatrix * vec4(pos, 1.0);
             vWorldP = wp.xyz;
+            // Blades between the eye and the sun let its light through.
+            vec3 away = wp.xyz - cameraPosition;
+            float reach = length(away);
+            float back = max(0., dot(away.xz / reach, vec2(-.287, -.958)));
+            back *= back * back;
+            vAir = vista * vec2(back, (.45 + .35 * back) * smoothstep(24., 120., reach));
             gl_Position = projectionMatrix * viewMatrix * wp;
           }
         `,
@@ -487,6 +494,7 @@ const grassMat = new THREE.ShaderMaterial({
           uniform vec3 uPlayerPos;
           varying float vH;
           varying vec3 vWorldP;
+          varying vec2 vAir;
           void main() {
             vec3 dayBase = vec3(0.15, 0.34, 0.15);
             vec3 dayTip = mix(vec3(.51,.69,.34),vec3(.77,.81,.41),.5+.5*sin(vWorldP.x*.43+sin(vWorldP.z*.57)));
@@ -497,13 +505,8 @@ const grassMat = new THREE.ShaderMaterial({
             vec3 col = mix(base, tip, pow(vH, 0.85));
             float dLantern = length(vWorldP - uPlayerPos);
             float lanternGlow = smoothstep(8.5, 0.6, dLantern) * (0.28 + uNightMix * 0.65);
-            // Blades between the eye and the sun let its light through.
-            vec3 away = vWorldP - cameraPosition;
-            float reach = length(away);
-            float back = max(0., dot(away.xz / reach, vec2(-.287, -.958)));
-            back *= back * back;
-            col += vec3(.27, .19, .02) * back * vH * (1. - .8 * uNightMix) * vista;
-            col = mix(col, mix(vec3(.98, .69, .52), vec3(.16, .25, .42), uNightMix), (.45 + .35 * back) * smoothstep(24., 120., reach) * vista);
+            col += vec3(.27, .19, .02) * vAir.x * vH * (1. - .8 * uNightMix);
+            col = mix(col, mix(vec3(.98, .69, .52), vec3(.16, .25, .42), uNightMix), vAir.y);
             col += vec3(0.95, 0.64, 0.24) * lanternGlow * (0.35 + vH * 0.65);
             gl_FragColor = vec4(col, 1.0);
           }

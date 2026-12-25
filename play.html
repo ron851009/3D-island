@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夢之島 V6.10.142 — 3D 島嶼探索遊戲</title>
+  <title>夢之島 V6.10.143 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夢之島" />
@@ -15,7 +15,7 @@
 <link rel="manifest" href="./island.webmanifest?v=8bef064ebfbd">
 <script defer src="./js/cache.js?v=8fe3ee5d59fa"></script>
 <link rel="stylesheet" href="./island.css?v=b4e71e5f6d2d">
-<link rel="stylesheet" href="./perf.css?v=8f45f0a7dfeb">
+<link rel="stylesheet" href="./perf.css?v=4f4030958649">
 <link rel="stylesheet" href="./fete.css?v=83071a1e943f">
 <link rel="stylesheet" href="./post.css?v=cf9de6c3d94e">
   <meta name="theme-color" content="#1a1528">
@@ -30,14 +30,14 @@
 <script defer src="./js/bay-steps.js?v=a4728c4e6251"></script>
 <script defer src="./js/terrain.js?v=66b75451a18d"></script>
 <script defer src="./js/water.js?v=86dfe0924dc6"></script>
-<script defer src="./js/scene.js?v=598e90be5f93"></script>
+<script defer src="./js/scene.js?v=1f7690d8a8e0"></script>
 <script defer src="./js/creature-joints.js?v=4103ce0b7d4e"></script>
 <script defer src="./js/keeper-motion.js?v=1b37bb4b625e"></script>
 <script defer src="./js/village-trio.js?v=402f1ec5ce34"></script>
 <script defer src="./js/village-evening.js?v=a0f9a1d39132"></script>
 <script defer src="./js/village-parts.js?v=5f0df77514c2"></script>
 <script defer src="./js/village.js?v=a1b54cd9ca77"></script>
-<script defer src="./js/forest.js?v=c8012eeb7d29"></script>
+<script defer src="./js/forest.js?v=1780db85110c"></script>
 <script defer src="./js/coast.js?v=08a0fa46d345"></script>
 <script defer src="./js/effects.js?v=707e92c32487"></script>
 <script defer src="./js/islands.js?v=e9ff89206022"></script>
@@ -78,8 +78,8 @@
 <script defer src="./js/physics.js?v=9136a6b9212e"></script>
 <script defer src="./js/camera.js?v=cb1b18c0a993"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=8ca144e2531d"></script>
-<script defer src="./js/visibility.js?v=233d3b218861"></script>
+<script defer src="./js/perf.js?v=a94d67b3e8ca"></script>
+<script defer src="./js/visibility.js?v=f212b3ffc52d"></script>
 <script defer src="./js/villa-art.js?v=0524feb7f539"></script>
 <script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=dd7dee1aa952"></script>
 <script defer src="./js/villa-camera.js?v=5ee66cc30485"></script>
@@ -151,6 +151,7 @@
 <script defer src="./js/friend-wild.js?v=565110c7c6ef"></script>
 <script defer src="./js/friend-keepsake.js?v=8d223f9a19bc"></script>
 <script defer src="./js/debug.js?v=161001ebb7f5"></script>
+<script defer src="./js/checkup.js?v=938ac6995659"></script>
 </head>
 <body>
   <div id="game-container">
@@ -300,6 +301,7 @@
             <section id="menu-tools" aria-label="進階設定" hidden>
               <div class="mn-head"><button type="button" id="menu-tools-back" class="mn-back" aria-label="返回設定"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg>設定</button><strong>進階設定</strong></div>
               <div class="mn-grid">
+              <button type="button" class="menu-tile" id="checkup-btn"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 13h4l3-8 4 14 3-6h4"/></svg><span>卡頓檢測<small>約 40 秒</small></span></button>
               <button type="button" class="menu-tile" id="perf-btn" aria-haspopup="dialog" aria-controls="perf-panel"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 20h17M5 16v-4m5 4V8m5 8v-6m5 6V4"/></svg><span>效能監測</span></button>
               <button type="button" class="menu-tile" id="debug-vis-btn" aria-pressed="false" title="切換碰撞與定位顯示（F9）"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12L3 7m9 5 9-5"/></svg><span>碰撞除錯<small id="menu-debug-vis-state">關閉</small></span></button>
               </div>

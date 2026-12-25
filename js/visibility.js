@@ -145,33 +145,40 @@ const islandVisibility=(()=>{
       for(let k=0;k<6;k++)slopes[k]=lightRay.dot(planes[k].normal);
     });
   }
-  // Static cells have six possible separating planes. Check the most
-  // recent rejecting plane first, then test the other five if needed.
-  // Same support vertex and strict inequality as Frustum.intersectsBox.
+  // Static cells against the view. Rebuilding a buffer for every degree of a
+  // turn floods the GPU with uploads, so keep a generous band of cells around
+  // the frame and rebuild only when a missing one is about to be seen.
   function cellTest(tiles){
-    const last=new THREE.Matrix4(),plane=new Uint8Array(tiles.length);
-    let shadowFlag=null;
+    const last=new THREE.Matrix4(),SPARE=14;
+    let shadowFlag=null,drawn=0;
+    function inside(planes,tile,spare){
+      const lo=tile.box.min,hi=tile.box.max;
+      for(let k=0;k<6;k++){
+        const p=planes[k],n=p.normal;
+        if(n.x*(n.x>0?hi.x:lo.x)+n.y*(n.y>0?hi.y:lo.y)+
+           n.z*(n.z>0?hi.z:lo.z)+p.constant<-spare)return false;
+      }
+      return true;
+    }
     return (view,forceAll)=>{
       if(shadowFlag===forceAll && last.equals(sceneryClip))return false;
+      const first=shadowFlag!==forceAll;
       shadowFlag=forceAll;
       last.copy(sceneryClip);
       const planes=view.planes;
-      let dirty=false;
-      for(let i=0;i<tiles.length;i++){
-        const tile=tiles[i],lo=tile.box.min,hi=tile.box.max;
-        let draw=true;
-        if(!forceAll){
-          let k=plane[i];
-          for(let j=0;j<6;j++){
-            const p=planes[k],n=p.normal;
-            if(n.x*(n.x>0?hi.x:lo.x)+n.y*(n.y>0?hi.y:lo.y)+
-               n.z*(n.z>0?hi.z:lo.z)+p.constant<0){
-              plane[i]=k;draw=false;break;
-            }
-            if(++k===6)k=0;
-          }
-        }
+      let missing=first,seen=0;
+      if(!forceAll)for(const tile of tiles)if(inside(planes,tile,0)){
+        seen++;
+        if(!tile.draw){missing=true;break}
+      }
+      // Also shed the surplus once the view has moved well away from it.
+      if(!missing && (forceAll || drawn<=seen*2.4+12))return false;
+      let dirty=first;
+      drawn=0;
+      for(const tile of tiles){
+        const draw=forceAll||inside(planes,tile,SPARE);
         if(tile.draw!==draw){tile.draw=draw;dirty=true}
+        if(draw)drawn++;
       }
       return dirty;
     };

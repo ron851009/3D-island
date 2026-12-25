@@ -62,7 +62,7 @@ ctx.trailJoystick(300,200);assert.equal(ctx.joyCenter.x,237);
 run('var highQuality=true,renderer={shadowMap:{},capabilities:{maxTextureSize:8192}},sunLight=new THREE.DirectionalLight(),d=46;sunLight.position.set(-70,36,-65);');
 run(between(read('scene'),'const sunRig=','const rimLight').replace('const sunRig=','var sunRig='));
 const cam=run('new THREE.PerspectiveCamera()'),L=ctx.sunLight;
-for(const [high,size] of [[true,1536],[false,1024]]){
+for(const [high,size] of [[true,1024],[false,1024]]){
   ctx.highQuality=high;
   for(const [x,z] of [[0,32],[111,-50],[-93,85],[161,-75]]){
     cam.position.set(x,14,z+11);cam.lookAt(x,6,z);cam.updateMatrixWorld();
@@ -78,7 +78,7 @@ for(const [high,size] of [[true,1536],[false,1024]]){
 s.inHouse=true;for(let i=0;i<60;i++)ctx.sunRig.follow(cam,6,1/60);assert(L.shadow.radius<.01);
 L.shadow.map={dispose(){}};let drawn=0;
 for(let i=0;i<20;i++){ctx.sunRig.follow(cam,6,1/60);drawn+=ctx.renderer.shadowMap.needsUpdate}assert.equal(drawn,0);
-s.inHouse=false;for(let i=0;i<20;i++){ctx.sunRig.follow(cam,6,1/60);drawn+=ctx.renderer.shadowMap.needsUpdate}assert.equal(drawn,10);
+s.inHouse=false;for(let i=0;i<20;i++){ctx.sunRig.follow(cam,6,1/60);drawn+=ctx.renderer.shadowMap.needsUpdate}assert.equal(drawn,20);
 // The bundled three.js must still contain the line that the fading rim replaces.
 run(between(read('scene'),'THREE.ShaderChunk.shadowmap_pars_fragment=','const sunRig='));
 assert(run('THREE.ShaderChunk.shadowmap_pars_fragment').includes('shadowRadius, 0.0, 1.0'));

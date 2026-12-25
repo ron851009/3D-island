@@ -110,74 +110,103 @@ THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragm
 // It rides on the fog every material already computes, with no extra pass.
 Object.assign(THREE.ShaderChunk,{
   fog_pars_vertex:`#ifdef USE_FOG
-	varying vec3 fogRay;
+	varying vec3 fogAir;
 #endif`,
   fog_vertex:`#ifdef USE_FOG
-	fogRay = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz;
+	vec3 fogRay = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz;
+	float sunward = max( 0.0, dot( fogRay, vec3( -0.281, 0.199, -0.938 ) ) / max( length( fogRay ), 0.001 ) );
+	sunward *= sunward;
+	sunward *= sunward;
+	fogAir = vec3( - mvPosition.z, 0.82 + 0.26 * ( 1.0 - smoothstep( 2.0, 30.0, cameraPosition.y + fogRay.y ) ) + 1.15 * sunward, sunward );
 #endif`,
-  fog_pars_fragment:THREE.ShaderChunk.fog_pars_fragment.replace('varying float fogDepth;','varying vec3 fogRay;'),
+  fog_pars_fragment:THREE.ShaderChunk.fog_pars_fragment.replace('varying float fogDepth;','varying vec3 fogAir;'),
   fog_fragment:`#ifdef USE_FOG
-	float fogDepth = length( fogRay );
 	#ifdef FOG_EXP2
-		float sunward = max( 0.0, dot( fogRay, vec3( -0.281, 0.199, -0.938 ) ) / max( fogDepth, 0.001 ) );
-		sunward *= sunward;
-		sunward *= sunward;
-		float low = 1.0 - smoothstep( 2.0, 30.0, cameraPosition.y + fogRay.y );
-		float thick = fogDensity * fogDepth * ( 0.82 + 0.26 * low + 1.15 * sunward );
+		float thick = fogDensity * fogAir.x * fogAir.y;
 		float fogFactor = 1.0 - exp( - thick * thick );
-		vec3 air = fogColor * ( 1.0 + vec3( 0.24, 0.30, 0.10 ) * sunward );
 	#else
-		float fogFactor = smoothstep( fogNear, fogFar, fogDepth );
-		vec3 air = fogColor;
+		float fogFactor = smoothstep( fogNear, fogFar, fogAir.x );
 	#endif
-	gl_FragColor.rgb = mix( gl_FragColor.rgb, air, fogFactor );
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * ( 1.0 + vec3( 0.24, 0.30, 0.10 ) * fogAir.z ), fogFactor );
 #endif`});
 // Props on the next island can be a pixel or two wide and still cost a draw
 // each. Leave those out of the island's own frame, and only there.
 const speckCull=(()=>{
   const base=THREE.Frustum.prototype.intersectsObject,ball=new THREE.Sphere(),eye=new THREE.Vector3();
-  let limit=0;
+  const known=new WeakSet();
+  let limit=0,budget=0,fresh=0,rest=0;
+  // The first draw of anything builds its pipeline and uploads its mesh and
+  // paint, a hitch when it swings into view. Submit a few unseen things per
+  // frame while they are still off screen, many while the title is up.
+  function warm(obj){
+    if(!budget||known.has(obj))return false;
+    known.add(obj);budget--;fresh++;
+    return true;
+  }
   THREE.Frustum.prototype.intersectsObject=function(obj){
-    if(!base.call(this,obj))return false;
-    if(!limit||obj.isInstancedMesh||obj.isSkinnedMesh)return true;
-    ball.copy(obj.geometry.boundingSphere).applyMatrix4(obj.matrixWorld);
-    return ball.radius*ball.radius>limit*eye.distanceToSquared(ball.center);
+    if(!limit)return base.call(this,obj);
+    if(!base.call(this,obj))return warm(obj);
+    if(!obj.isInstancedMesh&&!obj.isSkinnedMesh){
+      ball.copy(obj.geometry.boundingSphere).applyMatrix4(obj.matrixWorld);
+      if(ball.radius*ball.radius<=limit*eye.distanceToSquared(ball.center))return warm(obj);
+    }
+    if(budget)known.add(obj);
+    return true;
   };
   return {
     // About a pixel and a half in radius on a phone, at any zoom.
-    begin(lens){eye.setFromMatrixPosition(lens.matrixWorld);limit=(.0042/lens.zoom)**2},
-    end(){limit=0}
+    begin(lens){
+      eye.setFromMatrixPosition(lens.matrixWorld);limit=(.0042/lens.zoom)**2;
+      budget=rest>0?0:state.started?6:40;
+      rest--;
+    },
+    // Once everything is known, look for late arrivals twice a second.
+    end(){if(rest<0&&!fresh)rest=30;limit=budget=fresh=0}
   };
 })();
+// The stock soft filter reads the map sixteen times per pixel. Three by three
+// weighted reads give the same smooth edge at this texel size for nine.
+THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace(
+  /(#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \))[\s\S]*?(#elif defined\( SHADOWMAP_TYPE_VSM \))/,`$1
+			vec2 grid = shadowCoord.xy * shadowMapSize;
+			vec2 f = fract( grid );
+			vec2 t = 1.0 / shadowMapSize;
+			vec2 c = ( floor( grid ) + 0.5 ) * t;
+			vec2 n = 1.0 - f;
+			float z = shadowCoord.z;
+			shadow = 0.25 * (
+				n.y * ( n.x * texture2DCompare( shadowMap, c - t, z ) +
+					texture2DCompare( shadowMap, c + vec2( 0.0, - t.y ), z ) +
+					f.x * texture2DCompare( shadowMap, c + vec2( t.x, - t.y ), z ) ) +
+				n.x * texture2DCompare( shadowMap, c + vec2( - t.x, 0.0 ), z ) +
+				texture2DCompare( shadowMap, c, z ) +
+				f.x * texture2DCompare( shadowMap, c + vec2( t.x, 0.0 ), z ) +
+				f.y * ( n.x * texture2DCompare( shadowMap, c + vec2( - t.x, t.y ), z ) +
+					texture2DCompare( shadowMap, c + vec2( 0.0, t.y ), z ) +
+					f.x * texture2DCompare( shadowMap, c + t, z ) ) );
+		$2`);
 const sunRig=(()=>{
   const offset=sunLight.position.clone().multiplyScalar(1.32);
   const back=offset.clone().normalize();
   const right=new THREE.Vector3(0,1,0).cross(back).normalize(),up=back.clone().cross(right);
   const focus=new THREE.Vector3(),ahead=new THREE.Vector3();
-  let floor=null,odd=false;
-  function size(){
-    const n=highQuality?Math.min(1536,renderer.capabilities.maxTextureSize):1024,s=sunLight.shadow;
-    if(s.mapSize.x===n)return;
-    s.mapSize.set(n,n);
-    // The low sun grazes flat paving. Clear the filter's width at either size.
-    s.normalBias=.08*2048/n;
-    if(s.map){s.map.dispose();s.map=null}
-  }
+  let floor=null;
+  sunLight.shadow.mapSize.set(1024,1024);
+  // The low sun grazes flat paving. Clear the width of the filter.
+  sunLight.shadow.normalBias=.12;
   // Move in whole texels, otherwise every edge shimmers as the player walks.
   function follow(lens,ground,dt){
     if(!renderer)return;
-    size();
     // Rooms are lit for comfort. Do not let the roof put them in the dark.
     const s=sunLight.shadow;
     s.radius+=((state.inHouse?0:1)-s.radius)*(1-Math.exp(-dt*7));
-    // Redraw the map on every second frame, and not at all once a room has
-    // faded it out. Its matrix is only refreshed along with the picture.
-    odd=!odd;
+    // Every frame costs the same: skipping some would make the pace uneven.
+    // Only a room, where the shadows have faded out, needs no map at all.
     const map=renderer.shadowMap;
     map.autoUpdate=false;
-    map.needsUpdate=!s.map||odd&&(!state.inHouse||s.radius>.01);
+    map.needsUpdate=!s.map||!state.inHouse||s.radius>.01;
     if(!map.needsUpdate)return;
-    floor=floor===null||Math.abs(ground-floor)>30?ground:floor+(ground-floor)*(1-Math.exp(-dt*12));
+    floor=floor===null||Math.abs(ground-floor)>30?ground:floor+(ground-floor)*(1-Math.exp(-dt*6));
     lens.getWorldDirection(ahead);
     ahead.y=0;
     if(ahead.lengthSq()>1e-6)ahead.normalize();
@@ -597,7 +626,7 @@ const groundTex = (() => {
         tex.magFilter = THREE.LinearFilter;
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.generateMipmaps = true;
-        tex.anisotropy = renderer ? Math.min(4, renderer.capabilities.getMaxAnisotropy()) : 1;
+        tex.anisotropy = renderer ? Math.min(2, renderer.capabilities.getMaxAnisotropy()) : 1;
         tex.needsUpdate = true;
         return tex;
       })();
