@@ -450,5 +450,5 @@ const familyRig=(()=>{
       else returning=false
     }
   }
-  return {update}
+  return {update,paint(mat){face(mat,'mom',{value:new V()});return mat}}
 })();

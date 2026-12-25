@@ -329,15 +329,19 @@ window.addEventListener('keyup', (e) => {
         input.keys[k] = false;
         if (k === 'Space') input.jumpHeld = false;
       });
-document.getElementById('start-btn').addEventListener('click', () => {
-        if(graphicsPaused||state.started)return;
+document.getElementById('start-btn').addEventListener('click', event => {
+        if(graphicsPaused||state.started||islandArrival.waiting)return;
+        // Sound may only start from the tap itself.
+        audio.init();
+        islandArrival.open(event.currentTarget,enterIsland);
+      });
+function enterIsland(){
         if (joyZone && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window)) {
           joyZone.style.left = `${Math.round(window.innerWidth * 0.22)}px`;
           joyZone.style.top = `${Math.round(window.innerHeight * 0.76)}px`;
           joyZone.classList.add('intro-hint');
           setTimeout(() => { joyZone.classList.remove('intro-hint'); }, 2200);
         }
-        audio.init();
         // Take over the visible orbit, including its lag, without a snap back.
         state.camYaw=state._boomYaw??state.camYaw;
         state.started=true;
@@ -415,7 +419,7 @@ document.getElementById('start-btn').addEventListener('click', () => {
           }
         })();
         window.IslandFriends?.start();
-      });
+      }
 const photoFilterBtn = document.getElementById('photo-filter-btn');
 const photoFilters = [
         { name: '原色', css: 'none' },

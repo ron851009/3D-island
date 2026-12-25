@@ -4,21 +4,47 @@
 const islandCheckup=(()=>{
   const size=3600,gaps=new Float32Array(size),work=new Float32Array(size);
   let n=0,last=0,run=null;
+  // The first seconds on the island are kept apart, whenever the check runs.
+  const opening={gaps:[],work:[],time:0};
+  // The latest long frames, and what the game was doing in each.
+  const hitches=[];
+  let played=0,before=null,seenWork='其他';
+  function census(){
+    const m=renderer.info.memory;
+    return [renderer.info.programs.length,m.textures,m.geometries,islandArrival.placed];
+  }
+  function cause(a,b,spent){
+    const names=['材質','貼圖','模型網格','放入模型'];
+    const found=names.filter((_,i)=>b[i]>a[i]);
+    return found.length?found.join('、'):spent>20?'程式':'其他';
+  }
   const original=window.animate;
   // Also remember the last minute of ordinary play, so hitches that are over
   // by the time the check starts still show up.
   window.animate=animate=function(now){
     const t=performance.now();
     const count=renderer.info.render.frame;
+    before=before||census();
     original(now);
-    if(!state.started||document.hidden){last=0;return}
+    if(!state.started||document.hidden){last=0;before=null;return}
     if(renderer.info.render.frame===count)return; // skipped to save power
     const spent=performance.now()-t;
-    if(last&&now-last<1000){
-      if(run)run.step(now-last,spent);
-      else{gaps[n%size]=now-last;work[n%size]=spent;n++}
+    const after=census(),gap=now-last;
+    // A longer gap than this is a phone call or another app.
+    if(last&&gap<3000){
+      if(run)run.step(gap,spent);
+      else{
+        gaps[n%size]=gap;work[n%size]=spent;n++;played+=gap;
+        if(opening.time<20000){opening.time+=gap;opening.gaps.push(gap);opening.work.push(spent)}
+        // The work behind a long gap was done in the previous frame.
+        if(gap>34){
+          hitches.push({at:played/1000,gap,why:seenWork});
+          if(hitches.length>40)hitches.shift();
+        }
+      }
     }
-    last=now;
+    seenWork=cause(before,after,spent);
+    before=after;last=now;
   };
   function sum(g,w){
     const total=g.reduce((a,b)=>a+b,0),sorted=[...g].sort((a,b)=>b-a);
@@ -32,7 +58,8 @@ const islandCheckup=(()=>{
   }
   const phases=[
     ['目前畫面',()=>()=>{}],
-    ['不畫影子',()=>{const s=sunLight,v=s.castShadow;s.castShadow=false;return ()=>{s.castShadow=v}}],
+    // Leave the light itself alone. Changing it rebuilds every material.
+    ['不畫影子',()=>{const m=renderer.shadowMap,v=m.render;m.render=()=>{};return ()=>{m.render=v}}],
     ['光影原貌',()=>{const v=vOn.value;vOn.value=0;return ()=>{vOn.value=v}}],
     ['降低解析度',()=>{const v=highQuality;highQuality=false;applyQualitySetting();return ()=>{highQuality=v;applyQualitySetting()}}],
     ['不畫 3D',()=>{const r=renderer.render;renderer.render=()=>{renderer.info.render.frame++};return ()=>{renderer.render=r}}],
@@ -76,11 +103,17 @@ const islandCheckup=(()=>{
     const table=add('table','');
     const line=(cells,tag='td')=>{const tr=add('tr','',table);cells.forEach(c=>add(tag,c,tr))};
     line(['項目','平均 FPS','最低 1%','頓的格數','最長 ms','程式 ms'],'th');
+    if(opening.gaps.length>30){
+      const r=sum(opening.gaps,opening.work);
+      line(['開局 '+Math.round(opening.time/1000)+' 秒',r.fps,r.low,r.long,r.worst,r.js]);
+    }
     if(before)line(['剛才 '+before.seconds+' 秒',before.fps,before.low,before.long,before.worst,before.js]);
     for(const [name,r] of rows)line([name,r.fps,r.low,r.long,r.worst,r.js]);
     add('p',[innerWidth+'×'+innerHeight,'渲染 '+renderer.getPixelRatio().toFixed(2)+'×','畫質'+(highQuality?'精緻':'流暢'),
       '節能'+islandPower.mode,'位置 '+Math.round(state.pos.x)+','+Math.round(state.pos.z),
       '載入中 '+(runningLoads+modelQueue.length),before?'程式造成的頓 '+before.busy:''].filter(Boolean).join(' · '));
+    if(hitches.length)add('p','最長的停頓：'+[...hitches].sort((a,b)=>b.gap-a.gap).slice(0,4)
+      .map(h=>'第 '+h.at.toFixed(0)+' 秒 '+h.gap.toFixed(0)+' ms（'+h.why+'）').join('，'));
     const b=add('button','關閉');b.type='button';b.addEventListener('click',()=>{box.hidden=true});
   }
   document.getElementById('checkup-btn').addEventListener('click',start);

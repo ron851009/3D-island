@@ -154,6 +154,7 @@ function animate(now) {
         let mark;
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
+        islandArrival.frame();
         contactGrid7.refresh();
         const elapsed = (now-gearPausedMs) * 0.001;
 

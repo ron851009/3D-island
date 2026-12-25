@@ -720,10 +720,11 @@ function pumpModels(){
     const finish=fn=>value=>{
       try{if(fn)fn(value)}finally{runningLoads--;pumpModels()}
     };
-    const ready=finish(asset=>{
+    const place=finish(asset=>onLoad?.(asset)),failed=finish(onError);
+    const ready=asset=>{
       prepareIslandArt(filename,asset);
-      onLoad?.(asset);
-    }),failed=finish(onError);
+      islandArrival.land(filename,asset,()=>place(asset));
+    };
     const url=familyRevisions[filename]?filename+'?v='+familyRevisions[filename]:
       filename==='protagonist.glb'?filename+'?v=f649f7beb9de':/^(cypress-b|sakura-[abc])\.glb$/.test(filename)?filename+'?v=61031':filename;
     loader.load('./'+url,ready,onProgress,()=>loader.load('./models/'+url,ready,onProgress,failed));
@@ -903,7 +904,7 @@ function streamScenery(x,z,preload=false){
     // destination before the player moves and takes priority in the queue.
     // The cover only needs nearby or visible scenery. Restore the full
     // predictive radius on entry, including instant map travel.
-    const reach=state.started||preload ? radius+4 : 19;
+    const reach=islandArrival.roomy||preload ? radius+4 : 19;
     requestDistant(job=>job.sites.some(p=>near(p,reach+job.radius)),preload);
     // Only use a free load slot for speculative work. Visible assets and
     // map destinations keep their normal priority and the four-load cap.
@@ -941,7 +942,7 @@ function streamScenery(x,z,preload=false){
   if(next)prepareDetail(next,false);
   for(const g of gardenStreams){
     // Even at full quality the flower and foliage draw radii are 26/39.
-    const range=g.active||g.pending||g.ready ? 93 : state.started||preload ? 61 :
+    const range=g.active||g.pending||g.ready ? 93 : islandArrival.roomy||preload ? 61 :
       'cde'.includes(g.kind) ? 32 : 45;
     let wanted=false;
     if(near(g.center,range+g.radius)||ahead(g.center,range+g.radius)){

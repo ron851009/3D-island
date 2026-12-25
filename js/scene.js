@@ -161,7 +161,8 @@ const speckCull=(()=>{
       rest--;
     },
     // Once everything is known, look for late arrivals twice a second.
-    end(){if(rest<0&&!fresh)rest=30;limit=budget=fresh=0}
+    end(){if(rest<0&&!fresh)rest=30;limit=budget=fresh=0},
+    get calm(){return rest>=0}
   };
 })();
 // The stock soft filter reads the map sixteen times per pixel. Three by three
