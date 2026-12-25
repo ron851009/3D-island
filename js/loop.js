@@ -265,6 +265,7 @@ function animate(now) {
           if (input.keys['KeyA'] || input.keys['ArrowLeft']) moveX -= 1;
           if (input.keys['KeyD'] || input.keys['ArrowRight']) moveX += 1;
           if(DreamMarket.open)moveX=moveY=0;
+          islandComfort.frame(dt,moveX);
 
           const mag = Math.hypot(moveX, moveY);
           if (mag > 1) {
@@ -505,6 +506,7 @@ function animate(now) {
               state.airTime = 0;
               state.gliding = false;
               state.jumpsLeft = 2;
+              if (!prevGr) landJump();
               if (!prevGr && prevVy < -3.6) {
                 const impact = Math.min(1, Math.abs(prevVy) / 14);
                 state.squashY = 1.0 - 0.18 * impact;
@@ -2471,7 +2473,9 @@ function animate(now) {
           waterMotion.visible();
           updateDetails();
           updateDistantMotion(elapsed,dt);
+          sunRig.follow(camera,LIGHTHOUSE_POS.y,dt);
           renderer.render(scene, camera);
+          islandGlow.draw(dt);
           return;
         }
 
@@ -2611,8 +2615,12 @@ function animate(now) {
           islandPerf.beginRender();
         }
         if(islandFete.active)islandFete.guests();
+        // In the air, keep the shadows on the land below in the frame.
+        sunRig.follow(camera,state.balloonRiding||state.gliding?
+          Math.min(state.pos.y,getWalkableHeight(state.pos.x,state.pos.z,state.pos.y,true)):state.pos.y,dt);
         try {
           renderer.render(scene, camera);
+          islandGlow.draw(dt);
           if(islandFete.active)islandFete.expose();
         } finally {
           islandVisibility.restore();

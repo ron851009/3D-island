@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>html,body{background:linear-gradient(#fa948a,#ffd49a) fixed}</style>
-  <title>夢之島 V6.10.139 — 3D 島嶼探索遊戲</title>
+  <title>夢之島 V6.10.140 — 3D 島嶼探索遊戲</title>
   <link rel="icon" type="image/png" href="./icon.png?v=698" />
   <link rel="apple-touch-icon" href="./icon.png?v=698" />
   <meta name="apple-mobile-web-app-title" content="夢之島" />
@@ -30,7 +30,7 @@
 <script defer src="./js/bay-steps.js?v=a4728c4e6251"></script>
 <script defer src="./js/terrain.js?v=66b75451a18d"></script>
 <script defer src="./js/water.js?v=86dfe0924dc6"></script>
-<script defer src="./js/scene.js?v=b756ac7c6c11"></script>
+<script defer src="./js/scene.js?v=d7f5193f8ff3"></script>
 <script defer src="./js/creature-joints.js?v=4103ce0b7d4e"></script>
 <script defer src="./js/keeper-motion.js?v=1b37bb4b625e"></script>
 <script defer src="./js/village-trio.js?v=402f1ec5ce34"></script>
@@ -50,8 +50,8 @@
 <script defer src="./js/family-art.js?v=5151d0ada04d"></script>
 <script defer src="./js/family-motion.js?v=19e925388784"></script>
 <script defer src="./js/character.js?v=fc3a8d26f760"></script>
-<script defer src="./js/state.js?v=8a7cf181f517"></script>
-<script defer src="./js/input.js?v=8a2ea059828b"></script>
+<script defer src="./js/state.js?v=0a8dfe914aa8"></script>
+<script defer src="./js/input.js?v=33db57194b94"></script>
 <script defer src="./js/market-craft.js?v=b19f5eec012f"></script>
 <script defer src="./js/market-ledger.js?v=15eb73e55c42"></script>
 <script defer src="./js/friend-notes.js?v=51b7e54c625e"></script>
@@ -73,11 +73,13 @@
 <script defer src="./js/animal-rigs.js?v=d48556d882de"></script>
 <script defer src="./js/animals.js?v=4cd61b6a12c7"></script>
 <script defer src="./js/power.js?v=2fc17be522e6"></script>
-<script defer src="./js/loop.js?v=f794b62da841"></script>
+<script defer src="./js/glow.js?v=7b4a5fa93cca"></script>
+<script defer src="./js/comfort.js?v=a262194a8bcd"></script>
+<script defer src="./js/loop.js?v=50613ae674b3"></script>
 <script defer src="./js/physics.js?v=9136a6b9212e"></script>
 <script defer src="./js/camera.js?v=cb1b18c0a993"></script>
 <script defer src="./js/perf-gpu.js?v=c427904990ee"></script>
-<script defer src="./js/perf.js?v=7b751f3329b1"></script>
+<script defer src="./js/perf.js?v=5812bfdd1ead"></script>
 <script defer src="./js/visibility.js?v=a310f4501c37"></script>
 <script defer src="./js/villa-art.js?v=0524feb7f539"></script>
 <script defer data-worker="./js/family-worker.js?v=ee3cae6458df" src="./js/family-home.js?v=dd7dee1aa952"></script>
@@ -291,6 +293,8 @@
               <button type="button" class="menu-tile" id="sky-btn"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M2 16h20M5 20h14M6 16a6 6 0 0 1 12 0M12 3v3M3 7l2 2m16-2-2 2"/></svg><span>天色<small id="menu-sky-state">自動</small></span></button>
               <button type="button" class="menu-tile" id="quality-btn"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m10 3 2 7 6 2-6 2-2 7-2-7-6-2 6-2ZM19 2v6m-3-3h6m-3 11v4m-2-2h4"/></svg><span>畫質<small id="menu-quality-state">流暢</small></span></button>
               <button type="button" class="menu-tile" id="power-btn" title="切換節能模式"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M20 3C13 7 3 3 4 14a7 7 0 0 0 8 6C22 18 20 8 20 3ZM3 22l12-12"/></svg><span>節能<small id="menu-power-state">自動</small></span></button>
+              <button type="button" class="menu-tile" id="follow-btn"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 7h10v10H4Zm10 4 6-3v8l-6-3M7 20h6"/></svg><span>鏡頭跟隨<small id="menu-follow-state">柔和</small></span></button>
+              <button type="button" class="menu-tile" id="look-btn"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-2 3m2-3 2 3m-2 15-2-3m2 3 2-3M3 12l3-2m-3 2 3 2m15-2-3-2m3 2-3 2"/></svg><span>轉動視角<small id="menu-look-state">標準</small></span></button>
               <button type="button" class="menu-tile" id="volume-btn" aria-controls="menu-volume" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg><span>音效<small id="menu-volume-state">開啟</small></span></button>
               <button type="button" class="menu-tile" id="tools-btn" aria-controls="menu-tools" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg><span>進階設定</span></button>
             </div>

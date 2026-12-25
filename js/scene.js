@@ -86,17 +86,59 @@ scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight(0xffb56b, 1.45);
 sunLight.position.set(-70, 36, -65);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.width = 1024;
-sunLight.shadow.mapSize.height = 1024;
-sunLight.shadow.camera.near = 10;
-sunLight.shadow.camera.far = 220;
-const d = 68;
+sunLight.shadow.camera.near = 5;
+sunLight.shadow.camera.far = 270;
+const d = 46;
 sunLight.shadow.camera.left = -d;
 sunLight.shadow.camera.right = d;
 sunLight.shadow.camera.top = d;
 sunLight.shadow.camera.bottom = -d;
-sunLight.shadow.bias = -0.0008;
+sunLight.shadow.bias = -0.0006;
 scene.add(sunLight);
+// The shadow box travels with the view, so every island is grounded and not
+// only the first one. Its rim fades out instead of cutting a line in the grass.
+// The PCF-soft filter never reads the radius: use it as the shadow's strength.
+THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace(
+  /return shadow;\s*\}/,`vec2 rim = abs( shadowCoord.xy * 2.0 - 1.0 );
+		float open = smoothstep( 0.84, 0.99, max( rim.x, rim.y ) );
+		return mix( shadow, 1.0, max( open, 1.0 - clamp( shadowRadius, 0.0, 1.0 ) ) );
+	}`);
+const sunRig=(()=>{
+  const offset=sunLight.position.clone().multiplyScalar(1.32);
+  const back=offset.clone().normalize();
+  const right=new THREE.Vector3(0,1,0).cross(back).normalize(),up=back.clone().cross(right);
+  const focus=new THREE.Vector3(),ahead=new THREE.Vector3();
+  let floor=null;
+  function size(){
+    const n=highQuality?Math.min(2048,renderer.capabilities.maxTextureSize):1024,s=sunLight.shadow;
+    if(s.mapSize.x===n)return;
+    s.mapSize.set(n,n);
+    // The low sun grazes flat paving. Clear the filter's width at either size.
+    s.normalBias=.08*2048/n;
+    if(s.map){s.map.dispose();s.map=null}
+  }
+  // Move in whole texels, otherwise every edge shimmers as the player walks.
+  function follow(lens,ground,dt){
+    if(!renderer)return;
+    size();
+    // Rooms are lit for comfort. Do not let the roof put them in the dark.
+    const s=sunLight.shadow;
+    s.radius+=((state.inHouse?0:1)-s.radius)*(1-Math.exp(-dt*7));
+    floor=floor===null||Math.abs(ground-floor)>30?ground:floor+(ground-floor)*(1-Math.exp(-dt*6));
+    lens.getWorldDirection(ahead);
+    ahead.y=0;
+    if(ahead.lengthSq()>1e-6)ahead.normalize();
+    focus.copy(lens.position).addScaledVector(ahead,27);
+    focus.y=floor;
+    const texel=2*d/sunLight.shadow.mapSize.x;
+    const u=focus.dot(right),v=focus.dot(up);
+    focus.addScaledVector(right,Math.round(u/texel)*texel-u).addScaledVector(up,Math.round(v/texel)*texel-v);
+    sunLight.target.position.copy(focus);
+    sunLight.target.updateMatrixWorld();
+    sunLight.position.copy(focus).add(offset);
+  }
+  return {follow};
+})();
 const rimLight = new THREE.DirectionalLight(0xff9f68, 0.52);
 rimLight.position.set(55, 22, 65);
 scene.add(rimLight);

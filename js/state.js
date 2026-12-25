@@ -99,7 +99,8 @@ const input = {
         joyY: 0,
         keys: {},
 
-        jumpHeld: false
+        jumpHeld: false,
+        jumpAt: 0
       };
 const startScreen = document.getElementById('start-screen');
 const victoryScreen = document.getElementById('victory-screen');
@@ -479,7 +480,10 @@ function triggerJump() {
         if (state.ferrisRiding || state.balloonRiding || state.sailing || state.trainRiding) return;
         if (state.sittingSpot) IslandRail.stand();
         audio.init();
-        if (state.grounded || state.inWater) {
+        // Just off a ledge still counts as standing on it.
+        const ledge = !state.grounded && state.jumpsLeft === 2 && state.airTime < .12 && state.vel.y <= 0;
+        input.jumpAt = 0;
+        if (state.grounded || state.inWater || ledge) {
           state.vel.y = 10.6;
           state.grounded = false;
           state.jumpsLeft = 1;
@@ -496,7 +500,13 @@ function triggerJump() {
           state.squashXZ = 0.92;
           audio.playJump(true);
           spawnExpandingRing(new THREE.Vector3(state.pos.x, state.pos.y + 0.15, state.pos.z), 0xe6f8ff, 0.5, 2.8, 0.48);
-        }
+        } else if (!state.gliding) input.jumpAt = performance.now();
+      }
+// A tap a moment before the feet touch down jumps on landing.
+function landJump() {
+        const early = input.jumpAt && performance.now() - input.jumpAt < 150;
+        input.jumpAt = 0;
+        if (early) triggerJump();
       }
 function windCharmActive(){
         return state.hasWindCharm && state.charmId === 'wind';

@@ -67,10 +67,22 @@ function updateJoystick(clientX, clientY) {
         input.joyY = ny;
         joyKnobDirty = true;
       }
+// A thumb that wanders off drags the base along, so turning back answers at
+// once. Leave some slack first: small overshoots keep the stick where it is.
+function trailJoystick(clientX, clientY) {
+        const dx = clientX - joyCenter.x, dy = clientY - joyCenter.y;
+        const dist = Math.hypot(dx, dy), slack = joyMax * 1.5;
+        if (dist <= slack) return;
+        joyCenter.x += dx * (1 - slack / dist);
+        joyCenter.y += dy * (1 - slack / dist);
+        joyKnobDirty = true;
+      }
 // Input is immediate. Only the cosmetic transform is coalesced before rendering.
 function flushJoystickKnob() {
         if (!joyKnobDirty) return;
         joyKnobDirty = false;
+        joyZone.style.left = `${joyCenter.x.toFixed(1)}px`;
+        joyZone.style.top = `${joyCenter.y.toFixed(1)}px`;
         joyKnob.style.transform = `translate(${input.joyX * joyMax}px, ${input.joyY * joyMax}px)`;
       }
 let camTouchId = null;
@@ -83,12 +95,14 @@ function startCameraTouch(id,x,y) {
         lastCamTouch.x = tapStart.x = x;
         lastCamTouch.y = tapStart.y = y;
         const refDim = Math.max(320, Math.min(window.innerWidth,window.innerHeight));
-        lastCamTouch.sensX = 2.6 / refDim;
-        lastCamTouch.sensY = 2.0 / refDim;
+        lastCamTouch.sensX = 2.6 / refDim * islandComfort.speed;
+        lastCamTouch.sensY = 2.0 / refDim * islandComfort.speed;
+        islandComfort.grab();
         tapStart.t = performance.now();
         tapStart.moved = tapStart.paired = false;
       }
 function cancelIslandTouches() {
+        islandComfort.grab();
         pinch = null;
         camTouchId = null;
         hideFloatingJoystick();
@@ -142,6 +156,7 @@ window.addEventListener('touchmove', (e) => {
           if (t.identifier === joyTouchId) {
             handled=true;
             updateJoystick(t.clientX, t.clientY);
+            trailJoystick(t.clientX, t.clientY);
           } else if (pinch && t.identifier === pinch.id) {
             pinch.x = t.clientX;
             pinch.y = t.clientY;
@@ -157,6 +172,7 @@ window.addEventListener('touchmove', (e) => {
             horizontal=dx!==0;handled=true;
             state.camYaw -= dx * lastCamTouch.sensX;
             state.camPitch = VillaCamera.drag(state.camPitch + dy * lastCamTouch.sensY);
+            islandComfort.track(-dx * lastCamTouch.sensX, dy * lastCamTouch.sensY);
           }
         }
         // Sample after both coordinates have been updated. At the limits
@@ -201,6 +217,7 @@ window.addEventListener('touchend', (e) => {
             const tapDist = Math.hypot(t.clientX - tapStart.x, t.clientY - tapStart.y);
             const tapDur = performance.now() - tapStart.t;
             camTouchId = null;
+            islandComfort.release(tapStart.moved && !tapStart.paired);
             if (!tapStart.paired && !tapStart.moved && tapDist < 14 && tapDur < 400 && typeof handleBuildCanvasTap === 'function') {
               handleBuildCanvasTap(t.clientX, t.clientY);
             }
@@ -218,6 +235,7 @@ canvas.addEventListener('mousedown', (e) => {
         if (!state.started || e.button !== 0) return;
         audio.init();
         mouseDragging = true;
+        islandComfort.grab();
         lastMouse.x = e.clientX;
         lastMouse.y = e.clientY;
         mouseTapStart.x = e.clientX;
@@ -230,12 +248,15 @@ window.addEventListener('mousemove', (e) => {
         const dy = e.clientY - lastMouse.y;
         lastMouse.x = e.clientX;
         lastMouse.y = e.clientY;
-        state.camYaw -= dx * 0.0055;
-        state.camPitch = VillaCamera.drag(state.camPitch + dy * 0.0045);
+        const speed = islandComfort.speed;
+        state.camYaw -= dx * 0.0055 * speed;
+        state.camPitch = VillaCamera.drag(state.camPitch + dy * 0.0045 * speed);
+        islandComfort.track(-dx * 0.0055 * speed, dy * 0.0045 * speed);
       });
 window.addEventListener('mouseup', (e) => {
         if (mouseDragging) {
           mouseDragging = false;
+          islandComfort.release(true);
           const dist = Math.hypot(e.clientX - mouseTapStart.x, e.clientY - mouseTapStart.y);
           const dur = performance.now() - mouseTapStart.t;
           if (e.target === canvas && dist < 10 && dur < 380 && typeof handleBuildCanvasTap === 'function') {
@@ -243,6 +264,12 @@ window.addEventListener('mouseup', (e) => {
           }
         }
       });
+canvas.addEventListener('wheel', (e) => {
+        if (!state.started || state.cinematicTimer > 0) return;
+        e.preventDefault();
+        const notch = Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 30 : 1)));
+        state.camZoom = THREE.MathUtils.clamp(state.camZoom * Math.exp(-notch * .0022), .75, 2.25);
+      }, { passive: false });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 jumpBtn.addEventListener('touchstart', (e) => {
         e.preventDefault();
@@ -255,6 +282,11 @@ jumpBtn.addEventListener('touchend', (e) => {
         jumpBtn.classList.remove('active');
         input.jumpHeld = false;
       }, { passive: false });
+// A system gesture can take the finger away without a touchend.
+jumpBtn.addEventListener('touchcancel', () => {
+        jumpBtn.classList.remove('active');
+        input.jumpHeld = false;
+      });
 jumpBtn.addEventListener('mousedown', (e) => {
         e.preventDefault();
         jumpBtn.classList.add('active');
